@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SiteAdministrationApiTest extends HttpApiSeamTest {
 
-	private static final String PLAIN_MEMBER = "plain-site-member";
+	private static final String PLAIN_STAFF_USERNAME = "plain-staff-account";
 	private static final String PLAIN_PASSWORD = "MemberPassword123";
 
 	@Autowired
@@ -31,7 +33,7 @@ class SiteAdministrationApiTest extends HttpApiSeamTest {
 	@AfterEach
 	void removeSitesAndPlainMember() {
 		jdbc.update("delete from site");
-		jdbc.update("delete from staff_account where username = ?", PLAIN_MEMBER);
+		jdbc.update("delete from staff_account where username = ?", PLAIN_STAFF_USERNAME);
 	}
 
 	@Test
@@ -120,6 +122,23 @@ class SiteAdministrationApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void oversizedSiteCodeOrNameIsRejectedAsA400NotMisreportedAsAConflict()
+			throws IOException, InterruptedException {
+		loginAsSuperAdmin();
+		String tooLongCode = "c".repeat(65);
+		String tooLongName = "n".repeat(201);
+
+		HttpResponse<String> longCode = postJson("/api/admin/sites", createSiteJson(tooLongCode, "News"));
+		HttpResponse<String> longName = postJson("/api/admin/sites", createSiteJson("news", tooLongName));
+
+		assertThat(longCode.statusCode()).isEqualTo(400);
+		assertThat(longName.statusCode()).isEqualTo(400);
+		assertThat(jsonOf(longCode)).containsEntry("code", "INVALID_SITE_REQUEST");
+		assertThat(jsonOf(longName)).containsEntry("code", "INVALID_SITE_REQUEST");
+		assertThat(siteCount()).as("超长输入没有落库").isZero();
+	}
+
+	@Test
 	void aToggleWithoutAnEnabledFlagIsRejectedWithItsOwnErrorCode() throws IOException, InterruptedException {
 		loginAsSuperAdmin();
 		postJson("/api/admin/sites", createSiteJson("news", "News Site"));
@@ -134,18 +153,31 @@ class SiteAdministrationApiTest extends HttpApiSeamTest {
 	void concurrentDuplicateCreatesNeverLeakA500() throws Exception {
 		loginAsSuperAdmin();
 		String body = createSiteJson("news", "News Site");
-		try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+		// 并发工作流显式定义边界、超时、取消与资源清理（AGENTS.md §Concurrency）：
+		// 恰好两个虚拟线程，get 有上限，finally 取消未完成任务并关闭执行器。
+		var executor = Executors.newVirtualThreadPerTaskExecutor();
+		Future<Integer> first = null;
+		Future<Integer> second = null;
+		try {
 			var start = new CountDownLatch(1);
 			Callable<Integer> create = () -> {
 				start.await();
 				return postJson("/api/admin/sites", body).statusCode();
 			};
-			var first = executor.submit(create);
-			var second = executor.submit(create);
+			first = executor.submit(create);
+			second = executor.submit(create);
 			start.countDown();
-			assertThat(List.of(first.get(), second.get()))
+			assertThat(List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
 					.as("唯一约束裁定：恰好一个成功、一个 409，绝不出现 500")
 					.containsExactlyInAnyOrder(201, 409);
+		} finally {
+			if (first != null) {
+				first.cancel(true);
+			}
+			if (second != null) {
+				second.cancel(true);
+			}
+			executor.close();
 		}
 		assertThat(siteCount()).isEqualTo(1);
 	}
@@ -161,20 +193,23 @@ class SiteAdministrationApiTest extends HttpApiSeamTest {
 	}
 
 	/**
-	 * 站点内账号不持有平台级权限：建站与停用站点是 SUPER_ADMIN 独占（ADR-0004）。
+	 * 站点内账号不持有平台级权限：建站与停用站点是 SUPER_ADMIN 独占（ADR-0004，验收项 7）。
+	 * 但列表只需登录：全量站点清单不含内容，siteCode 本就出现在公开 URL 里，不算越权。
 	 * 建号接口属于工单 04，这里直接插一个无平台角色的后台账号做登录前置。
 	 */
 	@Test
-	void aPlainStaffAccountCannotCreateOrToggleSites() throws IOException, InterruptedException {
+	void aPlainStaffAccountCanListSitesButCannotCreateOrToggleThem() throws IOException, InterruptedException {
 		jdbc.update("insert into staff_account (username, password_hash, enabled, created_at)"
 						+ " values (?, ?, true, now())",
-				PLAIN_MEMBER, passwordHasher.hash(PLAIN_PASSWORD));
-		assertThat(postJson("/api/admin/login", loginBody(PLAIN_MEMBER, PLAIN_PASSWORD)).statusCode())
+				PLAIN_STAFF_USERNAME, passwordHasher.hash(PLAIN_PASSWORD));
+		assertThat(postJson("/api/admin/login", loginBody(PLAIN_STAFF_USERNAME, PLAIN_PASSWORD)).statusCode())
 				.isEqualTo(200);
 
+		HttpResponse<String> list = get("/api/admin/sites");
 		HttpResponse<String> create = postJson("/api/admin/sites", createSiteJson("news", "News Site"));
 		HttpResponse<String> toggle = patchJson("/api/admin/sites/news", toggleJson(false));
 
+		assertThat(list.statusCode()).as("列表只需登录，不绑平台权限点").isEqualTo(200);
 		assertThat(create.statusCode()).isEqualTo(403);
 		assertThat(toggle.statusCode()).isEqualTo(403);
 		assertThat(jsonOf(create)).containsEntry("code", "FORBIDDEN");

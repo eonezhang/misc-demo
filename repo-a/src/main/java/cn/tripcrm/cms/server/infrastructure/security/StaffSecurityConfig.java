@@ -61,11 +61,10 @@ public class StaffSecurityConfig {
 				.securityContext(context -> context.securityContextRepository(staffSecurityContextRepository))
 				.authorizeHttpRequests(registry -> registry
 						.requestMatchers("/api/admin/login").permitAll()
-						// 平台级站点管理是 SUPER_ADMIN 独占：判定只看 Permission（ADR-0004）。
-						// 平台权限点不可授予站点内 Role，故 site:create 事实上就是"平台超管"标记；
-						// 权限全集里没有独立的 site:list 点，列表沿用 site:create，停用沿用 site:disable。
+						// 建站与停用是 SUPER_ADMIN 独占（验收项 7 / ADR-0004）：判定只看 Permission。
+						// 列表不绑独立权限点（权限全集无 site:list），只需登录，落到下面
+						// /api/admin/** 的 .authenticated()；siteCode 本就出现在公开 URL，不额外泄露。
 						.requestMatchers(HttpMethod.POST, "/api/admin/sites").hasAuthority(Permission.SITE_CREATE.code())
-						.requestMatchers(HttpMethod.GET, "/api/admin/sites").hasAuthority(Permission.SITE_CREATE.code())
 						.requestMatchers(HttpMethod.PATCH, "/api/admin/sites/*")
 								.hasAuthority(Permission.SITE_DISABLE.code())
 						.requestMatchers("/api/admin/**").authenticated()

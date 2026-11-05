@@ -9,6 +9,11 @@ import java.util.Objects;
  */
 public final class Site {
 
+	// 与 V2__create_site.sql 的列宽一致：在领域边界挡住超长输入，
+	// 免得它落到数据库变成完整性错误、被误判成 409 或漏成 500。
+	private static final int MAX_SITE_CODE_LENGTH = 64;
+	private static final int MAX_NAME_LENGTH = 200;
+
 	private final Long id;
 	private final String siteCode;
 	private final String name;
@@ -36,25 +41,37 @@ public final class Site {
 	}
 
 	public Site enable() {
-		return new Site(id, siteCode, name, true, createdAt);
+		return withEnabled(true);
 	}
 
 	public Site disable() {
-		return new Site(id, siteCode, name, false, createdAt);
+		return withEnabled(false);
+	}
+
+	private Site withEnabled(boolean enabled) {
+		return new Site(id, siteCode, name, enabled, createdAt);
 	}
 
 	private static String requireCode(String siteCode) {
 		if (siteCode == null || siteCode.isBlank()) {
 			throw new InvalidSiteDataException("a site needs a siteCode");
 		}
-		return siteCode.trim();
+		String trimmed = siteCode.trim();
+		if (trimmed.length() > MAX_SITE_CODE_LENGTH) {
+			throw new InvalidSiteDataException("a siteCode is at most " + MAX_SITE_CODE_LENGTH + " characters");
+		}
+		return trimmed;
 	}
 
 	private static String requireName(String name) {
 		if (name == null || name.isBlank()) {
 			throw new InvalidSiteDataException("a site needs a name");
 		}
-		return name.trim();
+		String trimmed = name.trim();
+		if (trimmed.length() > MAX_NAME_LENGTH) {
+			throw new InvalidSiteDataException("a site name is at most " + MAX_NAME_LENGTH + " characters");
+		}
+		return trimmed;
 	}
 
 	public Long id() {

@@ -19,7 +19,7 @@ public enum ApiErrorCode {
 	FORBIDDEN(HttpStatus.FORBIDDEN, "Forbidden",
 			"The staff account does not hold the permission required for this action."),
 	INVALID_SITE_REQUEST(HttpStatus.BAD_REQUEST, "Invalid site request",
-			"A site needs both a siteCode and a name."),
+			"The siteCode or name is missing or exceeds its allowed length."),
 	INVALID_SITE_TOGGLE(HttpStatus.BAD_REQUEST, "Invalid site toggle",
 			"A site toggle needs an 'enabled' boolean."),
 	SITE_CODE_CONFLICT(HttpStatus.CONFLICT, "Site code already exists",

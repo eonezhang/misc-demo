@@ -50,4 +50,13 @@ class SiteTest {
 		assertThatThrownBy(() -> Site.create("news", null, NOW))
 				.isInstanceOf(InvalidSiteDataException.class);
 	}
+
+	@Test
+	void codeAndNameAreBoundedByTheStoredColumnWidths() {
+		assertThatThrownBy(() -> Site.create("c".repeat(65), "News Site", NOW))
+				.isInstanceOf(InvalidSiteDataException.class);
+		assertThatThrownBy(() -> Site.create("news", "n".repeat(201), NOW))
+				.isInstanceOf(InvalidSiteDataException.class);
+		assertThat(Site.create("c".repeat(64), "n".repeat(200), NOW).siteCode()).hasSize(64);
+	}
 }

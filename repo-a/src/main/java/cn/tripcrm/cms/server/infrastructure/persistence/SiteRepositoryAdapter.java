@@ -13,6 +13,9 @@ import java.util.Optional;
 @Repository
 public class SiteRepositoryAdapter implements SiteRepository {
 
+	/** 与 V2__create_site.sql 的约束名一致；只有它才代表 siteCode 重复。 */
+	private static final String SITE_CODE_UNIQUE_CONSTRAINT = "uq_site_site_code";
+
 	private final SiteJpaRepository delegate;
 
 	public SiteRepositoryAdapter(SiteJpaRepository delegate) {
@@ -32,14 +35,29 @@ public class SiteRepositoryAdapter implements SiteRepository {
 
 	/**
 	 * 唯一性只由库的唯一约束裁定：并发下后插入者会拿到约束冲突，在这里翻译成领域冲突，
-	 * 由上层统一回 409，而不是泄漏成 500。这条路径也是顺序重复建站所走的路径。
+	 * 由上层统一回 409，而不是泄漏成 500。saveAndFlush 让约束在事务提交前、即在这里就触发。
+	 * 只翻译 site_code 唯一约束的冲突；其它完整性错误（字段超长、未来的 NOT NULL/check）
+	 * 原样上抛，绝不误报成"站点已存在"。
 	 */
 	@Override
 	public Site save(Site site) {
 		try {
 			return delegate.saveAndFlush(SiteEntity.from(site)).toDomain();
-		} catch (DataIntegrityViolationException conflict) {
-			throw new SiteAlreadyExistsException(site.siteCode());
+		} catch (DataIntegrityViolationException violation) {
+			if (site.id() == null && isSiteCodeConflict(violation)) {
+				throw new SiteAlreadyExistsException(site.siteCode());
+			}
+			throw violation;
 		}
+	}
+
+	private static boolean isSiteCodeConflict(DataIntegrityViolationException violation) {
+		for (Throwable cause = violation; cause != null; cause = cause.getCause()) {
+			String message = cause.getMessage();
+			if (message != null && message.contains(SITE_CODE_UNIQUE_CONSTRAINT)) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
