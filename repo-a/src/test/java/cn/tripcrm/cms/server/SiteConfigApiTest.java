@@ -15,7 +15,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 工单 03 验收项 1、2、3、4、5、6、7、9：
+ * 工单 03 验收项 1–8：
  * 站点配置的读写、站点内角色矩阵、两个地址键与三个数值/时区键的校验、
  * 只增不改的变更留痕、expectedVersion 冲突、运维参数不可配、公开读接口的"是否已配置"。
  */
@@ -134,6 +134,7 @@ class SiteConfigApiTest extends HttpApiSeamTest {
 
 		login(OUTSIDER_USERNAME);
 		assertThat(get(adminConfigPath(NEWS)).statusCode()).as("没有成员关系一律 404").isEqualTo(404);
+		assertThat(get(adminConfigPath("ghost")).statusCode()).as("站点不存在同样 404").isEqualTo(404);
 	}
 
 	@Test
@@ -291,7 +292,8 @@ class SiteConfigApiTest extends HttpApiSeamTest {
 		assertThat(problem).containsEntry("key", "footerText");
 		assertThat(((Number) problem.get("currentVersion")).longValue()).isEqualTo(1);
 		assertThat(problem).containsEntry("lastModifiedBy", ADMIN_USERNAME);
-		assertThat(jsonOf(get(adminConfigPath(NEWS))).toString()).contains("by admin");
+		assertThat(itemOf(jsonOf(get(adminConfigPath(NEWS))), "footerText"))
+				.containsEntry("value", "by admin");
 	}
 
 	@Test
@@ -353,6 +355,77 @@ class SiteConfigApiTest extends HttpApiSeamTest {
 		assertThat(configuredOf(publicBody))
 				.as("空列表也是明确配置过的值，与\"从未配置\"可区分")
 				.containsEntry("defaultKeywords", true);
+	}
+
+	@Test
+	void aMissingExpectedVersionIsRejectedInsteadOfCrashing() throws IOException, InterruptedException {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, ADMIN_USERNAME, "ADMIN");
+		login(ADMIN_USERNAME);
+
+		HttpResponse<String> missing = putJson(adminConfigPath(NEWS) + "/siteName",
+				"{\"value\":\"News\"}");
+
+		assertThat(missing.statusCode()).isEqualTo(400);
+		assertThat(fieldErrorsOf(jsonOf(missing)))
+				.containsEntry("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+	}
+
+	@Test
+	void aMissingValueIsReportedAsRequiredRatherThanAsATypeMismatch()
+			throws IOException, InterruptedException {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, ADMIN_USERNAME, "ADMIN");
+		login(ADMIN_USERNAME);
+
+		HttpResponse<String> missing = putJson(adminConfigPath(NEWS) + "/siteName",
+				"{\"expectedVersion\":0}");
+		HttpResponse<String> nullValue = putJson(adminConfigPath(NEWS) + "/siteName",
+				updateJson(0, "null"));
+
+		assertThat(missing.statusCode()).isEqualTo(400);
+		assertThat(fieldErrorsOf(jsonOf(missing))).containsEntry("siteName", "VALUE_REQUIRED");
+		assertThat(nullValue.statusCode()).isEqualTo(400);
+		assertThat(fieldErrorsOf(jsonOf(nullValue))).containsEntry("siteName", "VALUE_REQUIRED");
+	}
+
+	@Test
+	void everyKeywordMustBeAString() throws IOException, InterruptedException {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, ADMIN_USERNAME, "ADMIN");
+		login(ADMIN_USERNAME);
+
+		HttpResponse<String> mixed = putJson(adminConfigPath(NEWS) + "/defaultKeywords",
+				updateJson(0, "[\"travel\", 1]"));
+
+		assertThat(mixed.statusCode()).isEqualTo(400);
+		assertThat(fieldErrorsOf(jsonOf(mixed)))
+				.containsEntry("defaultKeywords", "VALUE_TYPE_MISMATCH");
+	}
+
+	@Test
+	void aPlatformSuperAdminIsNotASiteMemberAndGetsNotFound() throws IOException, InterruptedException {
+		createSite(NEWS, "News Site");
+
+		HttpResponse<String> read = get(adminConfigPath(NEWS));
+
+		assertThat(read.statusCode()).isEqualTo(404);
+		assertThat(jsonOf(read)).containsEntry("code", "SITE_NOT_FOUND");
+	}
+
+	@Test
+	void pagingParametersAreBounded() throws IOException, InterruptedException {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, ADMIN_USERNAME, "ADMIN");
+		login(ADMIN_USERNAME);
+
+		HttpResponse<String> negativePage = get(changesPath(NEWS) + "?page=-1");
+		HttpResponse<String> emptyPage = get(changesPath(NEWS) + "?size=0");
+
+		assertThat(negativePage.statusCode()).isEqualTo(400);
+		assertThat(fieldErrorsOf(jsonOf(negativePage))).containsEntry("page", "PAGE_OUT_OF_RANGE");
+		assertThat(emptyPage.statusCode()).isEqualTo(400);
+		assertThat(fieldErrorsOf(jsonOf(emptyPage))).containsEntry("size", "SIZE_OUT_OF_RANGE");
 	}
 
 	@Test

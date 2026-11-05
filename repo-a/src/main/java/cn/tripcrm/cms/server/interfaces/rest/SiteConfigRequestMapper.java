@@ -17,11 +17,11 @@ final class SiteConfigRequestMapper {
 
 	static SiteConfigValue toValue(SiteConfigKey key, JsonNode value) {
 		if (value == null || value.isNull() || value.isMissingNode()) {
-			throw mismatch(key);
+			throw new InvalidSiteConfigValueException(key, SiteConfigProblem.VALUE_REQUIRED);
 		}
 		return switch (key.valueKind()) {
 			case TEXT -> {
-				if (!value.isTextual()) {
+				if (!value.isString()) {
 					throw mismatch(key);
 				}
 				yield SiteConfigValue.text(value.stringValue());
@@ -42,7 +42,7 @@ final class SiteConfigRequestMapper {
 		}
 		List<String> values = new ArrayList<>();
 		for (JsonNode element : value) {
-			if (!element.isTextual()) {
+			if (!element.isString()) {
 				throw mismatch(key);
 			}
 			values.add(element.stringValue());

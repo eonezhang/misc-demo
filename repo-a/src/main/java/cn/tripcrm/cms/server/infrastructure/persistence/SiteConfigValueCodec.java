@@ -55,7 +55,7 @@ class SiteConfigValueCodec {
 		}
 		List<String> values = new ArrayList<>();
 		for (JsonNode element : node) {
-			if (!element.isTextual()) {
+			if (!element.isString()) {
 				throw new IllegalStateException("a stored text-list site config element is not a string");
 			}
 			values.add(element.stringValue());

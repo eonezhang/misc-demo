@@ -27,6 +27,8 @@
 
 关键决策记录在 `docs/adr/0008-site-config-versions-authorization-and-audit-shape.md`：键级版本、库裁定并发、最小成员关系、超管在站点之外、公开读形状、留痕分页、默认值不物化、第六个公开端点。
 
-测试：`SiteConfigApiTest`（HTTP 主接缝，16 条）覆盖全部九项验收与站点隔离、停用站点 404、分页；`SiteConfigItemTest`（领域接缝，11 条）钉住值类型、两个地址键、5–10、正整数、时区与版本冲突。评审轮按标准轴/规格轴各一个独立上下文并行复审，修掉：成员关系贫血（权限判断移入 `SiteMembership.grants`）、留痕无分页（改为统一信封并加上限）。
+测试：`SiteConfigApiTest`（HTTP 主接缝，21 条）覆盖全部九项验收与站点隔离、停用站点 404、分页；`SiteConfigItemTest`（领域接缝，11 条）钉住值类型、两个地址键、5–10、正整数、时区与版本冲突。评审轮按标准轴/规格轴各一个独立上下文并行复审，修掉：成员关系贫血（权限判断移入 `SiteMembership.grants`）、留痕无分页（改为统一信封并加上限）。
+
+五轴评审轮用变异测试逐个反向修改守卫并跑套件，发现五处守卫没有用例捕获：删掉 expectedVersion 必填检查、负页码检查会让请求落成 500，删掉权限守卫、留痕追加与 configured 标记则行为静默错误。据此补了 5 条 HTTP 主接缝用例（缺失 expectedVersion、缺失/null value、非字符串关键词、负页码与 size=0、SUPER_ADMIN 在站内 404），重跑变异全部被杀。同轮把缺失 value 的字段码从 `VALUE_TYPE_MISMATCH` 纠正为 `VALUE_REQUIRED`，并按 AGENTS.md“No deprecated APIs”把 Jackson 3.1 已弃用的 `JsonNode.isTextual()` 换成 `isString()`。
 
 刻意保留（不是遗漏）：`SUPER_ADMIN` 在站内配置端点 404（ADR-0004，跨站视图留给 15）；配置键不能"取消配置"（规格要求值在保存时校验，没有定义删除语义）；三个默认值不写成配置行（验收要求缺失键在公开读里是 null/[]，默认值属于消费方的有效值语义，见 ADR-0008）。
