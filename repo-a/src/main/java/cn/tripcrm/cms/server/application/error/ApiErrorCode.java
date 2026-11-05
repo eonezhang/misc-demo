@@ -15,7 +15,18 @@ public enum ApiErrorCode {
 	ACCOUNT_DISABLED(HttpStatus.UNAUTHORIZED, "Account disabled",
 			"The staff account has been deactivated."),
 	MALFORMED_REQUEST_BODY(HttpStatus.BAD_REQUEST, "Malformed request body",
-			"The request body could not be read as JSON.");
+			"The request body could not be read as JSON."),
+	FORBIDDEN(HttpStatus.FORBIDDEN, "Forbidden",
+			"The staff account does not hold the permission required for this action."),
+	INVALID_SITE_REQUEST(HttpStatus.BAD_REQUEST, "Invalid site request",
+			"A site needs both a siteCode and a name."),
+	INVALID_SITE_TOGGLE(HttpStatus.BAD_REQUEST, "Invalid site toggle",
+			"A site toggle needs an 'enabled' boolean."),
+	SITE_CODE_CONFLICT(HttpStatus.CONFLICT, "Site code already exists",
+			"A site with this siteCode already exists."),
+	// 站点不存在与站点已停用共用这一个码与同一段文案，公开接口因此不泄露停用事实。
+	SITE_NOT_FOUND(HttpStatus.NOT_FOUND, "Site not found",
+			"The requested site is not available.");
 
 	private final HttpStatus status;
 	private final String title;

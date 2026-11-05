@@ -1,6 +1,9 @@
 package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
+import cn.tripcrm.cms.server.domain.site.InvalidSiteDataException;
+import cn.tripcrm.cms.server.domain.site.SiteAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +31,26 @@ public class ApiProblemAdvice {
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ProblemDetail> malformedRequestBody() {
 		return problem(ApiErrorCode.MALFORMED_REQUEST_BODY);
+	}
+
+	@ExceptionHandler(InvalidSiteDataException.class)
+	public ResponseEntity<ProblemDetail> invalidSite() {
+		return problem(ApiErrorCode.INVALID_SITE_REQUEST);
+	}
+
+	@ExceptionHandler(InvalidSiteToggleException.class)
+	public ResponseEntity<ProblemDetail> invalidSiteToggle() {
+		return problem(ApiErrorCode.INVALID_SITE_TOGGLE);
+	}
+
+	@ExceptionHandler(SiteAlreadyExistsException.class)
+	public ResponseEntity<ProblemDetail> siteAlreadyExists() {
+		return problem(ApiErrorCode.SITE_CODE_CONFLICT);
+	}
+
+	@ExceptionHandler(SiteNotFoundException.class)
+	public ResponseEntity<ProblemDetail> siteNotFound() {
+		return problem(ApiErrorCode.SITE_NOT_FOUND);
 	}
 
 	private static ResponseEntity<ProblemDetail> problem(ApiErrorCode code) {

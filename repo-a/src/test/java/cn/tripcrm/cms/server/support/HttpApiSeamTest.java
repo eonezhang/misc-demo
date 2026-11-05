@@ -100,6 +100,21 @@ public abstract class HttpApiSeamTest {
 				.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
+	protected HttpResponse<String> patchJson(String path, String json) throws IOException, InterruptedException {
+		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Content-Type", "application/json")
+				.header("Origin", origin())
+				.method("PATCH", HttpRequest.BodyPublishers.ofString(json))
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	protected HttpResponse<String> delete(String path) throws IOException, InterruptedException {
+		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Origin", origin())
+				.DELETE()
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
 	protected String loginBody(String username, String password) {
 		return "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
 	}
@@ -111,6 +126,16 @@ public abstract class HttpApiSeamTest {
 			return Map.of();
 		}
 		return new ObjectMapper().readValue(body, new TypeReference<Map<String, Object>>() {
+		});
+	}
+
+	/** 响应体按 JSON 数组读；空体或非数组视为空列表。 */
+	protected List<Map<String, Object>> jsonArrayOf(HttpResponse<String> response) throws IOException {
+		String body = response.body();
+		if (body == null || body.isBlank() || !body.trim().startsWith("[")) {
+			return List.of();
+		}
+		return new ObjectMapper().readValue(body, new TypeReference<List<Map<String, Object>>>() {
 		});
 	}
 
