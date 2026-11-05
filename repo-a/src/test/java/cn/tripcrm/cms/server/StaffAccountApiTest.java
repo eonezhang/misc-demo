@@ -82,6 +82,9 @@ class StaffAccountApiTest extends HttpApiSeamTest {
 				.isEqualTo("PASSWORD_MISSING_DIGIT");
 		assertThat(errorOf(createAccount("StrongUser123", "StrongUser123"), "password"))
 				.isEqualTo("PASSWORD_EQUALS_USERNAME");
+		assertThat(errorOf(createAccount(NEW_ACCOUNT, "Aa1" + "x".repeat(70)), "password"))
+				.as("BCrypt 只接受 72 字节以内的密码，超长必须是字段级错误而不是 500")
+				.isEqualTo("PASSWORD_TOO_LONG");
 		assertThat(jdbc.queryForObject("select count(*) from staff_account where username = ?",
 				Integer.class, NEW_ACCOUNT)).isZero();
 	}
