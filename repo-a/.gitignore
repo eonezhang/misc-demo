@@ -35,3 +35,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### AI Agents ###
+.qoder/settings.local.json

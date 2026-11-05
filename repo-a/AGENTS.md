@@ -1,0 +1,120 @@
+# AGENTS.md — cms-server
+
+## Project
+`cms-server`: multi-site headless CMS.
+- Group `cn.tripcrm.cms`; root package `cn.tripcrm.cms.server`
+- Java 25 (Gradle Toolchain), Spring Boot 4.1.x, Gradle Kotlin DSL
+- PostgreSQL + Spring Data JPA; Flyway is the only schema authority; Hibernate `ddl-auto=none`
+- Spring Security 7; Redis-backed cookie sessions (Spring Session)
+- Spring Cache, Actuator, springdoc-openapi
+- Virtual threads for request processing; HikariCP max pool size 20
+- Lombok annotation processing
+
+Do not change dependency versions, container images, build settings, or connection-pool settings unless explicitly required.
+
+## Commands
+Docker must be running before `./gradlew test`.
+```bash
+./gradlew build
+./gradlew test
+./gradlew test --tests "cn.tripcrm.cms.server.<ClassName>"
+./gradlew test --tests "cn.tripcrm.cms.server.<ClassName>.<methodName>"
+./gradlew bootRun
+./gradlew bootRun --args='--spring.profiles.active=dev'
+./gradlew bootJar
+```
+
+## Database
+- Every schema change MUST be a Flyway migration.
+- Keep `ddl-auto=none`. Never use Hibernate/JPA to create or update schema.
+- DB concurrency is bounded by the 20-connection pool; virtual threads do not increase DB capacity.
+- Do not hold transactions while waiting on unrelated concurrent work.
+
+## Logging and Security
+Default profile MUST NOT log: SQL, parameter bindings, request bodies, secrets/tokens/credentials/password hashes. MUST NOT write application logs to files.
+- Keep dev diagnostics only in `application-dev.yml`; never enable them in default or production config.
+
+## Testing
+HTTP seam tests (`src/test/java/.../support/HttpApiSeamTest.java`) use:
+- Real Spring application context
+- Testcontainers `postgres:17` and `redis:7-alpine`
+- Real `java.net.http.HttpClient`
+
+Rules:
+- Test end-to-end HTTP behavior through the HTTP seam; do not replace it with mocked controller/repository tests.
+- Add or update tests when behavior changes.
+- Run the smallest relevant test first, then broader tests when practical.
+
+## Architecture (DDD, SOLID, SRP)
+- Domain: owns business rules, invariants, state transitions.
+- Application services: orchestrate use cases and ports.
+- Controllers: HTTP, validation, mapping only.
+- Infrastructure: persistence and external adapters.
+- No Spring, JPA, Redis, or HTTP types in the domain layer.
+- Prefer immutable, behavior-carrying objects with small APIs.
+- Split responsibilities into focused validators, mappers, assemblers, factories, policies, domain services, application services, repository adapters.
+
+Do not create: anemic domain models, business logic in controllers, giant/multi-purpose classes or methods, domain behavior in static utilities, unnecessary abstractions.
+
+## Package Structure
+```text
+cn.tripcrm.cms.server
+├── domain          # entities, value objects, aggregates, events, policies, domain services, repository interfaces, outbound ports
+├── application     # use cases, application services, commands, queries, transactions, port orchestration
+├── infrastructure  # JPA, repositories, Redis, sessions, caches, external clients, framework config
+└── interfaces      # controllers, DTOs, validation, mapping, HTTP exception handling
+```
+- Use `api` instead of `interfaces` only if the module already does; never mix both.
+- Dependencies point inward: `interfaces -> application -> domain`; `infrastructure -> application/domain`.
+- Wire adapters through Spring configuration.
+
+## Java 25
+- Use records, sealed types, pattern matching, enhanced `switch`, text blocks, virtual threads, structured concurrency, `ScopedValue` when they improve clarity or correctness — not for novelty.
+- Prefer records for immutable DTOs, commands, queries, events.
+- No deprecated APIs.
+- Do not change Toolchain, compiler flags, or preview settings unless explicitly required.
+- Use `StructuredTaskScope` only if the current build supports it.
+
+## Concurrency
+- Blocking concurrent work: `Executors.newVirtualThreadPerTaskExecutor()`, `Thread.startVirtualThread(...)`, or Spring-managed virtual-thread executors.
+- Use `StructuredTaskScope` for supported fan-out/join workflows.
+- Every concurrent workflow MUST define: concurrency bounds, timeouts, cancellation, exception propagation, resource cleanup.
+- Do not: create ad hoc platform-thread pools, add executors without documented need, start unbounded work, wait indefinitely, share mutable non-thread-safe state, assume virtual threads increase DB capacity.
+
+## Request Context
+- Use `ScopedValue` for project-owned immutable request context: current user, current site/tenant, correlation ID.
+- No custom `ThreadLocal` propagation for these values.
+- Replace project-owned `ThreadLocal` context only when compatible and within task scope.
+- Do not modify context handling inside Spring, logging frameworks, or third-party libraries.
+
+## Multi-Site Rules
+This file does NOT define: site/tenant relationships, data isolation, cache/session isolation, authorization boundaries, site-context resolution.
+Before changing these areas:
+1. Read the relevant issue and specification.
+2. Check `GLOSSARY.md` and `docs/adr/`.
+3. Reuse existing terminology and behavior.
+4. Ask for clarification if still undefined.
+
+Never invent tenancy or isolation rules.
+
+## Agent Workflow
+- Issues/specs live in `.scratch/<feature>/`.
+- Read `docs/agents/issue-tracker.md` before implementation.
+- Every issue MUST have a `Status:` value defined verbatim in `docs/agents/triage-labels.md`. Do not guess, rename, abbreviate, or normalize status values.
+- Domain docs: `GLOSSARY.md`, `docs/adr/`, `docs/agents/domain.md`.
+
+Before changing domain terminology:
+1. Check the glossary.
+2. Reuse existing terms.
+3. Add approved new terms to the glossary.
+4. Record significant decisions in `docs/adr/`.
+
+## Execution Rules
+- Before editing, read relevant issues, specs, code, tests, glossary entries, and ADRs.
+- Follow existing conventions; avoid parallel implementations.
+- Make only task-required changes.
+- Do not guess business, security, persistence, tenancy, or compatibility rules.
+- Ask before any undefined decision affecting domain model, schema, security, public API, or compatibility.
+- Add/update tests when behavior changes; run relevant tests after changes.
+- Report executed commands, actual results, and unverified items accurately.
+- Never claim an unexecuted build, test, or validation passed.
