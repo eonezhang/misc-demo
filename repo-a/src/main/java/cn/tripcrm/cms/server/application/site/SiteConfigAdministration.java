@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.application.site;
 
+import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigChange;
 import cn.tripcrm.cms.server.domain.site.SiteConfigChangeRepository;
@@ -33,16 +34,18 @@ public class SiteConfigAdministration {
 
 	private final SiteRepository sites;
 	private final SiteMembershipRepository memberships;
+	private final RolePermissionRepository rolePermissions;
 	private final SiteConfigRepository items;
 	private final SiteConfigChangeRepository changes;
 	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
 	public SiteConfigAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			SiteConfigRepository items, SiteConfigChangeRepository changes, StaffAccountRepository accounts,
-			Clock clock) {
+			RolePermissionRepository rolePermissions, SiteConfigRepository items,
+			SiteConfigChangeRepository changes, StaffAccountRepository accounts, Clock clock) {
 		this.sites = sites;
 		this.memberships = memberships;
+		this.rolePermissions = rolePermissions;
 		this.items = items;
 		this.changes = changes;
 		this.accounts = accounts;
@@ -131,7 +134,8 @@ public class SiteConfigAdministration {
 	private Site requireConfigManager(String siteCode, Long actorId) {
 		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
 		SiteMembership membership = membershipOrNotFound(site, actorId);
-		if (!membership.grants(Permission.SITE_CONFIG_MANAGE)) {
+		// 角色的权力来自库里的映射，不来自角色名：编辑映射后立刻生效（工单 04）。
+		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.SITE_CONFIG_MANAGE)) {
 			throw new SiteConfigAccessDeniedException();
 		}
 		return site;

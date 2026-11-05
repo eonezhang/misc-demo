@@ -80,6 +80,6 @@ class DisabledStaffAccountSessionApiTest extends HttpApiSeamTest {
 
 	private void disableBootstrapAccount() {
 		StaffAccount account = accounts.findByUsername(BOOTSTRAP_USERNAME).orElseThrow();
-		accounts.save(account.disable());
+		accounts.save(account.disable(account.id()));
 	}
 }

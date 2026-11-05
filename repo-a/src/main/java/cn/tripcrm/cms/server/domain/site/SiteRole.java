@@ -1,34 +1,27 @@
 package cn.tripcrm.cms.server.domain.site;
 
-import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.SiteRolePermissions;
-
-import java.util.Set;
+import java.util.Optional;
 
 /**
- * 站点内固定三个角色（本期不做自定义角色）。角色的权力是 Permission 集合，判定只看 Permission。
- * 每个角色的集合都经 {@link SiteRolePermissions} 过滤，平台级独占权限永远进不来（ADR-0004）。
- *
- * <p>本期只定义站点配置所需的 {@code siteConfig:manage}：EDITOR 与 AUDITOR 对配置只读，
- * 读权限由"是本站成员"表达，不走权限点。其余权限点随各工单加入。
+ * 站点内固定三个角色（本期不做自定义角色，也不可删除）。
+ * 角色的权力是数据库里的 Permission 集合，判定只看 Permission；枚举本身不再携带权限，
+ * 免得代码里的默认值与库里的可编辑映射出现第二份真相。
  */
 public enum SiteRole {
 
-	EDITOR(Set.of()),
-	AUDITOR(Set.of()),
-	ADMIN(Set.of(Permission.SITE_CONFIG_MANAGE));
+	EDITOR,
+	AUDITOR,
+	ADMIN;
 
-	private final Set<Permission> permissions;
-
-	SiteRole(Set<Permission> granted) {
-		this.permissions = SiteRolePermissions.of(granted).permissions();
-	}
-
-	public Set<Permission> permissions() {
-		return permissions;
-	}
-
-	public boolean grants(Permission permission) {
-		return permissions.contains(permission);
+	public static Optional<SiteRole> byName(String name) {
+		if (name == null) {
+			return Optional.empty();
+		}
+		for (SiteRole role : values()) {
+			if (role.name().equals(name)) {
+				return Optional.of(role);
+			}
+		}
+		return Optional.empty();
 	}
 }

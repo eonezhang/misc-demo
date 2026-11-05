@@ -14,5 +14,13 @@ public interface StaffAccountRepository {
 
 	List<StaffAccount> findAllById(List<Long> ids);
 
+	List<StaffAccount> findAll();
+
 	StaffAccount save(StaffAccount account);
+
+	/**
+	 * 条件更新：仅当库里的 version 等于 expectedVersion 时写入并 +1。
+	 * 返回空表示别人先改过，调用方据 id 再读一次以给出对方的版本与修改人。
+	 */
+	Optional<StaffAccount> update(StaffAccount account, long expectedVersion);
 }

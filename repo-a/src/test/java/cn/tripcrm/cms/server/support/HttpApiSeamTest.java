@@ -41,6 +41,7 @@ public abstract class HttpApiSeamTest {
 
 	protected static final String BOOTSTRAP_USERNAME = "platform-super-admin";
 	protected static final String BOOTSTRAP_PASSWORD = "InitialPassword123";
+	protected static final String ALLOWED_CORS_ORIGIN = "https://admin.example.test";
 
 	static final PostgreSQLContainer<?> POSTGRES =
 			new PostgreSQLContainer<>(DockerImageName.parse("postgres:17"));
@@ -62,6 +63,7 @@ public abstract class HttpApiSeamTest {
 		registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
 		registry.add("cms.security.super-admin.username", () -> BOOTSTRAP_USERNAME);
 		registry.add("cms.security.super-admin.password", () -> BOOTSTRAP_PASSWORD);
+		registry.add("cms.security.cors.allowed-origins", () -> ALLOWED_CORS_ORIGIN);
 	}
 
 	@LocalServerPort
@@ -87,20 +89,67 @@ public abstract class HttpApiSeamTest {
 				HttpResponse.BodyHandlers.ofString());
 	}
 
+	protected HttpResponse<String> getWithOrigin(String path, String requestOrigin)
+			throws IOException, InterruptedException {
+		return getAtWithOrigin(origin(), path, requestOrigin);
+	}
+
+	protected HttpResponse<String> getAtWithOrigin(String base, String path, String requestOrigin)
+			throws IOException, InterruptedException {
+		return http.send(HttpRequest.newBuilder(URI.create(base + path))
+				.header("Origin", requestOrigin)
+				.GET()
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
 	protected HttpResponse<String> postJson(String path, String json) throws IOException, InterruptedException {
 		return postJsonAt(origin(), path, json);
 	}
 
 	protected HttpResponse<String> postJsonAt(String base, String path, String json)
 			throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(base + path))
+		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(base + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", base)
-				.POST(HttpRequest.BodyPublishers.ofString(json))
+				.POST(HttpRequest.BodyPublishers.ofString(json)))
 				.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
 	protected HttpResponse<String> patchJson(String path, String json) throws IOException, InterruptedException {
+		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Content-Type", "application/json")
+				.header("Origin", origin())
+				.method("PATCH", HttpRequest.BodyPublishers.ofString(json)))
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	protected HttpResponse<String> putJson(String path, String json) throws IOException, InterruptedException {
+		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Content-Type", "application/json")
+				.header("Origin", origin())
+				.PUT(HttpRequest.BodyPublishers.ofString(json)))
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	protected HttpResponse<String> delete(String path) throws IOException, InterruptedException {
+		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Origin", origin())
+				.DELETE())
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	/** 故意不携带 CSRF token：只有这类请求才应该被拒绝。 */
+	protected HttpResponse<String> postJsonWithoutCsrf(String path, String json)
+			throws IOException, InterruptedException {
+		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Content-Type", "application/json")
+				.header("Origin", origin())
+				.POST(HttpRequest.BodyPublishers.ofString(json))
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	protected HttpResponse<String> patchJsonWithoutCsrf(String path, String json)
+			throws IOException, InterruptedException {
 		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", origin())
@@ -108,7 +157,8 @@ public abstract class HttpApiSeamTest {
 				.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
-	protected HttpResponse<String> putJson(String path, String json) throws IOException, InterruptedException {
+	protected HttpResponse<String> putJsonWithoutCsrf(String path, String json)
+			throws IOException, InterruptedException {
 		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", origin())
@@ -116,11 +166,38 @@ public abstract class HttpApiSeamTest {
 				.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
-	protected HttpResponse<String> delete(String path) throws IOException, InterruptedException {
+	protected HttpResponse<String> deleteWithoutCsrf(String path) throws IOException, InterruptedException {
 		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Origin", origin())
 				.DELETE()
 				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	/** 跨源预检请求；base 允许指向嵌套启动的那个部署。 */
+	protected HttpResponse<String> preflightAt(String base, String path, String requestOrigin, String requestMethod)
+			throws IOException, InterruptedException {
+		return http.send(HttpRequest.newBuilder(URI.create(base + path))
+				.header("Origin", requestOrigin)
+				.header("Access-Control-Request-Method", requestMethod)
+				.header("Access-Control-Request-Headers", "content-type, x-xsrf-token")
+				.method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	private HttpRequest.Builder withCsrf(HttpRequest.Builder builder) {
+		String token = csrfTokenValue();
+		if (token != null && !token.isBlank()) {
+			builder.header("X-XSRF-TOKEN", token);
+		}
+		return builder;
+	}
+
+	protected String csrfTokenValue() {
+		return cookies.getCookieStore().getCookies().stream()
+				.filter(cookie -> "XSRF-TOKEN".equals(cookie.getName()))
+				.map(HttpCookie::getValue)
+				.findFirst()
+				.orElse(null);
 	}
 
 	protected String loginBody(String username, String password) {
@@ -200,7 +277,8 @@ public abstract class HttpApiSeamTest {
 				"spring.data.redis.host", REDIS.getHost(),
 				"spring.data.redis.port", REDIS.getMappedPort(6379),
 				"cms.security.super-admin.username", BOOTSTRAP_USERNAME,
-				"cms.security.super-admin.password", BOOTSTRAP_PASSWORD));
+				"cms.security.super-admin.password", BOOTSTRAP_PASSWORD,
+				"cms.security.cors.allowed-origins", ALLOWED_CORS_ORIGIN));
 		for (String override : overrides) {
 			int separator = override.indexOf('=');
 			properties.put(override.substring(0, separator), override.substring(separator + 1));

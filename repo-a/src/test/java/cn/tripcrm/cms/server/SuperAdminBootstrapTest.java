@@ -8,7 +8,6 @@ import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Instant;
 import java.util.List;
@@ -57,7 +56,7 @@ class SuperAdminBootstrapTest extends HttpApiSeamTest {
 
 		assertThatThrownBy(() -> accounts.save(duplicate))
 				.as("username is globally unique, not per site")
-				.isInstanceOf(DataIntegrityViolationException.class);
+				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffUsernameAlreadyExistsException.class);
 	}
 
 	@Test

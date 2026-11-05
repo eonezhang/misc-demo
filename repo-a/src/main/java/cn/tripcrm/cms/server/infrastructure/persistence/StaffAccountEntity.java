@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * staff_account 表的形状（V1__create_staff_account.sql 是唯一权威）。
+ * staff_account 表的形状（V1 + V5 是唯一权威）。
  * 只有持久化需要的状态与转换，业务判断都在领域对象上。
  */
 @Entity
@@ -38,6 +38,12 @@ public class StaffAccountEntity {
 	@Column(name = "platform_role", length = 32)
 	private PlatformRole platformRole;
 
+	@Column(nullable = false)
+	private long version;
+
+	@Column(name = "last_modified_by")
+	private Long lastModifiedBy;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -51,11 +57,14 @@ public class StaffAccountEntity {
 		entity.passwordHash = account.passwordHash();
 		entity.enabled = account.enabled();
 		entity.platformRole = account.platformRole();
+		entity.version = account.version();
+		entity.lastModifiedBy = account.lastModifiedBy();
 		entity.createdAt = account.createdAt();
 		return entity;
 	}
 
 	StaffAccount toDomain() {
-		return StaffAccount.stored(id, username, passwordHash, enabled, platformRole, createdAt);
+		return StaffAccount.stored(id, username, passwordHash, enabled, platformRole, version, lastModifiedBy,
+				createdAt);
 	}
 }

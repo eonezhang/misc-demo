@@ -14,6 +14,8 @@ public enum ApiErrorCode {
 			"The username or password is not acceptable."),
 	ACCOUNT_DISABLED(HttpStatus.UNAUTHORIZED, "Account disabled",
 			"The staff account has been deactivated."),
+	LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "Login temporarily locked",
+			"Too many failed logins for this username and client; try again later."),
 	MALFORMED_REQUEST_BODY(HttpStatus.BAD_REQUEST, "Malformed request body",
 			"The request body could not be read as JSON."),
 	FORBIDDEN(HttpStatus.FORBIDDEN, "Forbidden",
@@ -32,7 +34,25 @@ public enum ApiErrorCode {
 			"Someone else changed this configuration item; carry the current version."),
 	// 站点不存在与站点已停用共用这一个码与同一段文案，公开接口因此不泄露停用事实。
 	SITE_NOT_FOUND(HttpStatus.NOT_FOUND, "Site not found",
-			"The requested site is not available.");
+			"The requested site is not available."),
+	INVALID_ROLE_PERMISSIONS(HttpStatus.BAD_REQUEST, "Invalid role permission mapping",
+			"The permission list contains a code that cannot be granted to a site role."),
+	ROLE_NOT_FOUND(HttpStatus.NOT_FOUND, "Role not found",
+			"The role is not one of the three built-in site roles."),
+	INVALID_STAFF_ACCOUNT(HttpStatus.BAD_REQUEST, "Invalid staff account",
+			"A staff account field breaks its rules."),
+	STAFF_USERNAME_CONFLICT(HttpStatus.CONFLICT, "Username already exists",
+			"Staff login usernames are globally unique."),
+	STAFF_ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "Staff account not found",
+			"The requested staff account does not exist."),
+	STAFF_ACCOUNT_VERSION_CONFLICT(HttpStatus.CONFLICT, "Staff account was changed",
+			"Someone else changed this staff account; carry the current version."),
+	INVALID_SITE_MEMBERSHIP(HttpStatus.BAD_REQUEST, "Invalid site membership",
+			"The role is not one of EDITOR, AUDITOR or ADMIN."),
+	MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "Site member not found",
+			"The staff account is not a member of this site."),
+	INVALID_AUDIT_QUERY(HttpStatus.BAD_REQUEST, "Invalid audit query",
+			"The audit log paging parameters are out of range.");
 
 	private final HttpStatus status;
 	private final String title;

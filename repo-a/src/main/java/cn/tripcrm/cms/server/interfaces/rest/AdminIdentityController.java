@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.interfaces.rest;
 
-import cn.tripcrm.cms.server.application.security.CurrentStaffAccount;
+import cn.tripcrm.cms.server.application.staff.StaffIdentityQuery;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -8,14 +8,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AdminIdentityController {
 
-	private final CurrentStaffAccount currentStaffAccount;
+	private final StaffIdentityQuery identities;
 
-	public AdminIdentityController(CurrentStaffAccount currentStaffAccount) {
-		this.currentStaffAccount = currentStaffAccount;
+	public AdminIdentityController(StaffIdentityQuery identities) {
+		this.identities = identities;
 	}
 
 	@GetMapping("/api/admin/me")
 	public StaffIdentityResponse me(Authentication authentication) {
-		return StaffIdentityResponse.of(currentStaffAccount.requireAccountBehind(authentication));
+		return StaffIdentityResponse.of(identities.identityOf(authentication));
 	}
 }

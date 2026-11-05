@@ -38,6 +38,16 @@ public class SiteMembershipEntity {
 	protected SiteMembershipEntity() {
 	}
 
+	static SiteMembershipEntity from(SiteMembership membership) {
+		SiteMembershipEntity entity = new SiteMembershipEntity();
+		entity.id = membership.id();
+		entity.siteId = membership.siteId();
+		entity.staffAccountId = membership.staffAccountId();
+		entity.role = membership.role();
+		entity.createdAt = membership.createdAt();
+		return entity;
+	}
+
 	SiteMembership toDomain() {
 		return SiteMembership.stored(id, siteId, staffAccountId, role, createdAt);
 	}

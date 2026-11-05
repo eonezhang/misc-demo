@@ -10,5 +10,7 @@ public interface SiteRepository {
 
 	List<Site> findAll();
 
+	List<Site> findAllByIds(List<Long> ids);
+
 	Site save(Site site);
 }

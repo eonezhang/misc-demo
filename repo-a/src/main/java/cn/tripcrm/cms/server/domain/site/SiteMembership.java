@@ -1,7 +1,5 @@
 package cn.tripcrm.cms.server.domain.site;
 
-import cn.tripcrm.cms.server.domain.staff.Permission;
-
 import java.time.Instant;
 import java.util.Objects;
 
@@ -25,11 +23,23 @@ public final class SiteMembership {
 		this.createdAt = createdAt;
 	}
 
+	/** 新成员关系：还没有标识，落库后才会有。 */
+	public static SiteMembership create(Long siteId, Long staffAccountId, SiteRole role, Instant createdAt) {
+		return new SiteMembership(null, Objects.requireNonNull(siteId, "siteId"),
+				Objects.requireNonNull(staffAccountId, "staffAccountId"), Objects.requireNonNull(role, "role"),
+				Objects.requireNonNull(createdAt, "createdAt"));
+	}
+
 	public static SiteMembership stored(Long id, Long siteId, Long staffAccountId, SiteRole role,
 			Instant createdAt) {
 		return new SiteMembership(Objects.requireNonNull(id, "id"), Objects.requireNonNull(siteId, "siteId"),
 				Objects.requireNonNull(staffAccountId, "staffAccountId"), Objects.requireNonNull(role, "role"),
 				Objects.requireNonNull(createdAt, "createdAt"));
+	}
+
+	/** 调整某人在这个站点内的角色；站点与账号不变。 */
+	public SiteMembership withRole(SiteRole role) {
+		return new SiteMembership(id, siteId, staffAccountId, Objects.requireNonNull(role, "role"), createdAt);
 	}
 
 	public Long id() {
@@ -46,11 +56,6 @@ public final class SiteMembership {
 
 	public SiteRole role() {
 		return role;
-	}
-
-	/** 这个账号在这个站点上是否持有某项权限；判定只看 Permission，不看角色名。 */
-	public boolean grants(Permission permission) {
-		return role.grants(permission);
 	}
 
 	public Instant createdAt() {

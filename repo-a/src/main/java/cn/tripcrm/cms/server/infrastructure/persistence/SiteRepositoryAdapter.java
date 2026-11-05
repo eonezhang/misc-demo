@@ -28,6 +28,11 @@ public class SiteRepositoryAdapter implements SiteRepository {
 	}
 
 	@Override
+	public List<Site> findAllByIds(List<Long> ids) {
+		return delegate.findAllById(ids).stream().map(SiteEntity::toDomain).toList();
+	}
+
+	@Override
 	public List<Site> findAll() {
 		return delegate.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
 				.map(SiteEntity::toDomain).toList();

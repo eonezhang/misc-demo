@@ -2,6 +2,7 @@ package cn.tripcrm.cms.server.infrastructure.security;
 
 import cn.tripcrm.cms.server.application.security.CurrentStaffAccount;
 import cn.tripcrm.cms.server.domain.staff.Permission;
+import cn.tripcrm.cms.server.infrastructure.config.CorsProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -12,9 +13,15 @@ import org.springframework.security.web.authentication.session.SessionAuthentica
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.ObjectMapper;
 
-/** 后台这条链的构成：会话存哪里、拒绝长什么样、谁在每请求复查账号。 */
+import java.util.List;
+
+/** 后台这条链的构成：会话存哪里、拒绝长什么样、谁在每请求复查账号、CSRF 与 CORS 边界。 */
 @Configuration(proxyBeanMethods = false)
 public class StaffSecurityConfig {
 
@@ -48,16 +55,35 @@ public class StaffSecurityConfig {
 		return new AuthenticatedSessionEstablisher(staffSessionAuthenticationStrategy, staffSecurityContextRepository);
 	}
 
+	/**
+	 * 允许来源只来自环境变量白名单，携带凭据，绝不使用通配符。
+	 * 白名单为空时 allowedOrigins 为空集合，任何带 Origin 的跨源请求都会被拒绝。
+	 */
+	@Bean
+	CorsConfigurationSource staffCorsConfigurationSource(CorsProperties properties) {
+		CorsConfiguration configuration = new CorsConfiguration();
+		configuration.setAllowedOrigins(properties.allowedOrigins());
+		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+		configuration.setAllowedHeaders(List.of("*"));
+		configuration.setExposedHeaders(List.of("Content-Type"));
+		configuration.setAllowCredentials(true);
+		configuration.setMaxAge(3600L);
+		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/**", configuration);
+		return source;
+	}
+
 	@Bean
 	SecurityFilterChain staffAdminFilterChain(HttpSecurity http,
 			SecurityContextRepository staffSecurityContextRepository,
 			AuthenticationProblemEntryPoint authenticationEntryPoint,
 			AuthorizationProblemHandler accessDeniedHandler,
-			CurrentStaffAccount currentStaffAccount) throws Exception {
+			CurrentStaffAccount currentStaffAccount,
+			CorsConfigurationSource staffCorsConfigurationSource) throws Exception {
 		http
-				// CSRF/CORS 与登录豁免由工单 04 统一建立（含本期新增的建站/启停写操作）；
-				// 在此之前链上仍显式关闭，HTTP 主接缝也仍是 token-less 的真实会话。
-				.csrf(csrf -> csrf.disable())
+				.cors(cors -> cors.configurationSource(staffCorsConfigurationSource))
+				// cookie 会话下的状态变更必须带 CSRF token；登录是唯一豁免，否则无法先取得会话。
+				.csrf(csrf -> csrf.spa().ignoringRequestMatchers("/api/admin/login"))
 				.securityContext(context -> context.securityContextRepository(staffSecurityContextRepository))
 				.authorizeHttpRequests(registry -> registry
 						.requestMatchers("/api/admin/login").permitAll()
@@ -67,11 +93,20 @@ public class StaffSecurityConfig {
 						.requestMatchers(HttpMethod.POST, "/api/admin/sites").hasAuthority(Permission.SITE_CREATE.code())
 						.requestMatchers(HttpMethod.PATCH, "/api/admin/sites/*")
 								.hasAuthority(Permission.SITE_DISABLE.code())
+						// 全局角色到权限映射、平台账号治理与平台审计只属于站点之外的 SUPER_ADMIN；
+						// 站点 ADMIN 没有这个平台独占权限。
+						.requestMatchers("/api/admin/roles/**", "/api/admin/staff-accounts/**",
+								"/api/admin/audit-logs")
+								.hasAuthority(Permission.SITE_MEMBERSHIP_MANAGE.code())
+						// 站点成员端点只要求登录：SUPER_ADMIN 与本站 ADMIN 的区分在应用层，
+						// 这样非成员才能得到 404 而不是被 URL 规则统一成 403。
 						.requestMatchers("/api/admin/**").authenticated()
 						.anyRequest().permitAll())
 				.exceptionHandling(handling -> handling
 						.authenticationEntryPoint(authenticationEntryPoint)
 						.accessDeniedHandler(accessDeniedHandler))
+				.addFilterBefore(new CsrfScopeFilter(), CsrfFilter.class)
+				.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
 				.addFilterAfter(new DisabledStaffAccountSessionGuard(currentStaffAccount),
 						SecurityContextHolderFilter.class);
 		return http.build();

@@ -1,13 +1,13 @@
 package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
+import cn.tripcrm.cms.server.application.security.LoginLockedException;
 import cn.tripcrm.cms.server.application.site.SiteConfigAccessDeniedException;
 import cn.tripcrm.cms.server.application.site.SiteConfigConflictException;
 import cn.tripcrm.cms.server.domain.site.InvalidSiteConfigValueException;
 import cn.tripcrm.cms.server.domain.site.InvalidSiteDataException;
 import cn.tripcrm.cms.server.domain.site.SiteAlreadyExistsException;
 import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -18,44 +18,49 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
-/** 登录失败从 controller 抛出，走 MVC 异常解析，因此错误体与过滤器层的 401 同形。 */
+/** 登录、站点与站点配置的错误体；账号/角色/成员各自的 advice 独立存在。 */
 @RestControllerAdvice
 public class ApiProblemAdvice {
 
 	@ExceptionHandler(BadCredentialsException.class)
 	public ResponseEntity<ProblemDetail> badCredentials() {
-		return problem(ApiErrorCode.BAD_CREDENTIALS);
+		return ProblemResponses.of(ApiErrorCode.BAD_CREDENTIALS);
 	}
 
 	@ExceptionHandler(DisabledException.class)
 	public ResponseEntity<ProblemDetail> accountDisabled() {
-		return problem(ApiErrorCode.ACCOUNT_DISABLED);
+		return ProblemResponses.of(ApiErrorCode.ACCOUNT_DISABLED);
+	}
+
+	@ExceptionHandler(LoginLockedException.class)
+	public ResponseEntity<ProblemDetail> loginLocked() {
+		return ProblemResponses.of(ApiErrorCode.LOGIN_LOCKED);
 	}
 
 	/** 读不出 JSON 时不回显提交内容：默认错误体把 payload 片段写进 message，登录请求里那就是明文密码。 */
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ProblemDetail> malformedRequestBody() {
-		return problem(ApiErrorCode.MALFORMED_REQUEST_BODY);
+		return ProblemResponses.of(ApiErrorCode.MALFORMED_REQUEST_BODY);
 	}
 
 	@ExceptionHandler(InvalidSiteDataException.class)
 	public ResponseEntity<ProblemDetail> invalidSite() {
-		return problem(ApiErrorCode.INVALID_SITE_REQUEST);
+		return ProblemResponses.of(ApiErrorCode.INVALID_SITE_REQUEST);
 	}
 
 	@ExceptionHandler(InvalidSiteToggleException.class)
 	public ResponseEntity<ProblemDetail> invalidSiteToggle() {
-		return problem(ApiErrorCode.INVALID_SITE_TOGGLE);
+		return ProblemResponses.of(ApiErrorCode.INVALID_SITE_TOGGLE);
 	}
 
 	@ExceptionHandler(SiteAlreadyExistsException.class)
 	public ResponseEntity<ProblemDetail> siteAlreadyExists() {
-		return problem(ApiErrorCode.SITE_CODE_CONFLICT);
+		return ProblemResponses.of(ApiErrorCode.SITE_CODE_CONFLICT);
 	}
 
 	@ExceptionHandler(SiteNotFoundException.class)
 	public ResponseEntity<ProblemDetail> siteNotFound() {
-		return problem(ApiErrorCode.SITE_NOT_FOUND);
+		return ProblemResponses.of(ApiErrorCode.SITE_NOT_FOUND);
 	}
 
 	/** 字段级错误：errors 的键是配置键，值是机器可读的规则码。 */
@@ -64,14 +69,14 @@ public class ApiProblemAdvice {
 		ProblemDetail problem = ApiErrorCode.INVALID_SITE_CONFIG.problem();
 		problem.setProperty("key", invalid.key().code());
 		problem.setProperty("errors", Map.of(invalid.key().code(), invalid.problem().name()));
-		return problem(problem);
+		return ProblemResponses.of(problem);
 	}
 
 	@ExceptionHandler(InvalidSiteConfigRequestException.class)
 	public ResponseEntity<ProblemDetail> invalidSiteConfigRequest(InvalidSiteConfigRequestException invalid) {
 		ProblemDetail problem = ApiErrorCode.INVALID_SITE_CONFIG.problem();
 		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
-		return problem(problem);
+		return ProblemResponses.of(problem);
 	}
 
 	@ExceptionHandler(SiteConfigConflictException.class)
@@ -80,26 +85,16 @@ public class ApiProblemAdvice {
 		problem.setProperty("key", conflict.key().code());
 		problem.setProperty("currentVersion", conflict.currentVersion());
 		problem.setProperty("lastModifiedBy", conflict.lastModifiedBy());
-		return problem(problem);
+		return ProblemResponses.of(problem);
 	}
 
 	@ExceptionHandler(SiteConfigAccessDeniedException.class)
 	public ResponseEntity<ProblemDetail> siteConfigAccessDenied() {
-		return problem(ApiErrorCode.FORBIDDEN);
+		return ProblemResponses.of(ApiErrorCode.FORBIDDEN);
 	}
 
 	@ExceptionHandler(UnknownSiteConfigKeyException.class)
 	public ResponseEntity<ProblemDetail> unknownSiteConfigKey() {
-		return problem(ApiErrorCode.UNKNOWN_CONFIG_KEY);
-	}
-
-	private static ResponseEntity<ProblemDetail> problem(ApiErrorCode code) {
-		return problem(code.problem());
-	}
-
-	private static ResponseEntity<ProblemDetail> problem(ProblemDetail problem) {
-		return ResponseEntity.status(problem.getStatus())
-				.contentType(MediaType.APPLICATION_PROBLEM_JSON)
-				.body(problem);
+		return ProblemResponses.of(ApiErrorCode.UNKNOWN_CONFIG_KEY);
 	}
 }
