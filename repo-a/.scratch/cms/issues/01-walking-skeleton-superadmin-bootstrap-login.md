@@ -53,9 +53,12 @@
 五轴复检（correctness / readability / architecture / security / performance）第二轮结果：
 
 - **必须改，已改**：登录请求体读不出 JSON 时走的是 Boot 默认错误体（`application/json`，没有 `code`），绕开了统一错误体这条契约。现在 `HttpMessageNotReadableException` 由 `ApiProblemAdvice` 接住，回 400 `application/problem+json` + `code=MALFORMED_REQUEST_BODY`，并且不回显提交内容（默认体把原始 payload 片段写进 message，登录请求里那就是明文密码）。
-- **变异测试**：对本工单新增的条件逐个反向修改并跑套件，共 12 个变异点，最终全部被测试捕获。其中 3 个最初存活，据此补了用例：缺 username 的登录（`loginWithoutAUsernameIsRejectedWithoutSayingAnythingAboutThePassword`）、会话指向的账号消失时按未登录处理而非 500（`aSessionWhoseAccountIsGoneIsUnauthenticatedRatherThanAFiveHundred`）、领域工厂拒绝空用户名（`anAccountIsNotAStaffAccountWithoutALoginUsername`）。会话固定与停用检查顺序两处修复在第一轮就用同样的方式验证过。
-- 死代码与可见性：`Permission.toString()` 无调用方，删除；`StaffAccount.permissions()` 与 `CurrentStaffAccount.accountBehind()` 收为 private，对外只留 `permissionCodes()` 与两个判定方法。
+- **变异测试**：对本工单新增的条件逐个反向修改并跑套件。最初 9 个点里 3 个存活，据此补了用例：缺 username 的登录（`loginWithoutAUsernameIsRejectedWithoutSayingAnythingAboutThePassword`）、会话指向的账号消失时按未登录处理而非 500（`aSessionWhoseAccountIsGoneIsUnauthenticatedRatherThanAFiveHundred`）、领域工厂拒绝空用户名（`anAccountIsNotAStaffAccountWithoutALoginUsername`）。会话固定与停用检查顺序两处修复在第一轮就用同样的方式验证过。
+- 死代码与可见性：`Permission.toString()` 无调用方，删除。
 - 补的安全断言：会话 cookie 必须 `HttpOnly`（`theSessionCookieIsNotReadableFromScript`）。
+- 变异测试累计 14 个点（含 `StaffAccountEntity` 映射与 `disable()` 返回副本两处新结构），全部被测试捕获；`entity-mapping-ignores-enabled` 与 `disable-returns-self` 各让停用相关的 3 条用例变红，说明持久化映射不是空洞覆盖。
+- 按 `AGENTS.md` 收敛的分层：`domain` 不再含 JPA 注解——`StaffAccount` 是不可变领域对象，表形状由 `infrastructure/persistence/StaffAccountEntity` 承担，适配器双向映射；`AdminLoginController` 不再依赖 `infrastructure`，会话落地改走 application 的出站端口 `AuthenticatedSessionWriter`（实现在 infrastructure），依赖方向回到 `interfaces -> application -> domain`。
+
 
 第二轮记为已知、不在本工单处理的：
 
