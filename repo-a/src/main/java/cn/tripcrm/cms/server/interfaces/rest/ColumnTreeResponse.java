@@ -1,0 +1,13 @@
+package cn.tripcrm.cms.server.interfaces.rest;
+
+import cn.tripcrm.cms.server.domain.column.ColumnTree;
+
+import java.util.List;
+
+/** 后台的完整栏目树：含停用栏目，前台看不见它们（导航是另一份投影）。 */
+record ColumnTreeResponse(List<ColumnNodeResponse> items) {
+
+	static ColumnTreeResponse of(ColumnTree tree) {
+		return new ColumnTreeResponse(tree.roots().stream().map(ColumnNodeResponse::of).toList());
+	}
+}

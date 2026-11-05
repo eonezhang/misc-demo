@@ -52,7 +52,19 @@ public enum ApiErrorCode {
 	MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "Site member not found",
 			"The staff account is not a member of this site."),
 	INVALID_AUDIT_QUERY(HttpStatus.BAD_REQUEST, "Invalid audit query",
-			"The audit log paging parameters are out of range.");
+			"The audit log paging parameters are out of range."),
+	INVALID_COLUMN_REQUEST(HttpStatus.BAD_REQUEST, "Invalid column request",
+			"A column field breaks its rules."),
+	COLUMN_TREE_TOO_DEEP(HttpStatus.BAD_REQUEST, "Column tree is too deep",
+			"A column tree nests at most two levels."),
+	COLUMN_CODE_CONFLICT(HttpStatus.CONFLICT, "Column code already exists",
+			"Column codes are unique within a site."),
+	COLUMN_NOT_FOUND(HttpStatus.NOT_FOUND, "Column not found",
+			"The requested column does not exist in this site."),
+	COLUMN_VERSION_CONFLICT(HttpStatus.CONFLICT, "Column was changed",
+			"Someone else changed this column; carry the current version."),
+	COLUMN_HAS_CHILDREN(HttpStatus.CONFLICT, "Column still has sub-columns",
+			"Delete the sub-columns first, or deactivate this column instead.");
 
 	private final HttpStatus status;
 	private final String title;
