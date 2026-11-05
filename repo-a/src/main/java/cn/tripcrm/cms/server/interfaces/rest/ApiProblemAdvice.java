@@ -4,6 +4,7 @@ import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,6 +22,12 @@ public class ApiProblemAdvice {
 	@ExceptionHandler(DisabledException.class)
 	public ResponseEntity<ProblemDetail> accountDisabled() {
 		return problem(ApiErrorCode.ACCOUNT_DISABLED);
+	}
+
+	/** 读不出 JSON 时不回显提交内容：默认错误体把 payload 片段写进 message，登录请求里那就是明文密码。 */
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ProblemDetail> malformedRequestBody() {
+		return problem(ApiErrorCode.MALFORMED_REQUEST_BODY);
 	}
 
 	private static ResponseEntity<ProblemDetail> problem(ApiErrorCode code) {

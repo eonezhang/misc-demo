@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.infrastructure.security;
 
+import cn.tripcrm.cms.server.application.security.AuthenticatedSessionWriter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -9,7 +10,7 @@ import org.springframework.security.web.authentication.session.SessionAuthentica
 import org.springframework.security.web.context.SecurityContextRepository;
 
 /** 手工登录的会话落地：先按策略换会话 id，再把 SecurityContext 交给会话仓库。 */
-public class AuthenticatedSessionEstablisher {
+public class AuthenticatedSessionEstablisher implements AuthenticatedSessionWriter {
 
 	private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
 	private final SecurityContextRepository securityContextRepository;
@@ -20,6 +21,7 @@ public class AuthenticatedSessionEstablisher {
 		this.securityContextRepository = securityContextRepository;
 	}
 
+	@Override
 	public void establish(Authentication authenticated, HttpServletRequest request, HttpServletResponse response) {
 		sessionAuthenticationStrategy.onAuthentication(authenticated, request, response);
 		SecurityContext context = SecurityContextHolder.createEmptyContext();

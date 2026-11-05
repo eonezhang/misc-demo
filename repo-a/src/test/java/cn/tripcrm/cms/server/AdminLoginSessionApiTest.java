@@ -78,6 +78,36 @@ class AdminLoginSessionApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void loginWithoutAUsernameIsRejectedWithoutSayingAnythingAboutThePassword()
+			throws IOException, InterruptedException {
+		HttpResponse<String> blank = postJson("/api/admin/login", loginBody("   ", BOOTSTRAP_PASSWORD));
+		HttpResponse<String> absent = postJson("/api/admin/login", "{\"password\":\"" + BOOTSTRAP_PASSWORD + "\"}");
+
+		assertThat(blank.statusCode()).isEqualTo(401);
+		assertThat(absent.statusCode()).isEqualTo(401);
+		assertThat(jsonOf(blank)).containsEntry("code", "BAD_CREDENTIALS");
+		assertThat(jsonOf(absent)).containsEntry("code", "BAD_CREDENTIALS");
+	}
+
+	@Test
+	void malformedLoginBodyIsRejectedWithProblemJsonAndMachineReadableCode() throws IOException, InterruptedException {
+		HttpResponse<String> login = postJson("/api/admin/login", "username=platform&password=hunter2");
+
+		assertThat(login.statusCode()).isEqualTo(400);
+		assertThat(login.headers().firstValue("Content-Type").orElse("")).startsWith("application/problem+json");
+		assertThat(jsonOf(login)).containsEntry("code", "MALFORMED_REQUEST_BODY");
+	}
+
+	@Test
+	void theSessionCookieIsNotReadableFromScript() throws IOException, InterruptedException {
+		HttpResponse<String> login = postJson("/api/admin/login", loginBody(BOOTSTRAP_USERNAME, BOOTSTRAP_PASSWORD));
+
+		assertThat(setCookieHeaders(login).toString())
+				.as("后台是 cookie 会话：会话 cookie 不允许被页面脚本读取")
+				.containsIgnoringCase("HttpOnly");
+	}
+
+	@Test
 	void anonymousAdminRequestIsRejectedWithProblemJsonAndMachineReadableCode() throws IOException, InterruptedException {
 		HttpResponse<String> me = get("/api/admin/me");
 

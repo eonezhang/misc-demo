@@ -46,7 +46,7 @@ class SchemaOwnershipTest extends HttpApiSeamTest {
 	}
 
 	@Test
-	void hibernateIsNeverLetNearTheSchemaAtAll() {
+	void hibernateIsNeverAskedToTouchTheSchema() {
 		assertThat(environment.getRequiredProperty("spring.jpa.hibernate.ddl-auto"))
 				.as("update/validate would let Hibernate touch or judge tables Flyway owns")
 				.isEqualTo("none");

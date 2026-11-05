@@ -23,6 +23,9 @@ import static org.assertj.core.api.Assertions.fail;
  */
 class SuperAdminBootstrapTest extends HttpApiSeamTest {
 
+	/** 形状合法的假散列：这几条用例关心的是账号自身的成立条件，不是密码学。 */
+	private static final String FAKE_HASH = "$2a$12$" + "x".repeat(53);
+
 	@Autowired
 	private StaffAccountRepository accounts;
 
@@ -49,9 +52,8 @@ class SuperAdminBootstrapTest extends HttpApiSeamTest {
 
 	@Test
 	void theLoginUsernameIsUniqueAcrossTheWholeDeployment() {
-		StaffAccount duplicate = StaffAccount.withHashedPassword(BOOTSTRAP_USERNAME,
-				"$2a$12$abcdefghijklmnop---------------qrstuvwxyz0123456789abc", PlatformRole.SUPER_ADMIN,
-				Instant.now());
+		StaffAccount duplicate = StaffAccount.withHashedPassword(BOOTSTRAP_USERNAME, FAKE_HASH,
+				PlatformRole.SUPER_ADMIN, Instant.now());
 
 		assertThatThrownBy(() -> accounts.save(duplicate))
 				.as("username is globally unique, not per site")
@@ -77,6 +79,19 @@ class SuperAdminBootstrapTest extends HttpApiSeamTest {
 				.rootCause()
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessageContaining(SuperAdminProperties.PASSWORD_ENVIRONMENT_VARIABLE);
+	}
+
+	/**
+	 * 建号接口属于工单 04，所以这条不变式目前只能在领域工厂上验：没有登录名的账号不是账号。
+	 */
+	@Test
+	void anAccountIsNotAStaffAccountWithoutALoginUsername() {
+		assertThatThrownBy(() -> StaffAccount.withHashedPassword("   ", FAKE_HASH, PlatformRole.SUPER_ADMIN,
+				Instant.now()))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> StaffAccount.withHashedPassword(null, FAKE_HASH, PlatformRole.SUPER_ADMIN,
+				Instant.now()))
+				.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	private int accountCount() {

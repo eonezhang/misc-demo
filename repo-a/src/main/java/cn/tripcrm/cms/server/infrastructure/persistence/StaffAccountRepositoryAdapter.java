@@ -23,11 +23,11 @@ public class StaffAccountRepositoryAdapter implements StaffAccountRepository {
 
 	@Override
 	public Optional<StaffAccount> findByUsername(String username) {
-		return delegate.findByUsername(username);
+		return delegate.findByUsername(username).map(StaffAccountEntity::toDomain);
 	}
 
 	@Override
 	public StaffAccount save(StaffAccount account) {
-		return delegate.save(account);
+		return delegate.save(StaffAccountEntity.from(account)).toDomain();
 	}
 }

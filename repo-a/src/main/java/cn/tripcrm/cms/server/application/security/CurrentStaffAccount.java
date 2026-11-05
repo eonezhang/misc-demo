@@ -21,7 +21,7 @@ public class CurrentStaffAccount {
 	}
 
 	/** 会话里的名字对应的当前账号；查不到就当作不存在。 */
-	public Optional<StaffAccount> accountBehind(Authentication authentication) {
+	private Optional<StaffAccount> accountBehind(Authentication authentication) {
 		return accounts.findByUsername(authentication.getName());
 	}
 

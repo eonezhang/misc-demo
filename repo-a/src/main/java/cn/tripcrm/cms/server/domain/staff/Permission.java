@@ -16,9 +16,4 @@ public enum Permission {
 	public String code() {
 		return code;
 	}
-
-	@Override
-	public String toString() {
-		return code;
-	}
 }

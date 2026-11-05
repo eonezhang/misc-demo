@@ -49,3 +49,18 @@
 - `anyRequest().permitAll()` 让 springdoc（`/v3/api-docs`、`/swagger-ui/**`）与 actuator 匿名可达。暴露面收敛是工单 15 的活儿，这里不动。
 - 没做 `Username` 值对象：用户名归一现在只发生在两处边界（登录入参 `strip()`、领域工厂 `trim()`），等工单 04 有建号接口与"跨站点也不得重复"的策略要表达时再提升成类型。
 - 不写上断言日志内容：spec 规定除"日志本身是交付物"外不断言日志；密码散列那条改为用配置层（默认档关 SQL 日志）来保证。
+
+五轴复检（correctness / readability / architecture / security / performance）第二轮结果：
+
+- **必须改，已改**：登录请求体读不出 JSON 时走的是 Boot 默认错误体（`application/json`，没有 `code`），绕开了统一错误体这条契约。现在 `HttpMessageNotReadableException` 由 `ApiProblemAdvice` 接住，回 400 `application/problem+json` + `code=MALFORMED_REQUEST_BODY`，并且不回显提交内容（默认体把原始 payload 片段写进 message，登录请求里那就是明文密码）。
+- **变异测试**：对本工单新增的条件逐个反向修改并跑套件，共 12 个变异点，最终全部被测试捕获。其中 3 个最初存活，据此补了用例：缺 username 的登录（`loginWithoutAUsernameIsRejectedWithoutSayingAnythingAboutThePassword`）、会话指向的账号消失时按未登录处理而非 500（`aSessionWhoseAccountIsGoneIsUnauthenticatedRatherThanAFiveHundred`）、领域工厂拒绝空用户名（`anAccountIsNotAStaffAccountWithoutALoginUsername`）。会话固定与停用检查顺序两处修复在第一轮就用同样的方式验证过。
+- 死代码与可见性：`Permission.toString()` 无调用方，删除；`StaffAccount.permissions()` 与 `CurrentStaffAccount.accountBehind()` 收为 private，对外只留 `permissionCodes()` 与两个判定方法。
+- 补的安全断言：会话 cookie 必须 `HttpOnly`（`theSessionCookieIsNotReadableFromScript`）。
+
+第二轮记为已知、不在本工单处理的：
+
+- 会话 cookie 目前没有 `Secure`，SameSite 用 Spring Session 默认值。Admin UI 是独立源的浏览器消费者，带凭据跨源时两者都要显式定（`SameSite=None; Secure` + CORS 白名单），归工单 04 的 CSRF/CORS 条目；届时 TLS 终结在 nginx，`Secure` 才有意义。
+- 每请求一次账号读取（`DisabledStaffAccountSessionGuard`）：走 username 唯一索引的单行查询，后台流量下不构成瓶颈；真成热点时在工单 04 引入 RBAC 时按会话缓存，而不是现在猜测。
+- springdoc（`/swagger-ui/**`、`/v3/api-docs/**`）与 actuator 仍匿名可达（`anyRequest().permitAll()`），归工单 15 的暴露面收敛。
+- 测试里的 Redis 探针用 `KEYS`：只打在自己的临时容器、键数量个位数，不换 SCAN。
+- `AdminLoginController`（interfaces）依赖 `AuthenticatedSessionEstablisher`（infrastructure）：两者都是边缘适配器，CLAUDE.md 允许适配器之间互相接线；若工单 02 之后这类接线变密，再把它提到 interfaces 层。

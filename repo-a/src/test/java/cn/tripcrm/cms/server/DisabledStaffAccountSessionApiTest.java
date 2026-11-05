@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server;
 
+import cn.tripcrm.cms.server.application.staff.SuperAdminBootstrap;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
@@ -20,10 +21,8 @@ class DisabledStaffAccountSessionApiTest extends HttpApiSeamTest {
 	@Autowired
 	private StaffAccountRepository accounts;
 
-	@AfterEach
-	void reactivateTheBootstrapAccount() {
-		jdbc.update("update staff_account set enabled = true where username = ?", BOOTSTRAP_USERNAME);
-	}
+	@Autowired
+	private SuperAdminBootstrap bootstrap;
 
 	@Test
 	void aDisabledAccountLosesItsLiveSessionImmediately() throws IOException, InterruptedException {
@@ -59,9 +58,28 @@ class DisabledStaffAccountSessionApiTest extends HttpApiSeamTest {
 		assertThat(jsonOf(login)).containsEntry("code", "BAD_CREDENTIALS");
 	}
 
+	/**
+	 * 账号不做物理删除，但库被人工清理时不能把活着的会话变成 500：查不到账号就是未登录。
+	 */
+	@Test
+	void aSessionWhoseAccountIsGoneIsUnauthenticatedRatherThanAFiveHundred()
+			throws IOException, InterruptedException {
+		assertThat(postJson("/api/admin/login", loginBody(BOOTSTRAP_USERNAME, BOOTSTRAP_PASSWORD)).statusCode())
+				.isEqualTo(200);
+
+		jdbc.update("delete from staff_account where username = ?", BOOTSTRAP_USERNAME);
+
+		assertThat(get("/api/admin/me").statusCode()).isEqualTo(401);
+	}
+
+	@AfterEach
+	void reactivateOrRebootstrapTheAccount() {
+		bootstrap.provision();
+		jdbc.update("update staff_account set enabled = true where username = ?", BOOTSTRAP_USERNAME);
+	}
+
 	private void disableBootstrapAccount() {
 		StaffAccount account = accounts.findByUsername(BOOTSTRAP_USERNAME).orElseThrow();
-		account.disable();
-		accounts.save(account);
+		accounts.save(account.disable());
 	}
 }

@@ -13,7 +13,9 @@ public enum ApiErrorCode {
 	BAD_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid credentials",
 			"The username or password is not acceptable."),
 	ACCOUNT_DISABLED(HttpStatus.UNAUTHORIZED, "Account disabled",
-			"The staff account has been deactivated.");
+			"The staff account has been deactivated."),
+	MALFORMED_REQUEST_BODY(HttpStatus.BAD_REQUEST, "Malformed request body",
+			"The request body could not be read as JSON.");
 
 	private final HttpStatus status;
 	private final String title;
