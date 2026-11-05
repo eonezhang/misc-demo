@@ -1,0 +1,23 @@
+package cn.tripcrm.cms.server.infrastructure.persistence;
+
+import cn.tripcrm.cms.server.domain.site.SiteMembership;
+import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public class SiteMembershipRepositoryAdapter implements SiteMembershipRepository {
+
+	private final SiteMembershipJpaRepository delegate;
+
+	public SiteMembershipRepositoryAdapter(SiteMembershipJpaRepository delegate) {
+		this.delegate = delegate;
+	}
+
+	@Override
+	public Optional<SiteMembership> findBySiteAndStaffAccount(Long siteId, Long staffAccountId) {
+		return delegate.findBySiteIdAndStaffAccountId(siteId, staffAccountId)
+				.map(SiteMembershipEntity::toDomain);
+	}
+}

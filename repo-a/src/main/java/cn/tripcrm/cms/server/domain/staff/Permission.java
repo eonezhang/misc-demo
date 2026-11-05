@@ -9,7 +9,9 @@ public enum Permission {
 
 	SITE_CREATE("site:create", true),
 	SITE_DISABLE("site:disable", true),
-	SITE_MEMBERSHIP_MANAGE("siteMembership:manage", true);
+	SITE_MEMBERSHIP_MANAGE("siteMembership:manage", true),
+	// 站点内权限点：本期只有站点配置需要它，其余站点权限随各自工单加入（04 起）。
+	SITE_CONFIG_MANAGE("siteConfig:manage", false);
 
 	private final String code;
 	private final boolean platformExclusive;

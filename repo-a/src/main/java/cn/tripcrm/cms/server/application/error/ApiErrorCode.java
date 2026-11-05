@@ -24,6 +24,12 @@ public enum ApiErrorCode {
 			"A site toggle needs an 'enabled' boolean."),
 	SITE_CODE_CONFLICT(HttpStatus.CONFLICT, "Site code already exists",
 			"A site with this siteCode already exists."),
+	INVALID_SITE_CONFIG(HttpStatus.BAD_REQUEST, "Invalid site configuration",
+			"A site configuration value breaks the rules of its key."),
+	UNKNOWN_CONFIG_KEY(HttpStatus.BAD_REQUEST, "Unknown site configuration key",
+			"The requested key is not one of the twelve site configuration keys."),
+	CONFIG_VERSION_CONFLICT(HttpStatus.CONFLICT, "Site configuration was changed",
+			"Someone else changed this configuration item; carry the current version."),
 	// 站点不存在与站点已停用共用这一个码与同一段文案，公开接口因此不泄露停用事实。
 	SITE_NOT_FOUND(HttpStatus.NOT_FOUND, "Site not found",
 			"The requested site is not available.");

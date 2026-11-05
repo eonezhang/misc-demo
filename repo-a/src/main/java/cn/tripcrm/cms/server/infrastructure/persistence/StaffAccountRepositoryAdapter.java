@@ -5,6 +5,7 @@ import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -24,6 +25,16 @@ public class StaffAccountRepositoryAdapter implements StaffAccountRepository {
 	@Override
 	public Optional<StaffAccount> findByUsername(String username) {
 		return delegate.findByUsername(username).map(StaffAccountEntity::toDomain);
+	}
+
+	@Override
+	public Optional<StaffAccount> findById(Long id) {
+		return delegate.findById(id).map(StaffAccountEntity::toDomain);
+	}
+
+	@Override
+	public List<StaffAccount> findAllById(List<Long> ids) {
+		return delegate.findAllById(ids).stream().map(StaffAccountEntity::toDomain).toList();
 	}
 
 	@Override

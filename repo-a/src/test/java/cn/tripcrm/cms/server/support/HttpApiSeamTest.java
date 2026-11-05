@@ -108,6 +108,14 @@ public abstract class HttpApiSeamTest {
 				.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
+	protected HttpResponse<String> putJson(String path, String json) throws IOException, InterruptedException {
+		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Content-Type", "application/json")
+				.header("Origin", origin())
+				.PUT(HttpRequest.BodyPublishers.ofString(json))
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
 	protected HttpResponse<String> delete(String path) throws IOException, InterruptedException {
 		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Origin", origin())

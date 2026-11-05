@@ -121,6 +121,10 @@ _Avoid_: live copy, current content
 一次审核动作的留痕：谁审的、何时、结论是认可还是打回、以及理由。只增不改。
 _Avoid_: comment, note, log
 
+**SiteConfigChange**:
+一次站点配置变更的留痕：哪个键、旧值、新值、谁改的、何时。只增不改。
+_Avoid_: config log, settings history
+
 **HomepageModule**:
 首页版式里的一个内容块，由站点配置按顺序编排，决定首页某一屏展示哪些文章。
 _Avoid_: widget, block, section, banner
