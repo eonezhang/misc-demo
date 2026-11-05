@@ -1,0 +1,91 @@
+package cn.tripcrm.cms.server;
+
+import cn.tripcrm.cms.server.application.staff.SuperAdminProperties;
+import cn.tripcrm.cms.server.domain.staff.PlatformRole;
+import cn.tripcrm.cms.server.domain.staff.StaffAccount;
+import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
+import cn.tripcrm.cms.server.support.HttpApiSeamTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.fail;
+
+/**
+ * 平台超管的出生（ADR-0004，工单 01 验收项 1、2）。
+ */
+class SuperAdminBootstrapTest extends HttpApiSeamTest {
+
+	@Autowired
+	private StaffAccountRepository accounts;
+
+	@Test
+	void firstStartCreatesExactlyOneSuperAdminStaffAccount() {
+		assertThat(accountCount()).isEqualTo(1);
+
+		Map<String, Object> account = jdbc.queryForMap("select * from staff_account where platform_role = 'SUPER_ADMIN'");
+		assertThat(account)
+				.containsEntry("username", BOOTSTRAP_USERNAME)
+				.containsEntry("platform_role", "SUPER_ADMIN")
+				.containsEntry("enabled", true);
+	}
+
+	@Test
+	void bootstrapPasswordIsStoredAsBcryptCostTwelveAndPlaintextNeverReachesTheDatabase() {
+		String hash = jdbc.queryForObject("select password_hash from staff_account", String.class);
+
+		assertThat(hash)
+				.as("BCrypt envelope with cost 12, per the spec's password storage decision")
+				.matches("^\\$2[aby]\\$12\\$[./A-Za-z0-9]{53}$");
+		assertThat(allColumnValuesOfEveryAccount()).doesNotContain(BOOTSTRAP_PASSWORD);
+	}
+
+	@Test
+	void theLoginUsernameIsUniqueAcrossTheWholeDeployment() {
+		StaffAccount duplicate = StaffAccount.withHashedPassword(BOOTSTRAP_USERNAME,
+				"$2a$12$abcdefghijklmnop---------------qrstuvwxyz0123456789abc", PlatformRole.SUPER_ADMIN,
+				Instant.now());
+
+		assertThatThrownBy(() -> accounts.save(duplicate))
+				.as("username is globally unique, not per site")
+				.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
+	void restartingAgainstAnAlreadyBootstrappedDatabaseStillHoldsOneSuperAdmin() {
+		try (ConfigurableApplicationContext restarted = startAnotherApplication()) {
+			assertThat(restarted.isActive()).isTrue();
+		}
+
+		assertThat(accountCount()).isEqualTo(1);
+	}
+
+	@Test
+	void startupRefusesToRunWithoutTheBootstrapPasswordAndNamesTheEnvironmentVariable() {
+		assertThatThrownBy(() -> {
+			try (ConfigurableApplicationContext started = startAnotherApplication("cms.security.super-admin.password=")) {
+				fail("startup should have refused, but it produced %s".formatted(started.getId()));
+			}
+		})
+				.rootCause()
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining(SuperAdminProperties.PASSWORD_ENVIRONMENT_VARIABLE);
+	}
+
+	private int accountCount() {
+		return jdbc.queryForObject("select count(*) from staff_account where platform_role = 'SUPER_ADMIN'",
+				Integer.class);
+	}
+
+	private List<String> allColumnValuesOfEveryAccount() {
+		return jdbc.queryForList("select username || '|' || password_hash || '|' || coalesce(platform_role, '')"
+				+ " from staff_account", String.class);
+	}
+}

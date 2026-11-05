@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: cms-server
+  threads:
+    virtual:
+      # Requests run on virtual threads, so concurrency is bounded by the
+      # connection pool below, not by the number of carrier threads.
+      enabled: true
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/cms_test}
+    username: ${POSTGRES_USER:cms}
+    password: ${POSTGRES_PASSWORD:cms}
+    hikari:
+      # Pool sizing follows what PostgreSQL can serve (max_connections=100), NOT the
+      # number of concurrent requests. Virtual threads let thousands of requests be
+      # in flight cheaply; they queue on this pool instead of the pool growing to
+      # match them. Raising this only moves the bottleneck into the database, where
+      # every extra connection costs memory.
+      maximum-pool-size: ${HIKARI_MAX_POOL:20}
+      # Steady-state floor of open connections; extras are retired once idle.
+      minimum-idle: ${HIKARI_MIN_IDLE:1}
+      # How long a thread waits for a free connection before the request fails.
+      connection-timeout: 3000        # ms
+      # How often an idle connection is probed so it stays alive; 0 disables it.
+      keepalive-time: 30000           # ms
+      # Idle connections above minimum-idle are retired after this.
+      idle-timeout: 600000            # ms (10m)
+      # Hard ceiling on a physical connection's life; keep it below any server or
+      # network timeout that would kill the connection first.
+      max-lifetime: 1800000           # ms (30m)
+      # Hikari validates connections with JDBC4 isValid() unless a test query is set;
+      # SELECT 1 costs a round trip per check, and the PostgreSQL driver supports
+      # isValid, so this is only here until the pool is tuned for real.
+      connection-test-query: SELECT 1
+      pool-name: ${HIKARI_POOL_NAME:cms-server-pool}
+  jpa:
+    hibernate:
+      # Flyway owns the schema; Hibernate must neither create nor validate it.
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  session:
+    # Idle sessions expire after 30 minutes; storage is Spring Session Redis,
+    # the front-site is sessionless by design.
+    timeout: 30m
+    data:
+      redis:
+        namespace: cms:session
+
+cms:
+  security:
+    super-admin:
+      username: ${CMS_SUPER_ADMIN_USERNAME:superadmin}
+      # No default on purpose: an empty password means "refuse to start", not
+      # "use a well-known password".
+      password: ${CMS_SUPER_ADMIN_PASSWORD:}
+
+logging:
+  level:
+    cn.tripcrm.cms: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} %5p [%15.15t] --- %.40logger : %m%n"
+  # SQL statements, parameter bindings and a log file belong to the dev profile
+  # only (application-dev.yml): the default profile must never write request
+  # payloads or password hashes anywhere they can be read.

@@ -1,0 +1,11 @@
+# 本地开发档：./gradlew bootRun --args='--spring.profiles.active=dev'
+# 打开 SQL 与参数绑定日志，并把日志同时写进文件，方便对着库核对行为。
+# 默认档不带这些：SQL 参数里含密码散列等内容，生产不允许落盘。
+logging:
+  level:
+    org.hibernate:
+      sql: DEBUG
+      orm.jdbc.bind: TRACE
+    cn.tripcrm.cms: DEBUG
+  file:
+    name: build/app.log
