@@ -26,6 +26,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -42,6 +44,18 @@ public abstract class HttpApiSeamTest {
 	protected static final String BOOTSTRAP_USERNAME = "platform-super-admin";
 	protected static final String BOOTSTRAP_PASSWORD = "InitialPassword123";
 	protected static final String ALLOWED_CORS_ORIGIN = "https://admin.example.test";
+	protected static final String MULTIPART_BOUNDARY = "----cmsMediaBoundary";
+
+	/** 媒体的本地存储根（工单 07）：测试用临时目录覆盖配置，上传仍走同一条 HTTP 路径。 */
+	protected static final Path MEDIA_STORAGE_ROOT = createMediaStorageRoot();
+
+	private static Path createMediaStorageRoot() {
+		try {
+			return Files.createTempDirectory("cms-media-test");
+		} catch (IOException e) {
+			throw new ExceptionInInitializerError(e);
+		}
+	}
 
 	static final PostgreSQLContainer<?> POSTGRES =
 			new PostgreSQLContainer<>(DockerImageName.parse("postgres:17"));
@@ -64,6 +78,7 @@ public abstract class HttpApiSeamTest {
 		registry.add("cms.security.super-admin.username", () -> BOOTSTRAP_USERNAME);
 		registry.add("cms.security.super-admin.password", () -> BOOTSTRAP_PASSWORD);
 		registry.add("cms.security.cors.allowed-origins", () -> ALLOWED_CORS_ORIGIN);
+		registry.add("cms.media.storage-root", () -> MEDIA_STORAGE_ROOT.toString());
 	}
 
 	@LocalServerPort
@@ -135,6 +150,19 @@ public abstract class HttpApiSeamTest {
 		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Origin", origin())
 				.DELETE())
+				.build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	/**
+	 * multipart 上传：body 由调用方构造（小文件用 ofByteArray，大文件用 ofInputStream 流式），
+	 * 这里统一补上 Content-Type、Origin 与 CSRF token，与 postJson 走同一条安全链。
+	 */
+	protected HttpResponse<String> postMultipart(String path, HttpRequest.BodyPublisher body)
+			throws IOException, InterruptedException {
+		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Content-Type", "multipart/form-data; boundary=" + MULTIPART_BOUNDARY)
+				.header("Origin", origin())
+				.POST(body))
 				.build(), HttpResponse.BodyHandlers.ofString());
 	}
 

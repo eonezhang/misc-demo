@@ -43,6 +43,17 @@ spring:
     locations: classpath:db/migration
     validate-on-migrate: true
     clean-disabled: true
+  servlet:
+    multipart:
+      # The container ceiling sits above the 200MB in-app audio/video limit: the
+      # application enforces the per-type caps by streaming, so the container must
+      # not reject the request before the app can abort mid-stream.
+      max-file-size: 256MB
+      max-request-size: 256MB
+      # Spool parts straight to disk (threshold 0). A large upload therefore never
+      # sits in the heap; the app streams from the container's temp file with a
+      # small bounded buffer.
+      file-size-threshold: 0B
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -66,6 +77,14 @@ cms:
       # Comma-separated origin whitelist. Empty means no cross-origin request is
       # allowed at all; it must never fall back to a wildcard.
       allowed-origins: ${CMS_CORS_ALLOWED_ORIGINS:}
+  media:
+    # Local storage root shared with nginx; tests override it with a temp dir.
+    storage-root: ${CMS_MEDIA_STORAGE_ROOT:./var/uploads}
+    # Per-type upload ceilings and thumbnail size are ops parameters, deliberately
+    # NOT one of the twelve SiteConfig keys (spec §站点配置).
+    max-image-size: 10MB
+    max-audio-video-size: 200MB
+    thumbnail-long-edge: 480
 
 logging:
   level:

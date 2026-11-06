@@ -76,7 +76,21 @@ public enum ApiErrorCode {
 	TAG_HAS_REFERENCES(HttpStatus.CONFLICT, "Tag still has references",
 			"A referenced tag can only be deactivated, not deleted."),
 	TAG_DEACTIVATED(HttpStatus.CONFLICT, "Tag is deactivated",
-			"A deactivated tag cannot be selected for new references.");
+			"A deactivated tag cannot be selected for new references."),
+	INVALID_MEDIA_REQUEST(HttpStatus.BAD_REQUEST, "Invalid media request",
+			"The upload or media query parameters break the rules."),
+	MEDIA_TYPE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "Media type not allowed",
+			"The file extension is not one of jpg/png/gif/mp3/wav/mp4."),
+	MEDIA_DECODE_FAILED(HttpStatus.BAD_REQUEST, "Image could not be decoded",
+			"The image cannot be decoded; no files were kept."),
+	MEDIA_THUMBNAIL_FAILED(HttpStatus.BAD_REQUEST, "Thumbnail generation failed",
+			"The thumbnail could not be generated; the whole upload was rejected."),
+	MEDIA_SIGNATURE_MISMATCH(HttpStatus.BAD_REQUEST, "Media header signature mismatch",
+			"The audio/video content does not match its claimed file type."),
+	MEDIA_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "Media too large",
+			"The upload exceeds the per-type size limit; it was aborted mid-stream."),
+	MEDIA_STORAGE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Media storage error",
+			"The media file could not be stored.");
 
 	private final HttpStatus status;
 	private final String title;
