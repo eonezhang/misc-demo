@@ -62,6 +62,15 @@ public class ArticleRevisionEntity {
 	@Column(name = "review_state", nullable = false, length = 16)
 	private String reviewState;
 
+	@Column(name = "submitted_at")
+	private Instant submittedAt;
+
+	@Column(name = "submitted_by")
+	private Long submittedBy;
+
+	@Column(name = "submission_note", columnDefinition = "text")
+	private String submissionNote;
+
 	@Column(nullable = false)
 	private long version;
 
@@ -94,6 +103,9 @@ public class ArticleRevisionEntity {
 		entity.seoKeywords = codec.encode(content.seo().keywords());
 		entity.seoShareImageId = content.seo().shareImageMediaId();
 		entity.reviewState = revision.reviewState().name();
+		entity.submittedAt = revision.submittedAt();
+		entity.submittedBy = revision.submittedBy();
+		entity.submissionNote = revision.submissionNote();
 		entity.version = revision.version();
 		entity.createdAt = revision.createdAt();
 		entity.updatedAt = revision.updatedAt();
@@ -101,11 +113,15 @@ public class ArticleRevisionEntity {
 		return entity;
 	}
 
+	Long articleId() {
+		return articleId;
+	}
+
 	Revision toDomain(SeoKeywordsCodec codec) {
 		SeoMetadata seo = new SeoMetadata(seoTitle, seoDescription, codec.decode(seoKeywords), seoShareImageId);
 		ArticleContent content = new ArticleContent(title, summary, bodyMarkdown, bodyHtml, coverMediaId,
 				AccessPolicy.valueOf(accessPolicy), seo);
-		return Revision.stored(id, siteId, articleId, content, ReviewState.valueOf(reviewState), version,
-				createdAt, updatedAt, updatedBy);
+		return Revision.stored(id, siteId, articleId, content, ReviewState.valueOf(reviewState),
+				submittedAt, submittedBy, submissionNote, version, createdAt, updatedAt, updatedBy);
 	}
 }

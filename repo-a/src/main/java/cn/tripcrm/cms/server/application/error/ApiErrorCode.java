@@ -101,6 +101,16 @@ public enum ApiErrorCode {
 			"Someone else changed this article; carry the current version."),
 	ARTICLE_NOT_EDITABLE(HttpStatus.CONFLICT, "Article is not editable",
 			"A revision under review or approved cannot be edited."),
+	INVALID_ARTICLE_REVIEW_REQUEST(HttpStatus.BAD_REQUEST, "Invalid review request",
+			"The decision must be APPROVE or REJECT."),
+	SELF_REVIEW_FORBIDDEN(HttpStatus.FORBIDDEN, "Self review is forbidden",
+			"A staff account cannot review content it submitted for review."),
+	INVALID_REVIEW_QUEUE_QUERY(HttpStatus.BAD_REQUEST, "Invalid review queue query",
+			"The status, sort field or paging parameter is not in the whitelist."),
+	ARTICLE_SUBMISSION_REJECTED(HttpStatus.BAD_REQUEST, "Article is not ready for review",
+			"Submission was rejected; every missing prerequisite is listed in 'problems'."),
+	ARTICLE_REVIEW_STATE_CONFLICT(HttpStatus.CONFLICT, "Article review state conflict",
+			"This content cannot move to that review state."),
 	ARTICLE_TAG_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "Too many tags",
 			"The article carries more tags than the site configuration allows.");
 

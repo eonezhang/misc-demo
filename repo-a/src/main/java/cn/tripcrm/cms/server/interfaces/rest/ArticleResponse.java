@@ -9,13 +9,18 @@ import java.util.List;
 public record ArticleResponse(long id, String slug, String title, String summary, String bodyMarkdown,
 		String bodyHtml, Long coverMediaId, String accessPolicy, Long columnId, List<TagView> tags,
 		SeoView seo, String publicationState, String reviewState, long version, long authorId,
-		String lastModifiedBy, Instant createdAt, Instant updatedAt, List<WarningView> warnings) {
+		String lastModifiedBy, Instant createdAt, Instant updatedAt, SubmissionView submission,
+		List<WarningView> warnings) {
 
 	public record TagView(Long id, String name) {
 	}
 
 	public record SeoView(String title, String description, List<String> keywords, Long shareImageMediaId,
 			String effectiveTitle, String effectiveDescription) {
+	}
+
+	public record SubmissionView(Instant submittedAt, Long submittedBy, String submittedByUsername,
+			String note) {
 	}
 
 	public record WarningView(String code, Long mediaId) {
@@ -31,7 +36,13 @@ public record ArticleResponse(long id, String slug, String title, String summary
 						snapshot.seo().effectiveTitle(), snapshot.seo().effectiveDescription()),
 				snapshot.publicationState(), snapshot.reviewState(), snapshot.version(),
 				snapshot.authorId(), snapshot.lastModifiedBy(), snapshot.createdAt(),
-				snapshot.updatedAt(),
+				snapshot.updatedAt(), submissionView(snapshot.submission()),
 				snapshot.warnings().stream().map(w -> new WarningView(w.code(), w.mediaId())).toList());
+	}
+
+	private static SubmissionView submissionView(ArticleSnapshot.SubmissionView submission) {
+		return submission == null ? null
+				: new SubmissionView(submission.submittedAt(), submission.submittedBy(),
+						submission.submittedByUsername(), submission.note());
 	}
 }

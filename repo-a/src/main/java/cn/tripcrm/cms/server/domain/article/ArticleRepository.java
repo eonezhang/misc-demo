@@ -16,4 +16,13 @@ public interface ArticleRepository {
 
 	/** 仅当库里版本仍是 expectedVersion 时推进；否则抛出版本冲突。 */
 	LoadedArticle revise(Article revised, Revision revision, long expectedVersion);
+
+	/**
+	 * 审核类状态迁移：文章与 Revision 的版本、审核状态、提交信息在同一次条件更新里推进。
+	 * 版本落后（别人先审了或先撤回了）时抛出版本冲突，不做自动合并。
+	 */
+	LoadedArticle transition(Article article, Revision revision, long expectedVersion);
+
+	/** 审核队列：只含未软删的文章，按给定白名单字段排序；站点谓词由适配器强制。 */
+	ReviewQueuePage findReviewQueue(Long siteId, ReviewQueueCriteria criteria, int page, int size);
 }

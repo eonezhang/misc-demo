@@ -28,11 +28,16 @@ public class MarkdownArticleBodyRenderer implements ArticleBodyRenderer {
 	public RenderedBody render(String markdownText) {
 		String source = markdownText == null ? "" : markdownText;
 		String html = sanitizer.sanitize(markdown.render(source));
+		return new RenderedBody(html, mediaIdsIn(html));
+	}
+
+	@Override
+	public Set<Long> mediaIdsIn(String html) {
 		Set<Long> mediaIds = new LinkedHashSet<>();
-		Matcher matcher = MEDIA_PLACEHOLDER.matcher(html);
+		Matcher matcher = MEDIA_PLACEHOLDER.matcher(html == null ? "" : html);
 		while (matcher.find()) {
 			mediaIds.add(Long.parseLong(matcher.group(1)));
 		}
-		return new RenderedBody(html, mediaIds);
+		return mediaIds;
 	}
 }

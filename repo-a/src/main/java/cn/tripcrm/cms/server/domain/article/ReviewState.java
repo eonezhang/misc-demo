@@ -11,4 +11,8 @@ public enum ReviewState {
 	public boolean editable() {
 		return this == DRAFT || this == REJECTED;
 	}
+
+	public boolean underReview() {
+		return this == IN_REVIEW;
+	}
 }

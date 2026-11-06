@@ -2,12 +2,16 @@ package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.article.ArticleAccessDeniedException;
 import cn.tripcrm.cms.server.application.article.ArticleConflictException;
+import cn.tripcrm.cms.server.application.article.ArticleSubmissionRejectedException;
+import cn.tripcrm.cms.server.application.article.SubmissionProblem;
 import cn.tripcrm.cms.server.application.article.TagLimitExceededException;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleNotEditableException;
 import cn.tripcrm.cms.server.domain.article.ArticleSlugConflictException;
 import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
+import cn.tripcrm.cms.server.domain.article.ReviewTransitionNotAllowedException;
+import cn.tripcrm.cms.server.domain.article.SelfReviewForbiddenException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -55,6 +59,36 @@ public class ArticleProblemAdvice {
 		return ProblemResponses.of(problem);
 	}
 
+	@ExceptionHandler(InvalidArticleReviewRequestException.class)
+	public ResponseEntity<ProblemDetail> invalidReviewRequest(InvalidArticleReviewRequestException invalid) {
+		ProblemDetail problem = ApiErrorCode.INVALID_ARTICLE_REVIEW_REQUEST.problem();
+		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
+		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(InvalidReviewQueueQueryException.class)
+	public ResponseEntity<ProblemDetail> invalidQueueQuery(InvalidReviewQueueQueryException invalid) {
+		ProblemDetail problem = ApiErrorCode.INVALID_REVIEW_QUEUE_QUERY.problem();
+		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
+		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(ArticleSubmissionRejectedException.class)
+	public ResponseEntity<ProblemDetail> submissionRejected(ArticleSubmissionRejectedException rejected) {
+		ProblemDetail problem = ApiErrorCode.ARTICLE_SUBMISSION_REJECTED.problem();
+		problem.setProperty("problems", rejected.problems().stream().map(SubmissionProblemView::of).toList());
+		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(ReviewTransitionNotAllowedException.class)
+	public ResponseEntity<ProblemDetail> reviewTransitionNotAllowed(
+			ReviewTransitionNotAllowedException notAllowed) {
+		ProblemDetail problem = ApiErrorCode.ARTICLE_REVIEW_STATE_CONFLICT.problem();
+		problem.setProperty("action", notAllowed.action());
+		problem.setProperty("reviewState", notAllowed.reviewState().name());
+		return ProblemResponses.of(problem);
+	}
+
 	@ExceptionHandler(TagLimitExceededException.class)
 	public ResponseEntity<ProblemDetail> tagLimitExceeded(TagLimitExceededException exceeded) {
 		ProblemDetail problem = ApiErrorCode.ARTICLE_TAG_LIMIT_EXCEEDED.problem();
@@ -67,5 +101,19 @@ public class ArticleProblemAdvice {
 	@ExceptionHandler(ArticleAccessDeniedException.class)
 	public ResponseEntity<ProblemDetail> accessDenied() {
 		return ProblemResponses.of(ApiErrorCode.FORBIDDEN);
+	}
+
+	@ExceptionHandler(SelfReviewForbiddenException.class)
+	public ResponseEntity<ProblemDetail> selfReviewForbidden() {
+		return ProblemResponses.of(ApiErrorCode.SELF_REVIEW_FORBIDDEN);
+	}
+
+	/** 提审被拒的一项原因；mediaId 与 limit 只在对应规则下出现。 */
+	private record SubmissionProblemView(String field, String code, Long mediaId, Integer limit) {
+
+		static SubmissionProblemView of(SubmissionProblem problem) {
+			return new SubmissionProblemView(problem.field(), problem.code(), problem.mediaId(),
+					problem.limit());
+		}
 	}
 }

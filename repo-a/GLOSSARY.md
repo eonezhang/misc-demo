@@ -89,6 +89,10 @@ _Avoid_: publication state, workflow step
 EDITOR 把 DRAFT 或 REJECTED 交给 AUDITOR 的动作。
 _Avoid_: send, upload
 
+**Withdraw Submission**:
+EDITOR 在待审期间把自己的内容退回草稿的动作；不产生任何审核结论，也不等同于文章撤回。
+_Avoid_: cancel, revoke, unpublish
+
 **Approve**:
 AUDITOR 认可一篇文章可以上线的动作；被认可即意味着已发布。
 _Avoid_: accept, pass
@@ -117,8 +121,12 @@ _Avoid_: draft copy, working copy
 当前对站点前台生效的那一份文章内容；一次审核通过会用它替换旧的那一份。
 _Avoid_: live copy, current content
 
+**Review Queue**:
+按提交时间排列的本站待审内容集合；审核人在其中逐项认可或打回。
+_Avoid_: inbox, worklist, pending list
+
 **ReviewRecord**:
-一次审核动作的留痕：谁审的、何时、结论是认可还是打回、以及理由。只增不改。
+一次审核动作的留痕：谁审的、何时、结论是认可还是打回、理由，以及被审那次提交的说明快照。只增不改。
 _Avoid_: comment, note, log
 
 **SiteConfigChange**:

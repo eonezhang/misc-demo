@@ -6,10 +6,19 @@ import cn.tripcrm.cms.server.domain.article.ArticleSlugConflictException;
 import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
 import cn.tripcrm.cms.server.domain.article.LoadedArticle;
 import cn.tripcrm.cms.server.domain.article.Revision;
+import cn.tripcrm.cms.server.domain.article.ReviewQueueCriteria;
+import cn.tripcrm.cms.server.domain.article.ReviewQueuePage;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Repository
 public class ArticleRepositoryAdapter implements ArticleRepository {
@@ -66,6 +75,48 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			}
 			throw violation;
 		}
+	}
+
+	@Override
+	public LoadedArticle transition(Article article, Revision revision, long expectedVersion) {
+		int updated = articles.advanceVersion(article.siteId(), article.id(), article.version(),
+				article.updatedBy(), article.updatedAt(), expectedVersion);
+		if (updated == 0) {
+			throw conflict(article.siteId(), article.id(), expectedVersion);
+		}
+		int transitioned = revisions.transition(article.siteId(), article.id(), revision.reviewState().name(),
+				revision.submittedAt(), revision.submittedBy(), revision.submissionNote(),
+				revision.version(), revision.updatedBy(), revision.updatedAt(), expectedVersion);
+		if (transitioned == 0) {
+			throw conflict(article.siteId(), article.id(), expectedVersion);
+		}
+		return new LoadedArticle(article, revision);
+	}
+
+	@Override
+	public ReviewQueuePage findReviewQueue(Long siteId, ReviewQueueCriteria criteria, int page, int size) {
+		Page<ArticleRevisionEntity> found = revisions.findQueuePage(siteId, criteria.state().name(),
+				PageRequest.of(page, size, sortOf(criteria)));
+		List<ArticleRevisionEntity> queue = found.getContent();
+		if (queue.isEmpty()) {
+			return new ReviewQueuePage(List.of(), found.getTotalElements());
+		}
+		Map<Long, ArticleEntity> articlesById = articles
+				.findBySiteIdAndIdInAndDeletedAtIsNull(siteId,
+						queue.stream().map(ArticleRevisionEntity::articleId).toList())
+				.stream()
+				.collect(Collectors.toMap(ArticleEntity::id, Function.identity()));
+		List<LoadedArticle> loaded = queue.stream()
+				.filter(revision -> articlesById.containsKey(revision.articleId()))
+				.map(revision -> new LoadedArticle(articlesById.get(revision.articleId()).toDomain(),
+						revision.toDomain(codec)))
+				.toList();
+		return new ReviewQueuePage(loaded, found.getTotalElements());
+	}
+
+	private static Sort sortOf(ReviewQueueCriteria criteria) {
+		Sort.Direction direction = criteria.ascending() ? Sort.Direction.ASC : Sort.Direction.DESC;
+		return Sort.by(direction, criteria.sort().field()).and(Sort.by(direction, "id"));
 	}
 
 	private ArticleVersionConflictException conflict(Long siteId, Long articleId, long expectedVersion) {

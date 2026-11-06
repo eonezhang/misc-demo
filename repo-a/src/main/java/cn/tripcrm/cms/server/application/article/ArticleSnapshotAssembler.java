@@ -42,12 +42,24 @@ public class ArticleSnapshotAssembler {
 		List<ArticleSnapshot.TagView> tagViews = attached.stream()
 				.map(tag -> new ArticleSnapshot.TagView(tag.id(), tag.name()))
 				.toList();
+		ArticleSnapshot.SubmissionView submission = submissionOf(revision);
 		return new ArticleSnapshot(article.id(), article.slug(), content.title(), content.summary(),
 				content.bodyMarkdown(), content.bodyHtml(), content.coverMediaId(),
 				content.accessPolicy().name(), article.columnId(), tagViews,
 				new ArticleSnapshot.SeoView(seo.title(), seo.description(), seo.keywords(),
 						seo.shareImageMediaId(), effective.title(), effective.description()),
 				article.publicationState().name(), revision.reviewState().name(), article.version(),
-				article.authorId(), lastModifiedBy, article.createdAt(), article.updatedAt(), warnings);
+				article.authorId(), lastModifiedBy, article.createdAt(), article.updatedAt(), submission,
+				warnings);
+	}
+
+	private ArticleSnapshot.SubmissionView submissionOf(Revision revision) {
+		if (revision.submittedAt() == null) {
+			return null;
+		}
+		String submittedByUsername = revision.submittedBy() == null ? null
+				: accounts.findById(revision.submittedBy()).map(StaffAccount::username).orElse(null);
+		return new ArticleSnapshot.SubmissionView(revision.submittedAt(), revision.submittedBy(),
+				submittedByUsername, revision.submissionNote());
 	}
 }

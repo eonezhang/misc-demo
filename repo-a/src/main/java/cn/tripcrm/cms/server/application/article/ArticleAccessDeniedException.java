@@ -4,6 +4,10 @@ package cn.tripcrm.cms.server.application.article;
 public class ArticleAccessDeniedException extends RuntimeException {
 
 	public ArticleAccessDeniedException() {
-		super("the staff account does not hold the permission required for this article action");
+		this("the staff account does not hold the permission required for this article action");
+	}
+
+	protected ArticleAccessDeniedException(String message) {
+		super(message);
 	}
 }

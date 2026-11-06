@@ -7,13 +7,19 @@ import java.util.List;
 public record ArticleSnapshot(long id, String slug, String title, String summary, String bodyMarkdown,
 		String bodyHtml, Long coverMediaId, String accessPolicy, Long columnId, List<TagView> tags,
 		SeoView seo, String publicationState, String reviewState, long version, long authorId,
-		String lastModifiedBy, Instant createdAt, Instant updatedAt, List<Warning> warnings) {
+		String lastModifiedBy, Instant createdAt, Instant updatedAt, SubmissionView submission,
+		List<Warning> warnings) {
 
 	public record TagView(Long id, String name) {
 	}
 
 	public record SeoView(String title, String description, List<String> keywords, Long shareImageMediaId,
 			String effectiveTitle, String effectiveDescription) {
+	}
+
+	/** 最近一次提审：撤回或尚未提审时为 null。 */
+	public record SubmissionView(Instant submittedAt, Long submittedBy, String submittedByUsername,
+			String note) {
 	}
 
 	public record Warning(String code, Long mediaId) {

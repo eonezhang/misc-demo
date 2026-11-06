@@ -75,6 +75,27 @@ public final class Article {
 				deletedAt);
 	}
 
+	/**
+	 * 审核类动作不改变线上事实，也不碰 slug 与栏目，只推进聚合版本。
+	 * 文章版本与 Revision 版本始终保持一致，前端因此可以只带一个 expectedVersion。
+	 */
+	public Article advanceVersion(long expectedVersion, long actorId, Instant changedAt) {
+		requireVersion(expectedVersion);
+		return new Article(id, siteId, slug, columnId, publicationState, authorId, version + 1, createdBy,
+				actorId, createdAt, Objects.requireNonNull(changedAt, "changedAt"), deletedAt);
+	}
+
+	/**
+	 * 自审自批禁令：提交者本人（以及文章作者）永远不能审这份内容。
+	 * 放在领域对象上而不是权限校验里，因为权限映射可被编辑，这条不变式不行。
+	 */
+	public void requireIndependentReviewer(Revision revision, long reviewerId) {
+		if (authorId == reviewerId || (revision.submittedBy() != null
+				&& revision.submittedBy() == reviewerId)) {
+			throw new SelfReviewForbiddenException();
+		}
+	}
+
 	public void requireVersion(long expectedVersion) {
 		if (expectedVersion != version) {
 			throw new ArticleVersionConflictException(expectedVersion, version, updatedBy);
