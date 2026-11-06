@@ -25,7 +25,7 @@
 
 ## Comments
 
-实现落点（`./gradlew test` 全套件 191 条测试全绿，含本工单新增 7 条，需 docker 在跑）：
+实现落点（`./gradlew test` 全套件 194 条测试全绿，含本工单新增 10 条，需 docker 在跑）：
 
 - **表**（`V11__publication_visibility_and_view_count.sql`）：`article` 增加 `published_at`（只在认可时推进）与 `view_count`（默认 0，纯计数不参与乐观锁）；新增 `published_version`，它逐字保存被认可 Revision 的 Markdown、HTML、标题、摘要、封面、访问策略与 SEO，`revision_id` 指向来源。`superseded_at` 为空的那一行是当前生效版本，唯一索引 `uq_published_version_current` 保证每篇至多一份；新版本上线时旧行降为历史，更旧的快照在同一次发布里清掉（只留一份历史）。`review_record.conclusion` 放开到 `APPROVE / REJECT / WITHDRAW`。
 - **领域**：`Article.publish` 把线上事实推进为 PUBLISHED 并记录发布时间（编辑已上线文章不会改变它）；`Article.withdraw` 只允许从 PUBLISHED 出发；`Article.requireSoftDeletable` 硬拒"仍在线或这份内容已通过"的删除；`Article.beginEditing` 在"已上线 + 已通过"时把内容解锁回 DRAFT 再改写，因此线上那份冻结副本不受编辑影响。`Revision.reopenAfterWithdrawal` 让撤回后的内容回到草稿并清空上一次提交，重新上线必须再次提审 + 认可。`PublishedVersion.freeze` 是唯一的生产入口。
@@ -36,3 +36,9 @@
 - **撤回与软删**：`POST /articles/{id}/withdrawal` 需 `article:withdraw` 且理由必填，写一条 `WITHDRAW` 留痕并保留理由；`DELETE /articles/{id}` 需 `article:delete`，在线或已通过时 409 `ARTICLE_DELETE_REQUIRES_WITHDRAWAL`，撤回后可软删，slug 立即释放供复用。删除用刚读到的版本做条件更新，并发编辑仍会 409。
 - **栏目删除**：`ColumnAdministration.delete` 先查 `hasArticles`，DELETE 语句里同时 `not exists` 子栏目与文章；有文章的栏目 409 `COLUMN_HAS_ARTICLES`，只能停用。软删文章仍持有栏目外键，因此按"任何文章"判定而不是只看已上线，避免外键错误漏成 500。
 - **不在本工单**：预约发布与轮询（11）、公开列表/标签聚合页/配置缓存（12）、媒体引用即禁删（14）。
+
+## 评审轮修复
+
+- **非法撤回没有回归测试**：删除 `Article.withdraw` 的 `PUBLISHED` 守卫后整套 `PublicationApiTest` 仍然全绿（变异实验证实）。补 `withdrawingContentThatIsNotPublishedIsRejectedWithoutAnyRecord`：草稿与待审内容撤回都 409 `ARTICLE_PUBLICATION_STATE_CONFLICT`、不写留痕、不推进版本；另在既有撤回用例里补"已撤回不能再次撤回"。重跑同一变异后该变异被 2 条测试杀死。
+- **`mediaAccessPrefix` 可从 HTML 属性逃逸**：`SiteConfigKey.validateHttpsUrl` 原先只校验 `https://` + 结尾无斜杠 + 长度，值里的引号/尖括号会被 `PublicMediaUrls` 原样拼进已净化 HTML 的 `src`。改为在配置写入边界拒绝 `" ' < > \`` 与空白/控制字符，新增机器可读码 `URL_CONTAINS_UNSAFE_CHARACTER`；合法查询串（`& ? = %`）不受影响。`SiteConfigItemTest` 与 `SiteConfigApiTest` 各补一条，后者同时断言被拒值不入库。
+- **暂不处理（评审建议）**：`recordView` 改用 `UPDATE … RETURNING`、前缀只解析一次并批量取媒体 id、`ArticleReviewService` 拆成显式 `approve/reject` 入口、`Article.stored` 的位置参数收成 record——均为优化/重构，不改变本工单行为，留到对应工单或单独改动。

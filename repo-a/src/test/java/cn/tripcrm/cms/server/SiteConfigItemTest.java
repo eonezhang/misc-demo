@@ -91,6 +91,26 @@ class SiteConfigItemTest {
 	}
 
 	@Test
+	void addressKeysRejectCharactersThatCouldEscapeAnHtmlAttribute() {
+		assertThatThrownBy(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
+				SiteConfigValue.text("https://cdn.example/\" onerror=\"alert(1)")))
+				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+						assertThat(invalid.problem().name()).isEqualTo("URL_CONTAINS_UNSAFE_CHARACTER"));
+		assertThatThrownBy(() -> SiteConfigKey.SITE_PUBLIC_BASE_URL.validate(
+				SiteConfigValue.text("https://news.example.com/<script>")))
+				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+						assertThat(invalid.problem().name()).isEqualTo("URL_CONTAINS_UNSAFE_CHARACTER"));
+		assertThatThrownBy(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
+				SiteConfigValue.text("https://cdn.example/media\n")))
+				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+						assertThat(invalid.problem().name()).isEqualTo("URL_CONTAINS_UNSAFE_CHARACTER"));
+
+		assertThatCode(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
+				SiteConfigValue.text("https://cdn.example.com/media?token=a&b=c")))
+				.as("合法的查询串不被误拒").doesNotThrowAnyException();
+	}
+
+	@Test
 	void theTagLimitAcceptsOnlyFiveToTen() {
 		assertThatCode(() -> SiteConfigKey.MAX_TAGS_PER_ARTICLE.validate(SiteConfigValue.wholeNumber(5)))
 				.doesNotThrowAnyException();

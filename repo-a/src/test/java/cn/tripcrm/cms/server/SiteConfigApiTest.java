@@ -179,6 +179,25 @@ class SiteConfigApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void anAddressKeyCannotCarryCharactersThatBreakOutOfAnHtmlAttribute()
+			throws IOException, InterruptedException {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, ADMIN_USERNAME, "ADMIN");
+		login(ADMIN_USERNAME);
+
+		String malicious = "https://cdn.example/\" onerror=\"alert(1)";
+		String rawJsonValue = "\"" + malicious.replace("\"", "\\\"") + "\"";
+		HttpResponse<String> injected = putJson(adminConfigPath(NEWS) + "/mediaAccessPrefix",
+				updateJson(0, rawJsonValue));
+		assertThat(injected.statusCode()).isEqualTo(400);
+		assertThat(jsonOf(injected)).containsEntry("code", "INVALID_SITE_CONFIG");
+		assertThat(fieldErrorsOf(jsonOf(injected)))
+				.containsEntry("mediaAccessPrefix", "URL_CONTAINS_UNSAFE_CHARACTER");
+		assertThat(configuredOf(jsonOf(get(publicConfigPath(NEWS)))).get("mediaAccessPrefix"))
+				.as("被拒绝的媒体前缀不入库，前台也就拼不出可注入的地址").isEqualTo(false);
+	}
+
+	@Test
 	void tagLimitSummaryLimitAndTimezoneAreValidated() throws IOException, InterruptedException {
 		createSite(NEWS, "News Site");
 		addMember(NEWS, ADMIN_USERNAME, "ADMIN");

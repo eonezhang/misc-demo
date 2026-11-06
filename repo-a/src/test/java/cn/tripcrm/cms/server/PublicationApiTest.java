@@ -235,6 +235,8 @@ class PublicationApiTest extends HttpApiSeamTest {
 		assertThat(jsonOf(withdrawn)).containsEntry("publicationState", "WITHDRAWN")
 				.containsEntry("reviewState", "DRAFT").containsEntry("version", 4);
 		assertThat(publicArticle("live-post").statusCode()).as("撤回后该 slug 立即 404").isEqualTo(404);
+		assertThat(postJson(withdrawalPath(articleId), json(Map.of("expectedVersion", 4,
+				"reason", "Twice"))).statusCode()).as("已撤回的内容不能再次撤回").isEqualTo(409);
 
 		List<Map<String, Object>> records = jsonArrayOf(get(reviewPath(articleId)));
 		assertThat(records).extracting(record -> record.get("conclusion"))
@@ -253,6 +255,38 @@ class PublicationApiTest extends HttpApiSeamTest {
 		assertThat(postJson(reviewPath(articleId), json(Map.of("expectedVersion", 5,
 				"decision", "APPROVE"))).statusCode()).isEqualTo(200);
 		assertThat(publicArticle("live-post").statusCode()).isEqualTo(200);
+	}
+
+	@Test
+	void withdrawingContentThatIsNotPublishedIsRejectedWithoutAnyRecord() throws Exception {
+		createSite(NEWS, "Publication Site");
+		addMember(NEWS, ADMIN, "ADMIN");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, AUDITOR, "AUDITOR");
+		long columnId = createColumn(NEWS, "news", "News");
+		long articleId = createDraft(EDITOR, draft("Not live", "not-live-post", "Summary", columnId,
+				"Body"));
+
+		login(AUDITOR);
+		HttpResponse<String> draftWithdraw = postJson(withdrawalPath(articleId),
+				json(Map.of("expectedVersion", 1, "reason", "Not live yet")));
+		assertThat(draftWithdraw.statusCode()).as("未上线的草稿不能撤回").isEqualTo(409);
+		assertThat(jsonOf(draftWithdraw)).containsEntry("code", "ARTICLE_PUBLICATION_STATE_CONFLICT")
+				.containsEntry("publicationState", "NOT_PUBLISHED");
+
+		login(EDITOR);
+		assertThat(postJson(articlePath(articleId) + "/submission",
+				json(Map.of("expectedVersion", 1))).statusCode()).isEqualTo(200);
+		login(AUDITOR);
+		HttpResponse<String> reviewWithdraw = postJson(withdrawalPath(articleId),
+				json(Map.of("expectedVersion", 2, "reason", "Still not live")));
+		assertThat(reviewWithdraw.statusCode()).as("待审内容也不能撤回").isEqualTo(409);
+		assertThat(jsonOf(reviewWithdraw)).containsEntry("code", "ARTICLE_PUBLICATION_STATE_CONFLICT");
+
+		assertThat(jsonArrayOf(get(reviewPath(articleId))))
+				.as("被拒的撤回不写任何审核留痕").isEmpty();
+		assertThat(jsonOf(get(articlePath(articleId))))
+				.as("被拒的撤回不改变版本").containsEntry("version", 2);
 	}
 
 	@Test

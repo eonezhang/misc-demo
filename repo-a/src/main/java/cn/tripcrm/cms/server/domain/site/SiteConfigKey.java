@@ -92,6 +92,16 @@ public enum SiteConfigKey {
 		if (value.endsWith("/")) {
 			throw new InvalidSiteConfigValueException(this, SiteConfigProblem.URL_MUST_NOT_END_WITH_SLASH);
 		}
+		// 这两个键的值会被原样拼进前台 HTML 的属性（媒体访问前缀 + 相对地址、canonical/og:url）。
+		// 引号/尖括号/反引号/空白足以从属性值里逃逸并写入新属性，因此在写入边界就挡住，
+		// 而不是依赖将来每一个读路径都记得转义。合法的查询串（& ? = %）不受影响。
+		for (int index = 0; index < value.length(); index++) {
+			char character = value.charAt(index);
+			if (character == '"' || character == '\'' || character == '<' || character == '>'
+					|| character == '`' || character <= 0x20 || character == 0x7f) {
+				throw new InvalidSiteConfigValueException(this, SiteConfigProblem.URL_CONTAINS_UNSAFE_CHARACTER);
+			}
+		}
 	}
 
 	private void validateEmail(String value) {
