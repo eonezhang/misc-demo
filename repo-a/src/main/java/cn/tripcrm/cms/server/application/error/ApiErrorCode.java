@@ -64,7 +64,19 @@ public enum ApiErrorCode {
 	COLUMN_VERSION_CONFLICT(HttpStatus.CONFLICT, "Column was changed",
 			"Someone else changed this column; carry the current version."),
 	COLUMN_HAS_CHILDREN(HttpStatus.CONFLICT, "Column still has sub-columns",
-			"Delete the sub-columns first, or deactivate this column instead.");
+			"Delete the sub-columns first, or deactivate this column instead."),
+	INVALID_TAG_REQUEST(HttpStatus.BAD_REQUEST, "Invalid tag request",
+			"A tag field or request parameter breaks its rules."),
+	TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "Tag not found",
+			"The requested tag does not exist in this site."),
+	TAG_NAME_CONFLICT(HttpStatus.CONFLICT, "Tag name already exists",
+			"A tag with this normalized name already exists in this site."),
+	TAG_VERSION_CONFLICT(HttpStatus.CONFLICT, "Tag was changed",
+			"Someone else changed this tag; carry the current version."),
+	TAG_HAS_REFERENCES(HttpStatus.CONFLICT, "Tag still has references",
+			"A referenced tag can only be deactivated, not deleted."),
+	TAG_DEACTIVATED(HttpStatus.CONFLICT, "Tag is deactivated",
+			"A deactivated tag cannot be selected for new references.");
 
 	private final HttpStatus status;
 	private final String title;
