@@ -112,7 +112,13 @@ public enum ApiErrorCode {
 	ARTICLE_REVIEW_STATE_CONFLICT(HttpStatus.CONFLICT, "Article review state conflict",
 			"This content cannot move to that review state."),
 	ARTICLE_TAG_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "Too many tags",
-			"The article carries more tags than the site configuration allows.");
+			"The article carries more tags than the site configuration allows."),
+	ARTICLE_PUBLICATION_STATE_CONFLICT(HttpStatus.CONFLICT, "Article publication state conflict",
+			"This publication action is not allowed in the article's current publication state."),
+	ARTICLE_DELETE_REQUIRES_WITHDRAWAL(HttpStatus.CONFLICT, "Article must be withdrawn before deletion",
+			"A published or approved article cannot be deleted; withdraw it first."),
+	COLUMN_HAS_ARTICLES(HttpStatus.CONFLICT, "Column still has articles",
+			"A column with articles can only be deactivated.");
 
 	private final HttpStatus status;
 	private final String title;

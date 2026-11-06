@@ -75,6 +75,11 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 	}
 
 	@Override
+	public boolean hasArticles(Long siteId, Long columnId) {
+		return delegate.hasArticles(siteId, columnId);
+	}
+
+	@Override
 	public boolean delete(Long siteId, Long columnId) {
 		return delegate.deleteIfChildless(siteId, columnId) > 0;
 	}

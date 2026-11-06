@@ -38,6 +38,7 @@ class ArticleReviewApiTest extends HttpApiSeamTest {
 
 	@AfterEach
 	void removeReviewArtifactsAndFixtures() {
+		jdbc.update("delete from published_version");
 		jdbc.update("delete from review_record");
 		jdbc.update("delete from article_tag");
 		jdbc.update("delete from article_revision");

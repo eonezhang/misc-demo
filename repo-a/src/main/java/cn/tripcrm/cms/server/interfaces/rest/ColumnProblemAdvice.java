@@ -4,6 +4,7 @@ import cn.tripcrm.cms.server.application.column.ColumnAccessDeniedException;
 import cn.tripcrm.cms.server.application.column.ColumnConflictException;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import cn.tripcrm.cms.server.domain.column.ColumnCodeAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.column.ColumnHasArticlesException;
 import cn.tripcrm.cms.server.domain.column.ColumnHasChildrenException;
 import cn.tripcrm.cms.server.domain.column.ColumnNotFoundException;
 import cn.tripcrm.cms.server.domain.column.ColumnTreeDepthException;
@@ -65,6 +66,11 @@ public class ColumnProblemAdvice {
 	@ExceptionHandler(ColumnHasChildrenException.class)
 	public ResponseEntity<ProblemDetail> columnHasChildren() {
 		return ProblemResponses.of(ApiErrorCode.COLUMN_HAS_CHILDREN);
+	}
+
+	@ExceptionHandler(ColumnHasArticlesException.class)
+	public ResponseEntity<ProblemDetail> columnHasArticles() {
+		return ProblemResponses.of(ApiErrorCode.COLUMN_HAS_ARTICLES);
 	}
 
 	@ExceptionHandler(ColumnAccessDeniedException.class)

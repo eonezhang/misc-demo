@@ -32,6 +32,12 @@ public class ArticleEntity {
 	@Column(name = "publication_state", nullable = false, length = 24)
 	private String publicationState;
 
+	@Column(name = "published_at")
+	private Instant publishedAt;
+
+	@Column(name = "view_count", nullable = false)
+	private long viewCount;
+
 	@Column(name = "author_id", nullable = false)
 	private long authorId;
 
@@ -63,6 +69,8 @@ public class ArticleEntity {
 		entity.slug = article.slug();
 		entity.columnId = article.columnId();
 		entity.publicationState = article.publicationState().name();
+		entity.publishedAt = article.publishedAt();
+		entity.viewCount = article.viewCount();
 		entity.authorId = article.authorId();
 		entity.version = article.version();
 		entity.createdBy = article.createdBy();
@@ -74,8 +82,8 @@ public class ArticleEntity {
 	}
 
 	Article toDomain() {
-		return Article.stored(id, siteId, slug, columnId, PublicationState.valueOf(publicationState), authorId,
-				version, createdBy, updatedBy, createdAt, updatedAt, deletedAt);
+		return Article.stored(id, siteId, slug, columnId, PublicationState.valueOf(publicationState),
+				publishedAt, viewCount, authorId, version, createdBy, updatedBy, createdAt, updatedAt, deletedAt);
 	}
 
 	Long id() {
@@ -88,5 +96,9 @@ public class ArticleEntity {
 
 	long updatedBy() {
 		return updatedBy;
+	}
+
+	long viewCount() {
+		return viewCount;
 	}
 }

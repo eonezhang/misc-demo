@@ -2,6 +2,7 @@ package cn.tripcrm.cms.server.application.column;
 
 import cn.tripcrm.cms.server.domain.column.Column;
 import cn.tripcrm.cms.server.domain.column.ColumnCodeAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.column.ColumnHasArticlesException;
 import cn.tripcrm.cms.server.domain.column.ColumnHasChildrenException;
 import cn.tripcrm.cms.server.domain.column.ColumnNotFoundException;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
@@ -87,16 +88,21 @@ public class ColumnAdministration {
 	}
 
 	/**
-	 * 物理删除只被"还有子栏目"拦住，且该判断与 DELETE 在同一条语句里完成：并发新增子栏目时
-	 * 删除落败并回 409，既不会留下孤儿行，也不会把外键冲突漏成 500。它下面没有任何文章才允许
-	 * 删除——文章聚合尚未存在（工单 08），届时在那里补上文章引用的禁止条件，有上线文章时禁止删除、
-	 * 只能停用的规则由工单 10 验收。
+	 * 物理删除只对空栏目开放：还有子栏目或文章（含已上线文章）时一律 409，只能停用。
+	 * 判断与 DELETE 在同一条语句里完成，并发新增子栏目或文章时删除落败，既不会留下孤儿行，
+	 * 也不会把外键冲突漏成 500。
 	 */
 	@Transactional
 	public void delete(String siteCode, Long actorId, Long columnId) {
 		Site site = requireColumnManager(siteCode, actorId);
 		Column column = requireColumn(site, columnId);
+		if (columns.hasArticles(site.id(), columnId)) {
+			throw new ColumnHasArticlesException(column.code());
+		}
 		if (!columns.delete(site.id(), columnId)) {
+			if (columns.hasArticles(site.id(), columnId)) {
+				throw new ColumnHasArticlesException(column.code());
+			}
 			throw new ColumnHasChildrenException(column.code());
 		}
 	}

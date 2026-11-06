@@ -70,6 +70,31 @@ public final class Revision {
 				editorId);
 	}
 
+	/**
+	 * 已上线文章再次编辑：被认可的内容解锁回草稿并接受新内容。线上那份已冻结成
+	 * {@link PublishedVersion}，所以这次解锁不改变读者看到的内容，直到它再次过审。
+	 */
+	public Revision reopenForEditing(ArticleContent newContent, long expectedVersion, long editorId,
+			Instant editedAt) {
+		requireVersion(expectedVersion);
+		if (reviewState != ReviewState.APPROVED) {
+			throw new ReviewTransitionNotAllowedException("reopen for editing", reviewState);
+		}
+		return new Revision(id, siteId, articleId, Objects.requireNonNull(newContent, "content"),
+				ReviewState.DRAFT, null, null, null, version + 1, createdAt,
+				Objects.requireNonNull(editedAt, "editedAt"), editorId);
+	}
+
+	/**
+	 * 文章被撤回：这份内容回到草稿、上一次提审作废，重新上线必须再次走提审与认可。
+	 * "曾经通过"不构成永久通行证（spec §迁移与不变式）。
+	 */
+	public Revision reopenAfterWithdrawal(long expectedVersion, long actorId, Instant reopenedAt) {
+		requireVersion(expectedVersion);
+		return new Revision(id, siteId, articleId, content, ReviewState.DRAFT, null, null, null,
+				version + 1, createdAt, Objects.requireNonNull(reopenedAt, "reopenedAt"), actorId);
+	}
+
 	/** 提审：进入待审并冻结编辑，同时记下提交人、提交时刻与一句说明。 */
 	public Revision submit(String note, long expectedVersion, long submitterId, Instant submittedAt) {
 		requireVersion(expectedVersion);

@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 /**
  * 文章聚合根（GLOSSARY: Article）：身份、永久链接、栏目归属、作者与两份状态中的线上事实。
- * 内容本身在唯一的一份 {@link Revision} 里；本工单只负责创建草稿与编辑草稿。
+ * 内容本身在唯一的一份 {@link Revision} 里；已上线时前台读的是被冻结的 {@link PublishedVersion}。
  * 不可变，且不含任何框架类型。
  */
 public final class Article {
@@ -20,6 +20,8 @@ public final class Article {
 	private final String slug;
 	private final Long columnId;
 	private final PublicationState publicationState;
+	private final Instant publishedAt;
+	private final long viewCount;
 	private final long authorId;
 	private final long version;
 	private final long createdBy;
@@ -29,13 +31,15 @@ public final class Article {
 	private final Instant deletedAt;
 
 	private Article(Long id, Long siteId, String slug, Long columnId, PublicationState publicationState,
-			long authorId, long version, long createdBy, long updatedBy, Instant createdAt, Instant updatedAt,
-			Instant deletedAt) {
+			Instant publishedAt, long viewCount, long authorId, long version, long createdBy, long updatedBy,
+			Instant createdAt, Instant updatedAt, Instant deletedAt) {
 		this.id = id;
 		this.siteId = siteId;
 		this.slug = slug;
 		this.columnId = columnId;
 		this.publicationState = publicationState;
+		this.publishedAt = publishedAt;
+		this.viewCount = viewCount;
 		this.authorId = authorId;
 		this.version = version;
 		this.createdBy = createdBy;
@@ -50,16 +54,16 @@ public final class Article {
 		Objects.requireNonNull(siteId, "siteId");
 		Objects.requireNonNull(createdAt, "createdAt");
 		return new Article(null, siteId, validatedSlug(slug), columnId, PublicationState.NOT_PUBLISHED,
-				authorId, 1, authorId, authorId, createdAt, createdAt, null);
+				null, 0, authorId, 1, authorId, authorId, createdAt, createdAt, null);
 	}
 
 	/** 从存储里还原。 */
 	public static Article stored(Long id, Long siteId, String slug, Long columnId,
-			PublicationState publicationState, long authorId, long version, long createdBy, long updatedBy,
-			Instant createdAt, Instant updatedAt, Instant deletedAt) {
+			PublicationState publicationState, Instant publishedAt, long viewCount, long authorId, long version,
+			long createdBy, long updatedBy, Instant createdAt, Instant updatedAt, Instant deletedAt) {
 		return new Article(Objects.requireNonNull(id, "id"), Objects.requireNonNull(siteId, "siteId"), slug,
-				columnId, Objects.requireNonNull(publicationState, "publicationState"), authorId, version,
-				createdBy, updatedBy, Objects.requireNonNull(createdAt, "createdAt"),
+				columnId, Objects.requireNonNull(publicationState, "publicationState"), publishedAt, viewCount,
+				authorId, version, createdBy, updatedBy, Objects.requireNonNull(createdAt, "createdAt"),
 				Objects.requireNonNull(updatedAt, "updatedAt"), deletedAt);
 	}
 
@@ -70,9 +74,9 @@ public final class Article {
 	public Article revise(String newSlug, Long newColumnId, long expectedVersion, long editorId,
 			Instant editedAt) {
 		requireVersion(expectedVersion);
-		return new Article(id, siteId, validatedSlug(newSlug), newColumnId, publicationState, authorId,
-				version + 1, createdBy, editorId, createdAt, Objects.requireNonNull(editedAt, "editedAt"),
-				deletedAt);
+		return new Article(id, siteId, validatedSlug(newSlug), newColumnId, publicationState, publishedAt,
+				viewCount, authorId, version + 1, createdBy, editorId, createdAt,
+				Objects.requireNonNull(editedAt, "editedAt"), deletedAt);
 	}
 
 	/**
@@ -81,8 +85,63 @@ public final class Article {
 	 */
 	public Article advanceVersion(long expectedVersion, long actorId, Instant changedAt) {
 		requireVersion(expectedVersion);
-		return new Article(id, siteId, slug, columnId, publicationState, authorId, version + 1, createdBy,
-				actorId, createdAt, Objects.requireNonNull(changedAt, "changedAt"), deletedAt);
+		return new Article(id, siteId, slug, columnId, publicationState, publishedAt, viewCount, authorId,
+				version + 1, createdBy, actorId, createdAt, Objects.requireNonNull(changedAt, "changedAt"),
+				deletedAt);
+	}
+
+	/**
+	 * 审核通过即上线（ADR-0002）：线上事实推进为已上线，并记下这次的发布时间。
+	 * 再次编辑并重新过审时也走这里——线上内容被新版本替换，状态仍是已上线。
+	 */
+	public Article publish(long expectedVersion, long actorId, Instant publishedAt) {
+		requireVersion(expectedVersion);
+		return new Article(id, siteId, slug, columnId, PublicationState.PUBLISHED,
+				Objects.requireNonNull(publishedAt, "publishedAt"), viewCount, authorId, version + 1, createdBy,
+				actorId, createdAt, publishedAt, deletedAt);
+	}
+
+	/** 撤回只作用于已上线的文章：线上内容立即消失，但内容本身保留下来等待重新过审。 */
+	public Article withdraw(long expectedVersion, long actorId, Instant withdrawnAt) {
+		requireVersion(expectedVersion);
+		if (publicationState != PublicationState.PUBLISHED) {
+			throw new PublicationTransitionNotAllowedException("withdraw", publicationState);
+		}
+		return new Article(id, siteId, slug, columnId, PublicationState.WITHDRAWN, publishedAt, viewCount,
+				authorId, version + 1, createdBy, actorId, createdAt,
+				Objects.requireNonNull(withdrawnAt, "withdrawnAt"), deletedAt);
+	}
+
+	/**
+	 * 已上线或已通过的内容不能直接删：删除会让线上内容凭空消失，必须先撤回。
+	 * 已撤回（或从未上线）的草稿可以软删，软删是终态。
+	 */
+	public void requireSoftDeletable(Revision revision) {
+		if (publicationState == PublicationState.PUBLISHED || revision.reviewState() == ReviewState.APPROVED) {
+			throw new ArticleDeletionNotAllowedException(id, slug, publicationState, revision.reviewState());
+		}
+	}
+
+	/** 软删终态：from 前台与所有默认列表消失，slug 立即释放可复用。 */
+	public Article softDelete(long expectedVersion, long actorId, Instant deletedAt) {
+		requireVersion(expectedVersion);
+		return new Article(id, siteId, slug, columnId, publicationState, publishedAt, viewCount, authorId,
+				version + 1, createdBy, actorId, createdAt, Objects.requireNonNull(deletedAt, "deletedAt"),
+				deletedAt);
+	}
+
+	/**
+	 * 内容编辑入口：草稿与被打回的内容直接改写；已上线文章的已通过内容解锁回草稿再改写——
+	 * 线上那份是冻结副本，因此编辑不改变线上事实，读者在再次过审前读到的仍是旧内容。
+	 */
+	public Revision beginEditing(Revision revision, ArticleContent newContent, long expectedVersion,
+			long editorId, Instant editedAt) {
+		requireVersion(expectedVersion);
+		if (revision.reviewState() == ReviewState.APPROVED
+				&& publicationState == PublicationState.PUBLISHED) {
+			return revision.reopenForEditing(newContent, expectedVersion, editorId, editedAt);
+		}
+		return revision.revise(newContent, expectedVersion, editorId, editedAt);
 	}
 
 	/**
@@ -145,6 +204,14 @@ public final class Article {
 
 	public PublicationState publicationState() {
 		return publicationState;
+	}
+
+	public Instant publishedAt() {
+		return publishedAt;
+	}
+
+	public long viewCount() {
+		return viewCount;
 	}
 
 	public long authorId() {

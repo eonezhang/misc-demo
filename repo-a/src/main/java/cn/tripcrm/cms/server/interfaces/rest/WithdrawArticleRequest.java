@@ -1,0 +1,5 @@
+package cn.tripcrm.cms.server.interfaces.rest;
+
+/** 撤回请求体：expectedVersion + 必填理由（理由为空由领域拒绝，落在审核留痕里）。 */
+record WithdrawArticleRequest(Long expectedVersion, String reason) {
+}

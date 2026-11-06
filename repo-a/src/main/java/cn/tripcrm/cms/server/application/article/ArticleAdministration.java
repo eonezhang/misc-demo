@@ -96,7 +96,8 @@ public class ArticleAdministration {
 		Revision revisedRevision;
 		try {
 			revisedArticle = loaded.article().revise(slug, command.columnId(), expectedVersion, actorId, now);
-			revisedRevision = loaded.revision().revise(prepared.content(), expectedVersion, actorId, now);
+			revisedRevision = loaded.article().beginEditing(loaded.revision(), prepared.content(),
+					expectedVersion, actorId, now);
 		} catch (ArticleVersionConflictException conflict) {
 			throw conflict(articleId, conflict);
 		}

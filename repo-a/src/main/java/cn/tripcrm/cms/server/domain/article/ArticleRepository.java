@@ -25,4 +25,13 @@ public interface ArticleRepository {
 
 	/** 审核队列：只含未软删的文章，按给定白名单字段排序；站点谓词由适配器强制。 */
 	ReviewQueuePage findReviewQueue(Long siteId, ReviewQueueCriteria criteria, int page, int size);
+
+	/** 软删终态：只写领域对象已算好的 deleted_at 与推进后的版本；版本过期即 409。 */
+	void softDelete(Article deleted, long expectedVersion);
+
+	/**
+	 * 阅读计数原子 +1，返回推进后的值。纯计数不参与乐观锁、不经缓存；
+	 * 只在成功返回正文时调用，被遮蔽成摘要的访问不计。
+	 */
+	long recordView(Long siteId, Long articleId);
 }

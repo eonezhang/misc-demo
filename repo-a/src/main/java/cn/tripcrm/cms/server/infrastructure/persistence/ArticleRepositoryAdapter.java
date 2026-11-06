@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.domain.article.Article;
+import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
 import cn.tripcrm.cms.server.domain.article.ArticleSlugConflictException;
 import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -79,7 +81,8 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 
 	@Override
 	public LoadedArticle transition(Article article, Revision revision, long expectedVersion) {
-		int updated = articles.advanceVersion(article.siteId(), article.id(), article.version(),
+		int updated = articles.transition(article.siteId(), article.id(),
+				article.publicationState().name(), article.publishedAt(), article.version(),
 				article.updatedBy(), article.updatedAt(), expectedVersion);
 		if (updated == 0) {
 			throw conflict(article.siteId(), article.id(), expectedVersion);
@@ -91,6 +94,25 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			throw conflict(article.siteId(), article.id(), expectedVersion);
 		}
 		return new LoadedArticle(article, revision);
+	}
+
+	@Override
+	public void softDelete(Article deleted, long expectedVersion) {
+		int updated = articles.softDelete(deleted.siteId(), deleted.id(), deleted.deletedAt(),
+				deleted.version(), deleted.updatedBy(), deleted.updatedAt(), expectedVersion);
+		if (updated == 0) {
+			throw conflict(deleted.siteId(), deleted.id(), expectedVersion);
+		}
+	}
+
+	@Override
+	public long recordView(Long siteId, Long articleId) {
+		if (articles.incrementViewCount(siteId, articleId) == 0) {
+			throw new ArticleNotFoundException(articleId);
+		}
+		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
+				.map(ArticleEntity::viewCount)
+				.orElse(0L);
 	}
 
 	@Override

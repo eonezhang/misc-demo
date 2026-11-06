@@ -6,8 +6,10 @@ import cn.tripcrm.cms.server.application.article.ArticleSubmissionRejectedExcept
 import cn.tripcrm.cms.server.application.article.SubmissionProblem;
 import cn.tripcrm.cms.server.application.article.TagLimitExceededException;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
+import cn.tripcrm.cms.server.domain.article.ArticleDeletionNotAllowedException;
 import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleNotEditableException;
+import cn.tripcrm.cms.server.domain.article.PublicationTransitionNotAllowedException;
 import cn.tripcrm.cms.server.domain.article.ArticleSlugConflictException;
 import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.ReviewTransitionNotAllowedException;
@@ -95,6 +97,24 @@ public class ArticleProblemAdvice {
 		problem.setDetail("A site allows at most " + exceeded.limit()
 				+ " tags per article; this request has " + exceeded.actual() + ".");
 		problem.setProperty("limit", exceeded.limit());
+		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(PublicationTransitionNotAllowedException.class)
+	public ResponseEntity<ProblemDetail> publicationTransitionNotAllowed(
+			PublicationTransitionNotAllowedException notAllowed) {
+		ProblemDetail problem = ApiErrorCode.ARTICLE_PUBLICATION_STATE_CONFLICT.problem();
+		problem.setProperty("action", notAllowed.action());
+		problem.setProperty("publicationState", notAllowed.publicationState().name());
+		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(ArticleDeletionNotAllowedException.class)
+	public ResponseEntity<ProblemDetail> deletionNotAllowed(ArticleDeletionNotAllowedException notAllowed) {
+		ProblemDetail problem = ApiErrorCode.ARTICLE_DELETE_REQUIRES_WITHDRAWAL.problem();
+		problem.setProperty("articleId", notAllowed.articleId());
+		problem.setProperty("publicationState", notAllowed.publicationState().name());
+		problem.setProperty("reviewState", notAllowed.reviewState().name());
 		return ProblemResponses.of(problem);
 	}
 

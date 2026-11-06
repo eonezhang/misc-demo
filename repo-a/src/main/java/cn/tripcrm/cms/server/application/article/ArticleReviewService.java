@@ -6,6 +6,8 @@ import cn.tripcrm.cms.server.domain.article.ArticleRepository;
 import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
 import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.LoadedArticle;
+import cn.tripcrm.cms.server.domain.article.PublishedArticleRepository;
+import cn.tripcrm.cms.server.domain.article.PublishedVersion;
 import cn.tripcrm.cms.server.domain.article.ReviewConclusion;
 import cn.tripcrm.cms.server.domain.article.ReviewReason;
 import cn.tripcrm.cms.server.domain.article.ReviewRecord;
@@ -38,17 +40,19 @@ public class ArticleReviewService {
 	private final ReviewRecordRepository reviewRecords;
 	private final TagRepository tags;
 	private final ArticleSnapshotAssembler snapshots;
+	private final PublishedArticleRepository publishedArticles;
 	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
 	public ArticleReviewService(ArticleSiteAccess access, ArticleRepository articles,
 			ReviewRecordRepository reviewRecords, TagRepository tags, ArticleSnapshotAssembler snapshots,
-			StaffAccountRepository accounts, Clock clock) {
+			PublishedArticleRepository publishedArticles, StaffAccountRepository accounts, Clock clock) {
 		this.access = access;
 		this.articles = articles;
 		this.reviewRecords = reviewRecords;
 		this.tags = tags;
 		this.snapshots = snapshots;
+		this.publishedArticles = publishedArticles;
 		this.accounts = accounts;
 		this.clock = clock;
 	}
@@ -76,11 +80,15 @@ public class ArticleReviewService {
 		loaded.article().requireIndependentReviewer(loaded.revision(), actorId);
 
 		Instant now = Instant.now(clock);
+		boolean approving = conclusion == ReviewConclusion.APPROVE;
 		Article transitionedArticle;
 		Revision decided;
 		try {
-			transitionedArticle = loaded.article().advanceVersion(expected, actorId, now);
-			decided = conclusion == ReviewConclusion.APPROVE
+			// 认可即上线（ADR-0002）：线上事实在同一事务里推进；打回只动审核阶段。
+			transitionedArticle = approving
+					? loaded.article().publish(expected, actorId, now)
+					: loaded.article().advanceVersion(expected, actorId, now);
+			decided = approving
 					? loaded.revision().approve(expected, actorId, now)
 					: loaded.revision().reject(reason, expected, actorId, now);
 		} catch (ArticleVersionConflictException conflict) {
@@ -92,6 +100,11 @@ public class ArticleReviewService {
 			saved = articles.transition(transitionedArticle, decided, expected);
 		} catch (ArticleVersionConflictException conflict) {
 			throw conflict(articleId, conflict);
+		}
+		if (approving) {
+			// 逐字冻结被认可的那份内容：Markdown 与 HTML 一起进线上版本（ADR-0003）。
+			publishedArticles.publish(PublishedVersion.freeze(site.id(), articleId, loaded.revision().id(),
+					loaded.revision().content(), now));
 		}
 		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
 				conclusion, reason == null ? null : reason.value(), loaded.revision().submissionNote(),
