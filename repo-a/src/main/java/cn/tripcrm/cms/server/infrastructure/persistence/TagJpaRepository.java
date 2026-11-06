@@ -99,4 +99,30 @@ public interface TagJpaRepository extends JpaRepository<TagEntity, Long> {
 			        where ref.site_id = :siteId and ref.tag_id = :id)
 			""", nativeQuery = true)
 	int deleteIfUnreferenced(@Param("siteId") Long siteId, @Param("id") Long id);
+
+	@Query(value = """
+			select tag.* from site_tag tag
+			  join article_tag ref on ref.tag_id = tag.id
+			 where ref.site_id = :siteId
+			   and ref.article_id = :articleId
+			 order by tag.id
+			""", nativeQuery = true)
+	List<TagEntity> findArticleTags(@Param("siteId") Long siteId, @Param("articleId") Long articleId);
+
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = "delete from article_tag where site_id = :siteId and article_id = :articleId",
+			nativeQuery = true)
+	int deleteArticleTags(@Param("siteId") Long siteId, @Param("articleId") Long articleId);
+
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query(value = """
+			insert into article_tag (site_id, article_id, tag_id)
+			select article.site_id, article.id, tag.id
+			  from article article
+			  join site_tag tag on tag.id = :tagId and tag.site_id = :siteId
+			 where article.id = :articleId and article.site_id = :siteId
+			on conflict (site_id, article_id, tag_id) do nothing
+			""", nativeQuery = true)
+	int insertArticleTag(@Param("siteId") Long siteId, @Param("articleId") Long articleId,
+			@Param("tagId") Long tagId);
 }

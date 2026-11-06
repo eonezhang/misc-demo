@@ -88,6 +88,19 @@ public class TagRepositoryAdapter implements TagRepository {
 		return delegate.deleteIfUnreferenced(siteId, tagId) > 0;
 	}
 
+	@Override
+	public List<Tag> findArticleTags(Long siteId, Long articleId) {
+		return delegate.findArticleTags(siteId, articleId).stream().map(TagEntity::toDomain).toList();
+	}
+
+	@Override
+	public void replaceArticleTags(Long siteId, Long articleId, List<Long> tagIds) {
+		delegate.deleteArticleTags(siteId, articleId);
+		for (Long tagId : tagIds) {
+			delegate.insertArticleTag(siteId, articleId, tagId);
+		}
+	}
+
 	private TagVersionConflictException conflict(Long siteId, Long tagId, long expectedVersion) {
 		return delegate.findBySiteIdAndId(siteId, tagId)
 				.map(current -> new TagVersionConflictException(expectedVersion, current.version(),

@@ -36,4 +36,10 @@ public interface TagRepository {
 
 	/** 仅当标签没有任何引用时物理删除；否则返回 false（并发新增引用时同样落败）。 */
 	boolean deleteIfUnreferenced(Long siteId, Long tagId);
+
+	/** 读取某篇文章当前挂的标签（按 id 升序，改名即时可见）。 */
+	List<Tag> findArticleTags(Long siteId, Long articleId);
+
+	/** 用给定 tag id 整体替换一篇文章的标签集合；空集合即摘掉全部标签。 */
+	void replaceArticleTags(Long siteId, Long articleId, List<Long> tagIds);
 }

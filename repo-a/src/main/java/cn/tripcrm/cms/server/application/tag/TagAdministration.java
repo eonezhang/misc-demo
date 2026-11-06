@@ -69,14 +69,37 @@ public class TagAdministration {
 	@Transactional
 	public TagCreationResult resolveOrCreate(String siteCode, Long actorId, String name) {
 		Site site = requireTagManager(siteCode, actorId, Permission.TAG_ATTACH);
+		Resolved resolved = resolve(site, actorId, name);
+		return new TagCreationResult(snapshot(resolved.tag()), resolved.created());
+	}
+
+	/**
+	 * 文章写路径挂标签时用：按归一化名称逐个复用或新建，同一请求里的重复名称只算一个；
+	 * 停用标签的名字仍被占用，不会被复活，也不能被新引用选中。
+	 */
+	@Transactional
+	public List<Tag> resolveForAttachment(String siteCode, Long actorId, List<String> names) {
+		Site site = requireTagManager(siteCode, actorId, Permission.TAG_ATTACH);
+		Map<String, Tag> resolved = new java.util.LinkedHashMap<>();
+		for (String name : names) {
+			Tag tag = resolve(site, actorId, name).tag();
+			resolved.putIfAbsent(Tag.normalized(name), tag);
+		}
+		return List.copyOf(resolved.values());
+	}
+
+	private Resolved resolve(Site site, Long actorId, String name) {
 		String normalized = Tag.normalized(name);
 		Optional<Tag> existing = tags.findByNormalizedName(site.id(), normalized);
 		if (existing.isPresent()) {
-			return new TagCreationResult(snapshot(requireSelectable(existing.get())), false);
+			return new Resolved(requireSelectable(existing.get()), false);
 		}
 		int inserted = tags.insertIfAbsent(Tag.create(site.id(), name, actorId, Instant.now(clock)));
 		Tag resolved = tags.findByNormalizedName(site.id(), normalized).orElseThrow();
-		return new TagCreationResult(snapshot(requireSelectable(resolved)), inserted == 1);
+		return new Resolved(requireSelectable(resolved), inserted == 1);
+	}
+
+	private record Resolved(Tag tag, boolean created) {
 	}
 
 	/** 词表读模型：含停用标签与每项引用数，以及本站每篇标签数上限的有效值。 */

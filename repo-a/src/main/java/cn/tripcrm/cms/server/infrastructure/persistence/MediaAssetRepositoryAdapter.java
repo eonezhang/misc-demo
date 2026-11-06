@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Repository
 public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
@@ -28,6 +29,11 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 	@Override
 	public MediaAsset save(MediaAsset asset) {
 		return delegate.saveAndFlush(MediaAssetEntity.from(asset)).toDomain();
+	}
+
+	@Override
+	public Optional<MediaAsset> findInSite(Long siteId, Long mediaId) {
+		return delegate.findBySiteIdAndId(siteId, mediaId).map(MediaAssetEntity::toDomain);
 	}
 
 	@Override

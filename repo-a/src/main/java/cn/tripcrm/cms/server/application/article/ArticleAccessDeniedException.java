@@ -1,0 +1,9 @@
+package cn.tripcrm.cms.server.application.article;
+
+/** 是本站成员但不持有必需的权限（例如改别人的草稿）：403，而不是 404。 */
+public class ArticleAccessDeniedException extends RuntimeException {
+
+	public ArticleAccessDeniedException() {
+		super("the staff account does not hold the permission required for this article action");
+	}
+}

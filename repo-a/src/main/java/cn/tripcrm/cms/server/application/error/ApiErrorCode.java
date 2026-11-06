@@ -90,7 +90,19 @@ public enum ApiErrorCode {
 	MEDIA_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "Media too large",
 			"The upload exceeds the per-type size limit; it was aborted mid-stream."),
 	MEDIA_STORAGE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Media storage error",
-			"The media file could not be stored.");
+			"The media file could not be stored."),
+	INVALID_ARTICLE_REQUEST(HttpStatus.BAD_REQUEST, "Invalid article request",
+			"An article field breaks its rules."),
+	ARTICLE_NOT_FOUND(HttpStatus.NOT_FOUND, "Article not found",
+			"The requested article does not exist in this site."),
+	ARTICLE_SLUG_CONFLICT(HttpStatus.CONFLICT, "Article slug already exists",
+			"Article slugs are unique within a site."),
+	ARTICLE_VERSION_CONFLICT(HttpStatus.CONFLICT, "Article was changed",
+			"Someone else changed this article; carry the current version."),
+	ARTICLE_NOT_EDITABLE(HttpStatus.CONFLICT, "Article is not editable",
+			"A revision under review or approved cannot be edited."),
+	ARTICLE_TAG_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "Too many tags",
+			"The article carries more tags than the site configuration allows.");
 
 	private final HttpStatus status;
 	private final String title;

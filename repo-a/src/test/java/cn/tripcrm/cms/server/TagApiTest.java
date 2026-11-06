@@ -34,9 +34,15 @@ class TagApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
+	/** 工单 08 给 article_tag 补了文章外键，标签测试也要先落真实文章，token → id 在每个用例内稳定。 */
+	private final Map<Long, Long> articleIds = new java.util.HashMap<>();
+
 	@AfterEach
 	void removeTagsReferencesMembersAndSites() {
+		articleIds.clear();
 		jdbc.update("delete from article_tag");
+		jdbc.update("delete from article_revision");
+		jdbc.update("delete from article");
 		jdbc.update("delete from site_tag");
 		jdbc.update("delete from site_config_change");
 		jdbc.update("delete from site_config_item");
@@ -415,9 +421,18 @@ class TagApiTest extends HttpApiSeamTest {
 				+ " values (?, ?, ?, now())", siteId, accountId, role);
 	}
 
-	private void insertReference(String siteCode, long articleId, long tagId) {
+	private void insertReference(String siteCode, long articleToken, long tagId) {
+		long articleId = articleIds.computeIfAbsent(articleToken, token -> insertArticle(siteCode));
 		jdbc.update("insert into article_tag (site_id, article_id, tag_id)"
 				+ " select id, ?, ? from site where site_code = ?", articleId, tagId, siteCode);
+	}
+
+	private long insertArticle(String siteCode) {
+		return jdbc.queryForObject("insert into article (site_id, publication_state, author_id, version,"
+				+ " created_by, updated_by, created_at, updated_at)"
+				+ " select id, 'NOT_PUBLISHED', (select min(id) from staff_account), 1,"
+				+ " (select min(id) from staff_account), (select min(id) from staff_account), now(), now()"
+				+ " from site where site_code = ? returning id", Long.class, siteCode);
 	}
 
 	private void login(String username) throws IOException, InterruptedException {
