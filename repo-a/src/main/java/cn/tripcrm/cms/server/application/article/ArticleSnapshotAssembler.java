@@ -48,8 +48,9 @@ public class ArticleSnapshotAssembler {
 				content.accessPolicy().name(), article.columnId(), tagViews,
 				new ArticleSnapshot.SeoView(seo.title(), seo.description(), seo.keywords(),
 						seo.shareImageMediaId(), effective.title(), effective.description()),
-				article.publicationState().name(), revision.reviewState().name(), article.version(),
-				article.authorId(), lastModifiedBy, article.createdAt(), article.updatedAt(), submission,
+				article.publicationState().name(), revision.reviewState().name(), revision.publishAt(),
+				article.version(), article.authorId(), lastModifiedBy, article.createdAt(), article.updatedAt(),
+				submission,
 				warnings);
 	}
 

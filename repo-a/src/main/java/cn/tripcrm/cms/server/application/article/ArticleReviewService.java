@@ -13,6 +13,7 @@ import cn.tripcrm.cms.server.domain.article.ReviewReason;
 import cn.tripcrm.cms.server.domain.article.ReviewRecord;
 import cn.tripcrm.cms.server.domain.article.ReviewRecordRepository;
 import cn.tripcrm.cms.server.domain.article.Revision;
+import cn.tripcrm.cms.server.domain.article.ScheduledPublication;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
@@ -57,21 +58,26 @@ public class ArticleReviewService {
 		this.clock = clock;
 	}
 
+	/**
+	 * 认可：publishAt 为空即立即上线；非空则校验预约窗口后挂到这份 Revision 上，等到期由轮询发布。
+	 * 两条路径都留下同一条认可的审核留痕，区别只是线上版本何时出现。
+	 */
 	@Transactional
-	public ArticleSnapshot approve(String siteCode, long actorId, long articleId, Long expectedVersion) {
+	public ArticleSnapshot approve(String siteCode, long actorId, long articleId, Long expectedVersion,
+			Instant publishAt) {
 		return review(siteCode, actorId, articleId, expectedVersion, Permission.ARTICLE_APPROVE,
-				ReviewConclusion.APPROVE, null);
+				ReviewConclusion.APPROVE, null, publishAt);
 	}
 
 	@Transactional
 	public ArticleSnapshot reject(String siteCode, long actorId, long articleId, Long expectedVersion,
 			String reason) {
 		return review(siteCode, actorId, articleId, expectedVersion, Permission.ARTICLE_REJECT,
-				ReviewConclusion.REJECT, reason);
+				ReviewConclusion.REJECT, reason, null);
 	}
 
 	private ArticleSnapshot review(String siteCode, long actorId, long articleId, Long expectedVersion,
-			Permission permission, ReviewConclusion conclusion, String rawReason) {
+			Permission permission, ReviewConclusion conclusion, String rawReason, Instant requestedPublishAt) {
 		long expected = requireExpectedVersion(expectedVersion);
 		Site site = access.requireReviewPermission(siteCode, actorId, permission);
 		ReviewReason reason = conclusion == ReviewConclusion.REJECT ? new ReviewReason(rawReason) : null;
@@ -81,15 +87,21 @@ public class ArticleReviewService {
 
 		Instant now = Instant.now(clock);
 		boolean approving = conclusion == ReviewConclusion.APPROVE;
+		// 预约时间先过窗口校验：越界时整次认可失败，不写任何状态与留痕。
+		ScheduledPublication schedule = approving && requestedPublishAt != null
+				? ScheduledPublication.withinWindow(requestedPublishAt, now)
+				: null;
 		Article transitionedArticle;
 		Revision decided;
 		try {
-			// 认可即上线（ADR-0002）：线上事实在同一事务里推进；打回只动审核阶段。
-			transitionedArticle = approving
+			// 认可即上线（ADR-0002）：无预约时线上事实在同一事务里推进；带预约时只推进审核阶段与版本，
+			// 线上事实留到轮询到期再改变；打回只动审核阶段。
+			transitionedArticle = approving && schedule == null
 					? loaded.article().publish(expected, actorId, now)
 					: loaded.article().advanceVersion(expected, actorId, now);
 			decided = approving
-					? loaded.revision().approve(expected, actorId, now)
+					? loaded.revision().approve(schedule == null ? null : schedule.publishAt(), expected,
+							actorId, now)
 					: loaded.revision().reject(reason, expected, actorId, now);
 		} catch (ArticleVersionConflictException conflict) {
 			throw conflict(articleId, conflict);
@@ -101,7 +113,7 @@ public class ArticleReviewService {
 		} catch (ArticleVersionConflictException conflict) {
 			throw conflict(articleId, conflict);
 		}
-		if (approving) {
+		if (approving && schedule == null) {
 			// 逐字冻结被认可的那份内容：Markdown 与 HTML 一起进线上版本（ADR-0003）。
 			publishedArticles.publish(PublishedVersion.freeze(site.id(), articleId, loaded.revision().id(),
 					loaded.revision().content(), now));

@@ -26,6 +26,7 @@ public interface ArticleRevisionJpaRepository extends JpaRepository<ArticleRevis
 			       item.submittedAt = :submittedAt,
 			       item.submittedBy = :submittedBy,
 			       item.submissionNote = :submissionNote,
+			       item.publishAt = :publishAt,
 			       item.version = :newVersion,
 			       item.updatedBy = :updatedBy,
 			       item.updatedAt = :updatedAt
@@ -36,6 +37,7 @@ public interface ArticleRevisionJpaRepository extends JpaRepository<ArticleRevis
 	int transition(@Param("siteId") Long siteId, @Param("articleId") Long articleId,
 			@Param("reviewState") String reviewState, @Param("submittedAt") Instant submittedAt,
 			@Param("submittedBy") Long submittedBy, @Param("submissionNote") String submissionNote,
+			@Param("publishAt") Instant publishAt,
 			@Param("newVersion") long newVersion, @Param("updatedBy") long updatedBy,
 			@Param("updatedAt") Instant updatedAt, @Param("expectedVersion") long expectedVersion);
 

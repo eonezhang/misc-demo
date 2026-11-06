@@ -79,6 +79,8 @@ public abstract class HttpApiSeamTest {
 		registry.add("cms.security.super-admin.password", () -> BOOTSTRAP_PASSWORD);
 		registry.add("cms.security.cors.allowed-origins", () -> ALLOWED_CORS_ORIGIN);
 		registry.add("cms.media.storage-root", () -> MEDIA_STORAGE_ROOT.toString());
+		// 后台轮询在测试里关闭：预约发布由测试直接调用入口并拨动 Clock，不靠真实等待。
+		registry.add("cms.publication.polling-enabled", () -> "false");
 	}
 
 	@LocalServerPort
@@ -306,7 +308,8 @@ public abstract class HttpApiSeamTest {
 				"spring.data.redis.port", REDIS.getMappedPort(6379),
 				"cms.security.super-admin.username", BOOTSTRAP_USERNAME,
 				"cms.security.super-admin.password", BOOTSTRAP_PASSWORD,
-				"cms.security.cors.allowed-origins", ALLOWED_CORS_ORIGIN));
+				"cms.security.cors.allowed-origins", ALLOWED_CORS_ORIGIN,
+				"cms.publication.polling-enabled", "false"));
 		for (String override : overrides) {
 			int separator = override.indexOf('=');
 			properties.put(override.substring(0, separator), override.substring(separator + 1));

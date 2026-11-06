@@ -89,7 +89,8 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		}
 		int transitioned = revisions.transition(article.siteId(), article.id(), revision.reviewState().name(),
 				revision.submittedAt(), revision.submittedBy(), revision.submissionNote(),
-				revision.version(), revision.updatedBy(), revision.updatedAt(), expectedVersion);
+				revision.publishAt(), revision.version(), revision.updatedBy(), revision.updatedAt(),
+				expectedVersion);
 		if (transitioned == 0) {
 			throw conflict(article.siteId(), article.id(), expectedVersion);
 		}

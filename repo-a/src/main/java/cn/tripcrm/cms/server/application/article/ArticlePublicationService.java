@@ -10,7 +10,9 @@ import cn.tripcrm.cms.server.domain.article.ReviewConclusion;
 import cn.tripcrm.cms.server.domain.article.ReviewReason;
 import cn.tripcrm.cms.server.domain.article.ReviewRecord;
 import cn.tripcrm.cms.server.domain.article.ReviewRecordRepository;
+import cn.tripcrm.cms.server.domain.article.ReviewState;
 import cn.tripcrm.cms.server.domain.article.Revision;
+import cn.tripcrm.cms.server.domain.article.ScheduledPublicationNotPendingException;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
@@ -80,6 +82,41 @@ public class ArticlePublicationService {
 		}
 		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
 				ReviewConclusion.WITHDRAW, reason.value(), loaded.revision().submissionNote(), now));
+		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId), List.of());
+	}
+
+	/**
+	 * 作废预约：只清空预约时间，审核阶段仍是已通过，因此它不会被撤回、也不会错误地报告"内容已下线"。
+	 * 用于尚未上线的已通过内容反悔一次预约；到期时自动作废走同一个领域迁移。
+	 */
+	@Transactional
+	public ArticleSnapshot voidSchedule(String siteCode, long actorId, long articleId, Long expectedVersion) {
+		long expected = requireExpectedVersion(expectedVersion);
+		Site site = access.requireReviewPermission(siteCode, actorId, Permission.ARTICLE_APPROVE);
+		LoadedArticle loaded = requireArticle(site, articleId);
+		if (loaded.revision().reviewState() != ReviewState.APPROVED) {
+			throw new ScheduledPublicationNotPendingException(loaded.revision().reviewState(),
+					loaded.revision().publishAt() != null);
+		}
+
+		Instant now = Instant.now(clock);
+		Article advanced;
+		Revision voided;
+		try {
+			advanced = loaded.article().advanceVersion(expected, actorId, now);
+			voided = loaded.revision().voidSchedule(expected, actorId, now);
+		} catch (ArticleVersionConflictException conflict) {
+			throw conflict(articleId, conflict);
+		}
+
+		LoadedArticle saved;
+		try {
+			saved = articles.transition(advanced, voided, expected);
+		} catch (ArticleVersionConflictException conflict) {
+			throw conflict(articleId, conflict);
+		}
+		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
+				ReviewConclusion.SCHEDULE_VOIDED, null, loaded.revision().submissionNote(), now));
 		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId), List.of());
 	}
 

@@ -71,6 +71,9 @@ public class ArticleRevisionEntity {
 	@Column(name = "submission_note", columnDefinition = "text")
 	private String submissionNote;
 
+	@Column(name = "publish_at")
+	private Instant publishAt;
+
 	@Column(nullable = false)
 	private long version;
 
@@ -106,6 +109,7 @@ public class ArticleRevisionEntity {
 		entity.submittedAt = revision.submittedAt();
 		entity.submittedBy = revision.submittedBy();
 		entity.submissionNote = revision.submissionNote();
+		entity.publishAt = revision.publishAt();
 		entity.version = revision.version();
 		entity.createdAt = revision.createdAt();
 		entity.updatedAt = revision.updatedAt();
@@ -122,6 +126,6 @@ public class ArticleRevisionEntity {
 		ArticleContent content = new ArticleContent(title, summary, bodyMarkdown, bodyHtml, coverMediaId,
 				AccessPolicy.valueOf(accessPolicy), seo);
 		return Revision.stored(id, siteId, articleId, content, ReviewState.valueOf(reviewState),
-				submittedAt, submittedBy, submissionNote, version, createdAt, updatedAt, updatedBy);
+				submittedAt, submittedBy, submissionNote, publishAt, version, createdAt, updatedAt, updatedBy);
 	}
 }

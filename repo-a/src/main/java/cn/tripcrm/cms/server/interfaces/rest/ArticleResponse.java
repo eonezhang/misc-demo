@@ -8,9 +8,9 @@ import java.util.List;
 /** 文章详情的 HTTP 形状：两份状态分列，SEO 同时给出原值与兜底后的有效值。 */
 public record ArticleResponse(long id, String slug, String title, String summary, String bodyMarkdown,
 		String bodyHtml, Long coverMediaId, String accessPolicy, Long columnId, List<TagView> tags,
-		SeoView seo, String publicationState, String reviewState, long version, long authorId,
-		String lastModifiedBy, Instant createdAt, Instant updatedAt, SubmissionView submission,
-		List<WarningView> warnings) {
+		SeoView seo, String publicationState, String reviewState, Instant publishAt, long version,
+		long authorId, String lastModifiedBy, Instant createdAt, Instant updatedAt,
+		SubmissionView submission, List<WarningView> warnings) {
 
 	public record TagView(Long id, String name) {
 	}
@@ -34,8 +34,8 @@ public record ArticleResponse(long id, String slug, String title, String summary
 				new SeoView(snapshot.seo().title(), snapshot.seo().description(),
 						snapshot.seo().keywords(), snapshot.seo().shareImageMediaId(),
 						snapshot.seo().effectiveTitle(), snapshot.seo().effectiveDescription()),
-				snapshot.publicationState(), snapshot.reviewState(), snapshot.version(),
-				snapshot.authorId(), snapshot.lastModifiedBy(), snapshot.createdAt(),
+				snapshot.publicationState(), snapshot.reviewState(), snapshot.publishAt(),
+				snapshot.version(), snapshot.authorId(), snapshot.lastModifiedBy(), snapshot.createdAt(),
 				snapshot.updatedAt(), submissionView(snapshot.submission()),
 				snapshot.warnings().stream().map(w -> new WarningView(w.code(), w.mediaId())).toList());
 	}

@@ -34,6 +34,14 @@ public class AdminArticlePublicationController {
 				request.expectedVersion(), request.reason()));
 	}
 
+	/** 作废预约：清空时间、审核阶段仍为已通过，落一条"预约发布作废"留痕；未上线内容没有撤回。 */
+	@PostMapping("/api/admin/sites/{siteCode}/articles/{articleId}/scheduled-publication/void")
+	public ArticleResponse voidSchedule(@PathVariable String siteCode, @PathVariable long articleId,
+			@RequestBody VoidScheduledPublicationRequest request, Authentication authentication) {
+		return ArticleResponse.of(publications.voidSchedule(siteCode, actorId(authentication), articleId,
+				request.expectedVersion()));
+	}
+
 	/** 软删终态：仍在线上或已通过的内容被拒（409），必须先撤回。 */
 	@DeleteMapping("/api/admin/sites/{siteCode}/articles/{articleId}")
 	public ResponseEntity<Void> delete(@PathVariable String siteCode, @PathVariable long articleId,

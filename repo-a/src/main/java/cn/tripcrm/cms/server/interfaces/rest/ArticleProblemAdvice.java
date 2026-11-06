@@ -13,6 +13,8 @@ import cn.tripcrm.cms.server.domain.article.PublicationTransitionNotAllowedExcep
 import cn.tripcrm.cms.server.domain.article.ArticleSlugConflictException;
 import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.ReviewTransitionNotAllowedException;
+import cn.tripcrm.cms.server.domain.article.ScheduledPublicationNotPendingException;
+import cn.tripcrm.cms.server.domain.article.ScheduledPublicationOutOfWindowException;
 import cn.tripcrm.cms.server.domain.article.SelfReviewForbiddenException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -115,6 +117,27 @@ public class ArticleProblemAdvice {
 		problem.setProperty("articleId", notAllowed.articleId());
 		problem.setProperty("publicationState", notAllowed.publicationState().name());
 		problem.setProperty("reviewState", notAllowed.reviewState().name());
+		return ProblemResponses.of(problem);
+	}
+
+	/** 预约越界时把算出的合法区间一并返回，前端可以显示"最晚可排到何时"而不是只报一句失败。 */
+	@ExceptionHandler(ScheduledPublicationOutOfWindowException.class)
+	public ResponseEntity<ProblemDetail> scheduledPublicationOutOfWindow(
+			ScheduledPublicationOutOfWindowException outOfWindow) {
+		ProblemDetail problem = ApiErrorCode.SCHEDULED_PUBLICATION_OUT_OF_WINDOW.problem();
+		problem.setDetail("The scheduled publication time must be between "
+				+ outOfWindow.earliest() + " and " + outOfWindow.latest() + ".");
+		problem.setProperty("earliest", outOfWindow.earliest());
+		problem.setProperty("latest", outOfWindow.latest());
+		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(ScheduledPublicationNotPendingException.class)
+	public ResponseEntity<ProblemDetail> scheduledPublicationNotPending(
+			ScheduledPublicationNotPendingException notPending) {
+		ProblemDetail problem = ApiErrorCode.ARTICLE_SCHEDULE_CONFLICT.problem();
+		problem.setProperty("reviewState", notPending.reviewState().name());
+		problem.setProperty("scheduled", notPending.scheduled());
 		return ProblemResponses.of(problem);
 	}
 

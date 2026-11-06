@@ -106,7 +106,7 @@ _Avoid_: decline, refuse, deny
 _Avoid_: release, go live
 
 **ScheduledPublication**:
-审核通过时约定一个未来的发布时间，到期才生效；在生效前它可以被反悔作废。
+审核通过时约定一个未来的发布时间，到期才生效；在生效前它可以被反悔作废。时间以 UTC 瞬时保存，站点时区只影响录入与展示，改时区不改变触发时刻。
 _Avoid_: auto publish, timer, cron
 
 **Withdraw**:
@@ -126,7 +126,7 @@ _Avoid_: live copy, current content
 _Avoid_: inbox, worklist, pending list
 
 **ReviewRecord**:
-一次审核动作的留痕：谁审的、何时、结论是认可还是打回、理由，以及被审那次提交的说明快照。只增不改。
+一次审核动作的留痕：谁审的、何时、结论（认可、打回、撤回、预约到点上线或预约作废）、理由，以及被审那次提交的说明快照。只增不改。
 _Avoid_: comment, note, log
 
 **SiteConfigChange**:

@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 
@@ -69,9 +72,14 @@ public class AdminArticleReviewController {
 		String decision = request.decision() == null ? "" : request.decision().strip().toUpperCase(Locale.ROOT);
 		ArticleSnapshot snapshot = switch (decision) {
 			case "APPROVE" -> reviews.approve(siteCode, actorId(authentication), articleId,
-					request.expectedVersion());
-			case "REJECT" -> reviews.reject(siteCode, actorId(authentication), articleId,
-					request.expectedVersion(), request.reason());
+					request.expectedVersion(), parsePublishAt(request.publishAt()));
+			case "REJECT" -> {
+				if (request.publishAt() != null && !request.publishAt().isBlank()) {
+					throw new InvalidArticleReviewRequestException("publishAt", "PUBLISH_AT_NOT_ALLOWED");
+				}
+				yield reviews.reject(siteCode, actorId(authentication), articleId,
+						request.expectedVersion(), request.reason());
+			}
 			default -> throw new InvalidArticleReviewRequestException("decision", "UNKNOWN_DECISION");
 		};
 		return ArticleResponse.of(snapshot);
@@ -122,6 +130,18 @@ public class AdminArticleReviewController {
 		String field = sort.startsWith("-") ? sort.substring(1) : sort;
 		return ReviewQueueSort.byField(field)
 				.orElseThrow(() -> new InvalidReviewQueueQueryException("sort", "UNKNOWN_SORT"));
+	}
+
+	/** 预约时间用带偏移的 ISO-8601 瞬时表达；存进领域后只有 UTC 瞬时，没有本地日期时间。 */
+	private Instant parsePublishAt(String raw) {
+		if (raw == null || raw.isBlank()) {
+			return null;
+		}
+		try {
+			return OffsetDateTime.parse(raw.strip()).toInstant();
+		} catch (DateTimeException invalid) {
+			throw new InvalidArticleReviewRequestException("publishAt", "PUBLISH_AT_INVALID_FORMAT");
+		}
 	}
 
 	private long actorId(Authentication authentication) {
