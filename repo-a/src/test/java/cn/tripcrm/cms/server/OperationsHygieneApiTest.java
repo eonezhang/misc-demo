@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server;
 
+import cn.tripcrm.cms.server.infrastructure.startup.DevDataSeedRunner;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -44,6 +45,8 @@ class OperationsHygieneApiTest extends HttpApiSeamTest {
 					.getProperty("management.endpoints.web.exposure.include")).isEqualTo("health");
 			assertThat(production.getEnvironment()
 					.getProperty("management.endpoint.health.show-details")).isEqualTo("never");
+			assertThat(production.getBeansOfType(DevDataSeedRunner.class))
+					.as("生产档不加载 dev 种子 runner").isEmpty();
 		}
 	}
 }
