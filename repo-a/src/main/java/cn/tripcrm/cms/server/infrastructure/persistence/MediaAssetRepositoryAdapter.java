@@ -33,7 +33,17 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 
 	@Override
 	public Optional<MediaAsset> findInSite(Long siteId, Long mediaId) {
-		return delegate.findBySiteIdAndId(siteId, mediaId).map(MediaAssetEntity::toDomain);
+		return delegate.findBySiteIdAndIdAndDeletedAtIsNull(siteId, mediaId).map(MediaAssetEntity::toDomain);
+	}
+
+	@Override
+	public boolean deleteIfUnreferenced(Long siteId, Long mediaId, Instant deletedAt) {
+		// 与写路径净化后的占位形状一致（HtmlSanitizer 总以双引号重建属性）。0* 覆盖前导零：
+		// 写/读路径都用 Long.parseLong 解析 \d+，因此 media://012 与 media://12 都指向同一份媒体。
+		// 末尾引号保证 id 精确，不会把 media://12 误判成 media://123。
+		String srcPattern = "src=\"media://0*" + mediaId + "\"";
+		String posterPattern = "poster=\"media://0*" + mediaId + "\"";
+		return delegate.softDeleteIfUnreferenced(siteId, mediaId, deletedAt, srcPattern, posterPattern) > 0;
 	}
 
 	@Override
@@ -49,6 +59,8 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 		return (root, query, cb) -> {
 			List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
 			predicates.add(cb.equal(root.get("siteId"), siteId));
+			// 已删除/停用的媒体不进媒体库列表。
+			predicates.add(cb.isNull(root.get("deletedAt")));
 			if (!filter.types().isEmpty()) {
 				predicates.add(root.get("type").in(filter.types().stream().map(MediaType::name).toList()));
 			}

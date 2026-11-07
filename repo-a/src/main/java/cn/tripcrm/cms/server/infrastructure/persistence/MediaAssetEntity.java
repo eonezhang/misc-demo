@@ -44,6 +44,10 @@ public class MediaAssetEntity {
 	@Column(name = "uploaded_at", nullable = false)
 	private Instant uploadedAt;
 
+	/** 软删（停用）时刻；为空即有效。行保留以维持封面/SEO 分享图外键（工单 14）。 */
+	@Column(name = "deleted_at")
+	private Instant deletedAt;
+
 	protected MediaAssetEntity() {
 	}
 

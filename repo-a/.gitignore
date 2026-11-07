@@ -38,3 +38,8 @@ out/
 
 ### AI Agents ###
 .qoder/settings.local.json
+
+### Dev runtime: uploads shared between the app and nginx (docker-compose.dev.yml) ###
+# cms.media.storage-root defaults to ./var/uploads; files written here are runtime data,
+# never source. nginx bind-mounts the same host directory as /uploads (ADR-0005).
+/var/uploads/

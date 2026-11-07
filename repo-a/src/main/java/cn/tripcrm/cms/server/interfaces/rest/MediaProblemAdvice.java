@@ -2,6 +2,8 @@ package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import cn.tripcrm.cms.server.application.media.MediaAccessDeniedException;
+import cn.tripcrm.cms.server.domain.media.MediaHasReferencesException;
+import cn.tripcrm.cms.server.domain.media.MediaNotFoundException;
 import cn.tripcrm.cms.server.domain.media.MediaRejectedException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +41,18 @@ public class MediaProblemAdvice {
 	@ExceptionHandler(MediaAccessDeniedException.class)
 	public ResponseEntity<ProblemDetail> accessDenied() {
 		return ProblemResponses.of(ApiErrorCode.FORBIDDEN);
+	}
+
+	/** 媒体不存在、已被删除/停用，或属于别的站点：统一 404。 */
+	@ExceptionHandler(MediaNotFoundException.class)
+	public ResponseEntity<ProblemDetail> mediaNotFound() {
+		return ProblemResponses.of(ApiErrorCode.MEDIA_NOT_FOUND);
+	}
+
+	/** 仍被 Revision 或 PublishedVersion 引用：409，绝不删出坏图。 */
+	@ExceptionHandler(MediaHasReferencesException.class)
+	public ResponseEntity<ProblemDetail> mediaHasReferences() {
+		return ProblemResponses.of(ApiErrorCode.MEDIA_HAS_REFERENCES);
 	}
 
 	/** 容器在 multipart 上限处直接拒的巨型上传：与应用内 TOO_LARGE 同码。 */

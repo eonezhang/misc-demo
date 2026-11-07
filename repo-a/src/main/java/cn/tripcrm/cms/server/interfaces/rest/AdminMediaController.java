@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.media.MediaAssetView;
+import cn.tripcrm.cms.server.application.media.MediaDeletionService;
 import cn.tripcrm.cms.server.application.media.MediaLibraryPage;
 import cn.tripcrm.cms.server.application.media.MediaLibraryQuery;
 import cn.tripcrm.cms.server.application.media.MediaUploadService;
@@ -11,6 +12,7 @@ import cn.tripcrm.cms.server.domain.media.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,20 +28,30 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 媒体后台端点（工单 07）。上传要求本站成员且持 media:upload，列表只要求本站成员；
- * 非成员与不存在的站点统一 404（由应用层裁定，不靠 URL 规则）。
+ * 媒体后台端点（工单 07 上传/列表，工单 14 删除）。上传要求本站成员且持 media:upload，
+ * 列表只要求本站成员，删除要求 media:delete；非成员与不存在的站点统一 404。
+ *
+ * <p>应用不提供任何媒体读取接口，也不提供覆盖式更新接口：文件一经写入不可就地替换，
+ * 改动一律新建媒体资产。对外完整地址 = 站点配置的媒体访问前缀 + 库内相对地址，由 nginx
+ * 直接服务（ADR-0005）。
+ *
+ * <p>刻意的已知风险（不要"顺手修掉"）：媒体文件对所有知道地址的人永久可取，包括未发布
+ * 与已撤回内容的配图。直出不做签名、不鉴权，唯一的越权防线是不可猜的文件名与 nginx
+ * 关闭目录列表；这是 ADR-0005 接受的代价。
  */
 @RestController
 public class AdminMediaController {
 
 	private final MediaUploadService uploads;
 	private final MediaLibraryQuery library;
+	private final MediaDeletionService deletions;
 	private final CurrentStaffAccount currentStaffAccount;
 
 	public AdminMediaController(MediaUploadService uploads, MediaLibraryQuery library,
-			CurrentStaffAccount currentStaffAccount) {
+			MediaDeletionService deletions, CurrentStaffAccount currentStaffAccount) {
 		this.uploads = uploads;
 		this.library = library;
+		this.deletions = deletions;
 		this.currentStaffAccount = currentStaffAccount;
 	}
 
@@ -68,6 +80,14 @@ public class AdminMediaController {
 		MediaLibraryPage result = library.list(siteCode, actorId(authentication), filter, page, size);
 		List<MediaResponse> items = result.items().stream().map(MediaResponse::of).toList();
 		return PageResponse.of(items, result.total(), page, size);
+	}
+
+	/** 删除：被任何 Revision/PublishedVersion 引用的媒体 409，否则移除原图与缩略图文件（工单 14）。 */
+	@DeleteMapping("/api/admin/sites/{siteCode}/media/{mediaId}")
+	public ResponseEntity<Void> delete(@PathVariable String siteCode, @PathVariable Long mediaId,
+			Authentication authentication) {
+		deletions.delete(siteCode, actorId(authentication), mediaId);
+		return ResponseEntity.noContent().build();
 	}
 
 	private void validatePaging(int page, int size) {
