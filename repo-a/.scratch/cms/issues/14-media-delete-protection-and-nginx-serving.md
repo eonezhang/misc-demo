@@ -32,4 +32,5 @@
 
 - **前导零占位漏判引用**：写/读路径都用 `Long.parseLong` 解析 `\d+`，因此 `media://012` 与 `media://12` 指向同一份媒体；原字面量 `strpos` 匹配会漏掉前者，导致删除被引用的媒体成功、线上出坏图。改为 PostgreSQL 正则 `~`，模式 `src="media://0*<id>"` / `poster="…"`，`0*` 覆盖前导零、末尾引号仍保证 id 精确；补 `aPlaceholderWithLeadingZerosStillBlocksDeletion` 回归用例。
 - **结清 ADR-0011 的未决项**：在 ADR-0013 明确缩略图对外地址 = 前缀 + `thumbnailRelativeAddress`（真实兄弟文件、nginx 无需 rewrite），不改前台契约字段。评审提出的"https 前缀 vs dev http nginx""文件删除尽力而为留孤儿""与 spec §运行时 5432/6379 的字面偏离"均在 ADR-0013 后果段记为刻意取舍，不改动既有规则。
+- **变异实验暴露三处未覆盖的引用路径**（第二轮评审）：对 `softDeleteIfUnreferenced` 的每个条件做变异（移除后跑 `MediaDeletionApiTest`），`r.seo_share_image_id`、`p.body_html ~ :posterPattern` 与 published_version 子查询的 `a.deleted_at is null` 三处移除后套件仍全绿——即无测试保护。补 5 条用例：SEO 分享图（Revision）、视频 poster（Revision）、仅线上版本的 poster、线上版本封面+分享图、以及"撤回后再软删整篇"释放线上版本引用；复跑变异矩阵，11 个条件里 10 个被杀死，唯一存活的 `m.deleted_at is null` 只是并发双删时把"两次 204"收敛成"一次 204 / 一次 404"的防御性守卫，没有确定性用例能区分，记为可选。
 - **去掉未要求的 nginx `location ~ /\. deny`**、把 `.gitignore` 收窄为 `/var/uploads/`；`DevComposeConfigTest` 改用真实 `git check-ignore` 行为断言，端口冲突改为解析映射后断言宿主机端口。

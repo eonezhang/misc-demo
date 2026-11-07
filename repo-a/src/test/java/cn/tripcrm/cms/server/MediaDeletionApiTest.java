@@ -170,6 +170,88 @@ class MediaDeletionApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void mediaUsedAsSeoShareImageCannotBeDeleted() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, ADMIN, "ADMIN");
+		Uploaded media = uploadPng(EDITOR);
+		Map<String, Object> draft = draft("seo-one", "Plain body");
+		draft.put("seo", Map.of("shareImageMediaId", media.id()));
+		createDraft(EDITOR, draft);
+
+		login(ADMIN);
+		HttpResponse<String> refused = deleteMedia(media.id());
+		assertThat(refused.statusCode()).as("SEO 分享图是结构性引用，禁删").isEqualTo(409);
+		assertThat(jsonOf(refused)).containsEntry("code", "MEDIA_HAS_REFERENCES");
+	}
+
+	@Test
+	void mediaUsedAsVideoPosterCannotBeDeleted() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, ADMIN, "ADMIN");
+		Uploaded video = upload(EDITOR, "clip.mp4", signedBytes("mp4"));
+		Uploaded poster = uploadPng(EDITOR);
+		createDraft(EDITOR, draft("poster-one",
+				":::video{" + video.id() + " poster=" + poster.id() + "}:::"));
+
+		login(ADMIN);
+		HttpResponse<String> refused = deleteMedia(poster.id());
+		assertThat(refused.statusCode()).as("视频封面（poster）占位也是引用").isEqualTo(409);
+		assertThat(jsonOf(refused)).containsEntry("code", "MEDIA_HAS_REFERENCES");
+	}
+
+	@Test
+	void mediaReferencedOnlyByThePublishedVersionPosterCannotBeDeleted() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, AUDITOR, "AUDITOR");
+		addMember(NEWS, ADMIN, "ADMIN");
+		long columnId = createColumn(NEWS, "news", "News");
+		Uploaded video = upload(EDITOR, "clip.mp4", signedBytes("mp4"));
+		Uploaded poster = uploadPng(EDITOR);
+		long articleId = createDraft(EDITOR, draft("poster-live",
+				":::video{" + video.id() + " poster=" + poster.id() + "}:::", columnId));
+		submitAndApprove(articleId);
+
+		// 编辑后 Revision 不再引用封面图，只有冻结的线上版本仍带 poster 占位。
+		login(EDITOR);
+		assertThat(putJson(articlePath(articleId),
+				updateJson(3, "poster-live", columnId, "Revised body without the video")).statusCode())
+				.isEqualTo(200);
+
+		login(ADMIN);
+		HttpResponse<String> refused = deleteMedia(poster.id());
+		assertThat(refused.statusCode()).as("仅线上版本的 poster 引用同样禁删").isEqualTo(409);
+		assertThat(jsonOf(refused)).containsEntry("code", "MEDIA_HAS_REFERENCES");
+	}
+
+	@Test
+	void structuralReferencesOnThePublishedVersionStillBlockDeletion() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, AUDITOR, "AUDITOR");
+		addMember(NEWS, ADMIN, "ADMIN");
+		long columnId = createColumn(NEWS, "news", "News");
+		Uploaded cover = uploadPng(EDITOR);
+		Uploaded share = uploadPng(EDITOR);
+		Map<String, Object> draft = draft("structured", "Plain body", columnId);
+		draft.put("coverMediaId", cover.id());
+		draft.put("seo", Map.of("shareImageMediaId", share.id()));
+		long articleId = createDraft(EDITOR, draft);
+		submitAndApprove(articleId);
+
+		// 编辑后 Revision 去掉封面与分享图，只有冻结的线上版本仍持有它们。
+		login(EDITOR);
+		assertThat(putJson(articlePath(articleId),
+				updateJson(3, "structured", columnId, "Plain body again")).statusCode()).isEqualTo(200);
+
+		login(ADMIN);
+		assertThat(deleteMedia(cover.id()).statusCode()).as("线上版本封面仍禁删").isEqualTo(409);
+		assertThat(deleteMedia(share.id()).statusCode()).as("线上版本分享图仍禁删").isEqualTo(409);
+	}
+
+	@Test
 	void softDeletingTheArticleReleasesItsMediaReferences() throws Exception {
 		createSite(NEWS, "News Site");
 		addMember(NEWS, EDITOR, "EDITOR");
@@ -279,15 +361,53 @@ class MediaDeletionApiTest extends HttpApiSeamTest {
 				.isGreaterThanOrEqualTo(400);
 	}
 
+	@Test
+	void softDeletingAWithdrawnArticleReleasesItsPublishedVersionReferences() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, AUDITOR, "AUDITOR");
+		addMember(NEWS, ADMIN, "ADMIN");
+		long columnId = createColumn(NEWS, "news", "News");
+		Uploaded media = uploadPng(EDITOR);
+		long articleId = createDraft(EDITOR,
+				draft("live-gone", "![Map](media://" + media.id() + ")", columnId));
+		submitAndApprove(articleId);
+
+		// 先撤回（冻结的线上版本仍留在库里），再软删整篇文章。
+		login(AUDITOR);
+		assertThat(postJson(withdrawalPath(articleId),
+				json(Map.of("expectedVersion", 3, "reason", "Retiring"))).statusCode()).isEqualTo(200);
+		login(ADMIN);
+		assertThat(delete(articlePath(articleId)).statusCode()).as("撤回后可软删").isEqualTo(204);
+
+		HttpResponse<String> deleted = deleteMedia(media.id());
+		assertThat(deleted.statusCode()).as("文章软删后冻结线上版本的引用也不再阻塞").isEqualTo(204);
+	}
+
 	// ---------------------------------------------------------------- helpers
 
 	private Uploaded uploadPng(String username) throws Exception {
+		return upload(username, "garden.png", imageBytes());
+	}
+
+	private Uploaded upload(String username, String filename, byte[] content) throws Exception {
 		login(username);
-		HttpResponse<String> response = postFile(mediaPath(NEWS), "garden.png", imageBytes());
+		HttpResponse<String> response = postFile(mediaPath(NEWS), filename, content);
 		assertThat(response.statusCode()).isEqualTo(201);
 		Map<String, Object> body = jsonOf(response);
 		return new Uploaded(((Number) body.get("id")).longValue(),
 				(String) body.get("relativeAddress"), (String) body.get("thumbnailRelativeAddress"));
+	}
+
+	/** 带合法 mp4 文件头的最小音视频内容（签名核验只看头部）。 */
+	private byte[] signedBytes(String extension) {
+		byte[] bytes = new byte[4096];
+		byte[] header = switch (extension) {
+			case "mp4" -> ascii("\0\0\0\u0018ftypisom\0\0\0\0");
+			default -> throw new IllegalArgumentException(extension);
+		};
+		System.arraycopy(header, 0, bytes, 0, Math.min(header.length, bytes.length));
+		return bytes;
 	}
 
 	private HttpResponse<String> deleteMedia(long mediaId) throws IOException, InterruptedException {
