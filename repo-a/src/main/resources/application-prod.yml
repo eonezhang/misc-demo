@@ -1,0 +1,11 @@
+# 生产档：--spring.profiles.active=prod
+#
+# 生产绝不记录 SQL 语句与参数绑定：绑定参数里会出现密码散列、正文片段与配置值，
+# 一旦落盘就等于把机密写进日志。日志也不写文件，由部署环境的标准输出收集。
+# 默认档本来就没打开这些；这里显式关闭，防止有人从 dev 档复制诊断配置过来。
+logging:
+  level:
+    org.hibernate: WARN
+    org.hibernate.SQL: "off"
+    org.hibernate.orm.jdbc.bind: "off"
+    org.hibernate.orm.jdbc.extract: "off"

@@ -70,6 +70,9 @@ public final class Article {
 	/**
 	 * 编辑结构字段（slug 与栏目）：线上状态不因编辑而改变。
 	 * 只有携带的版本仍是当前版本才允许推进，否则抛出版本冲突（无自动合并）。
+	 *
+	 * <p>刻意的运维风险（docs/operations.md，不要"顺手修掉"）：已发布文章的 slug 一旦修改，
+	 * 旧链接立即 404；本期不做 301，也不保留 slug 历史。
 	 */
 	public Article revise(String newSlug, Long newColumnId, long expectedVersion, long editorId,
 			Instant editedAt) {

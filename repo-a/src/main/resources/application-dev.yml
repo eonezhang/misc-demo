@@ -12,6 +12,12 @@ spring:
     redis:
       port: ${REDIS_PORT:6380}
 
+cms:
+  security:
+    super-admin:
+      # 仅本地开发档的演示口令；生产档没有这个默认值，必须通过环境变量注入。
+      password: ${CMS_SUPER_ADMIN_PASSWORD:DevSuperAdmin123}
+
 logging:
   level:
     org.hibernate:

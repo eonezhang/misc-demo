@@ -96,6 +96,18 @@ cms:
     max-audio-video-size: 200MB
     thumbnail-long-edge: 480
 
+# 对外暴露面收敛到只有健康检查：指标、环境与配置属性端点一律不能被公网访问。
+# 健康详情（组件名、连接串等）不对公网展示，只回 status。
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
 logging:
   level:
     cn.tripcrm.cms: INFO
