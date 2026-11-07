@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.application.column;
 
+import cn.tripcrm.cms.server.application.cache.ConfigurationCache;
 import cn.tripcrm.cms.server.domain.column.Column;
 import cn.tripcrm.cms.server.domain.column.ColumnCodeAlreadyExistsException;
 import cn.tripcrm.cms.server.domain.column.ColumnHasArticlesException;
@@ -34,16 +35,18 @@ public class ColumnAdministration {
 	private final SiteMembershipRepository memberships;
 	private final RolePermissionRepository rolePermissions;
 	private final ColumnRepository columns;
+	private final ConfigurationCache cache;
 	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
 	public ColumnAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, ColumnRepository columns,
+			RolePermissionRepository rolePermissions, ColumnRepository columns, ConfigurationCache cache,
 			StaffAccountRepository accounts, Clock clock) {
 		this.sites = sites;
 		this.memberships = memberships;
 		this.rolePermissions = rolePermissions;
 		this.columns = columns;
+		this.cache = cache;
 		this.accounts = accounts;
 		this.clock = clock;
 	}
@@ -60,8 +63,10 @@ public class ColumnAdministration {
 		Column parent = parentCode == null ? null
 				: columns.findByCode(site.id(), parentCode)
 						.orElseThrow(() -> new ColumnNotFoundException(parentCode));
-		return columns.insert(Column.create(site.id(), code, name, parent,
+		Column created = columns.insert(Column.create(site.id(), code, name, parent,
 				sortOrder == null ? 0 : sortOrder, actorId, Instant.now(clock)));
+		cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
+		return created;
 	}
 
 	@Transactional(readOnly = true)
@@ -81,6 +86,7 @@ public class ColumnAdministration {
 					enabled == null ? current.enabled() : enabled, expectedVersion, actorId,
 					Instant.now(clock));
 			columns.revise(revised, expectedVersion);
+			cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
 			return revised;
 		} catch (ColumnVersionConflictException conflict) {
 			throw enrich(conflict, columnId);
@@ -105,12 +111,14 @@ public class ColumnAdministration {
 			}
 			throw new ColumnHasChildrenException(column.code());
 		}
+		cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
 	}
 
 	/** 公开读：闸门（站点存在且启用）已由公开路径的过滤器完成，这里只投影前台可见的导航树。 */
 	@Transactional(readOnly = true)
 	public ColumnTree readPublicly(Site site) {
-		return ColumnTree.of(columns.findAllBySite(site.id())).navigation();
+		return cache.read(ConfigurationCache.Region.COLUMN_TREE, site.id(),
+				() -> ColumnTree.of(columns.findAllBySite(site.id())).navigation());
 	}
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */

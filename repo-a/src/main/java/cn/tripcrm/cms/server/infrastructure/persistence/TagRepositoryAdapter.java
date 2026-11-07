@@ -7,7 +7,12 @@ import cn.tripcrm.cms.server.domain.tag.TagVersionConflictException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -91,6 +96,32 @@ public class TagRepositoryAdapter implements TagRepository {
 	@Override
 	public List<Tag> findArticleTags(Long siteId, Long articleId) {
 		return delegate.findArticleTags(siteId, articleId).stream().map(TagEntity::toDomain).toList();
+	}
+
+	@Override
+	public Map<Long, List<Tag>> findTagsForArticles(Long siteId, List<Long> articleIds) {
+		if (articleIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, List<Tag>> byArticle = new LinkedHashMap<>();
+		for (Object[] row : delegate.findTagsForArticles(siteId, articleIds)) {
+			long articleId = ((Number) row[0]).longValue();
+			Tag tag = Tag.stored(((Number) row[1]).longValue(), siteId, (String) row[2], (String) row[3],
+					(Boolean) row[4], ((Number) row[5]).longValue(), ((Number) row[6]).longValue(),
+					instantOf(row[7]));
+			byArticle.computeIfAbsent(articleId, ignored -> new ArrayList<>()).add(tag);
+		}
+		return byArticle;
+	}
+
+	private static Instant instantOf(Object value) {
+		return switch (value) {
+			case Instant instant -> instant;
+			case OffsetDateTime offset -> offset.toInstant();
+			case Timestamp timestamp -> timestamp.toInstant();
+			case null -> throw new IllegalStateException("tag updated_at is null");
+			default -> throw new IllegalStateException("unexpected tag updated_at type: " + value.getClass());
+		};
 	}
 
 	@Override

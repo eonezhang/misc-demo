@@ -3,6 +3,7 @@ package cn.tripcrm.cms.server.interfaces.rest;
 import cn.tripcrm.cms.server.application.article.ArticleAccessDeniedException;
 import cn.tripcrm.cms.server.application.article.ArticleConflictException;
 import cn.tripcrm.cms.server.application.article.ArticleSubmissionRejectedException;
+import cn.tripcrm.cms.server.application.article.InvalidPublicArticleQueryException;
 import cn.tripcrm.cms.server.application.article.SubmissionProblem;
 import cn.tripcrm.cms.server.application.article.TagLimitExceededException;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
@@ -138,6 +139,13 @@ public class ArticleProblemAdvice {
 		ProblemDetail problem = ApiErrorCode.ARTICLE_SCHEDULE_CONFLICT.problem();
 		problem.setProperty("reviewState", notPending.reviewState().name());
 		problem.setProperty("scheduled", notPending.scheduled());
+		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(InvalidPublicArticleQueryException.class)
+	public ResponseEntity<ProblemDetail> invalidPublicQuery(InvalidPublicArticleQueryException invalid) {
+		ProblemDetail problem = ApiErrorCode.INVALID_PUBLIC_QUERY.problem();
+		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
 		return ProblemResponses.of(problem);
 	}
 

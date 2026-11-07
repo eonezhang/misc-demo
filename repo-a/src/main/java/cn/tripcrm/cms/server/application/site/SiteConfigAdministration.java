@@ -36,17 +36,19 @@ public class SiteConfigAdministration {
 	private final SiteMembershipRepository memberships;
 	private final RolePermissionRepository rolePermissions;
 	private final SiteConfigRepository items;
+	private final SiteConfiguration publicConfig;
 	private final SiteConfigChangeRepository changes;
 	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
 	public SiteConfigAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, SiteConfigRepository items,
+			RolePermissionRepository rolePermissions, SiteConfigRepository items, SiteConfiguration publicConfig,
 			SiteConfigChangeRepository changes, StaffAccountRepository accounts, Clock clock) {
 		this.sites = sites;
 		this.memberships = memberships;
 		this.rolePermissions = rolePermissions;
 		this.items = items;
+		this.publicConfig = publicConfig;
 		this.changes = changes;
 		this.accounts = accounts;
 		this.clock = clock;
@@ -61,7 +63,7 @@ public class SiteConfigAdministration {
 	/** 公开读：闸门（站点存在且启用）已由公开路径的过滤器完成，这里只取本站配置。 */
 	@Transactional(readOnly = true)
 	public List<SiteConfigItem> readPublicly(Site site) {
-		return items.findAll(site.id());
+		return publicConfig.itemsOf(site.id());
 	}
 
 	/**
@@ -80,6 +82,7 @@ public class SiteConfigAdministration {
 					: reviseCurrent(site, current, actorId, value, expectedVersion, now);
 			changes.append(site.id(), new SiteConfigChange(key,
 					current == null ? null : current.value(), value, actorId, now));
+			publicConfig.invalidate(site.id());
 			return saved;
 		} catch (SiteConfigVersionConflictException conflict) {
 			throw enrich(conflict);

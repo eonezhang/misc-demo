@@ -2,8 +2,8 @@ package cn.tripcrm.cms.server.application.article;
 
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
-import cn.tripcrm.cms.server.domain.site.SiteConfigRepository;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
+import cn.tripcrm.cms.server.application.site.SiteConfiguration;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,9 +16,9 @@ public class SiteArticlePolicies {
 	private static final int DEFAULT_SUMMARY_MAX_LENGTH = 500;
 	private static final int DEFAULT_MAX_TAGS_PER_ARTICLE = 10;
 
-	private final SiteConfigRepository configs;
+	private final SiteConfiguration configs;
 
-	public SiteArticlePolicies(SiteConfigRepository configs) {
+	public SiteArticlePolicies(SiteConfiguration configs) {
 		this.configs = configs;
 	}
 

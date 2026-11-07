@@ -122,7 +122,13 @@ public enum ApiErrorCode {
 	ARTICLE_DELETE_REQUIRES_WITHDRAWAL(HttpStatus.CONFLICT, "Article must be withdrawn before deletion",
 			"A published or approved article cannot be deleted; withdraw it first."),
 	COLUMN_HAS_ARTICLES(HttpStatus.CONFLICT, "Column still has articles",
-			"A column with articles can only be deactivated.");
+			"A column with articles can only be deactivated."),
+	INVALID_PUBLIC_QUERY(HttpStatus.BAD_REQUEST, "Invalid public query",
+			"The paging, sort or filter parameter is not in the whitelist."),
+	INVALID_HOMEPAGE_LAYOUT(HttpStatus.BAD_REQUEST, "Invalid homepage layout",
+			"A homepage module breaks the rules of its type."),
+	HOMEPAGE_VERSION_CONFLICT(HttpStatus.CONFLICT, "Homepage layout was changed",
+			"Someone else changed the homepage layout; carry the current version.");
 
 	private final HttpStatus status;
 	private final String title;

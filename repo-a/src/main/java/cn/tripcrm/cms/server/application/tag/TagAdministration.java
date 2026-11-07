@@ -3,7 +3,7 @@ package cn.tripcrm.cms.server.application.tag;
 import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
-import cn.tripcrm.cms.server.domain.site.SiteConfigRepository;
+import cn.tripcrm.cms.server.application.site.SiteConfiguration;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
 import cn.tripcrm.cms.server.domain.site.SiteMembership;
 import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
@@ -46,18 +46,20 @@ public class TagAdministration {
 	private final SiteMembershipRepository memberships;
 	private final RolePermissionRepository rolePermissions;
 	private final TagRepository tags;
-	private final SiteConfigRepository configs;
+	private final SiteConfiguration configs;
+	private final TagCatalog catalog;
 	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
 	public TagAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, TagRepository tags, SiteConfigRepository configs,
-			StaffAccountRepository accounts, Clock clock) {
+			RolePermissionRepository rolePermissions, TagRepository tags, SiteConfiguration configs,
+			TagCatalog catalog, StaffAccountRepository accounts, Clock clock) {
 		this.sites = sites;
 		this.memberships = memberships;
 		this.rolePermissions = rolePermissions;
 		this.tags = tags;
 		this.configs = configs;
+		this.catalog = catalog;
 		this.accounts = accounts;
 		this.clock = clock;
 	}
@@ -95,6 +97,7 @@ public class TagAdministration {
 			return new Resolved(requireSelectable(existing.get()), false);
 		}
 		int inserted = tags.insertIfAbsent(Tag.create(site.id(), name, actorId, Instant.now(clock)));
+		catalog.invalidate(site.id());
 		Tag resolved = tags.findByNormalizedName(site.id(), normalized).orElseThrow();
 		return new Resolved(requireSelectable(resolved), inserted == 1);
 	}
@@ -125,6 +128,7 @@ public class TagAdministration {
 		try {
 			Tag renamed = current.rename(name, expectedVersion, actorId, Instant.now(clock));
 			tags.revise(renamed, expectedVersion);
+			catalog.invalidate(site.id());
 			return snapshot(renamed);
 		} catch (TagVersionConflictException conflict) {
 			throw enrich(conflict, tagId);
@@ -151,6 +155,7 @@ public class TagAdministration {
 			Tag deactivated = source.disable(expectedVersion, actorId, Instant.now(clock));
 			tags.transferReferences(site.id(), sourceTagId, targetTagId);
 			tags.revise(deactivated, expectedVersion);
+			catalog.invalidate(site.id());
 			return snapshot(deactivated);
 		} catch (TagVersionConflictException conflict) {
 			throw enrich(conflict, sourceTagId);
@@ -165,6 +170,7 @@ public class TagAdministration {
 		try {
 			Tag disabled = current.disable(expectedVersion, actorId, Instant.now(clock));
 			tags.revise(disabled, expectedVersion);
+			catalog.invalidate(site.id());
 			return snapshot(disabled);
 		} catch (TagVersionConflictException conflict) {
 			throw enrich(conflict, tagId);
@@ -186,6 +192,7 @@ public class TagAdministration {
 			}
 			throw new TagNotFoundException(tagId);
 		}
+		catalog.invalidate(site.id());
 	}
 
 	private Tag requireSelectable(Tag tag) {

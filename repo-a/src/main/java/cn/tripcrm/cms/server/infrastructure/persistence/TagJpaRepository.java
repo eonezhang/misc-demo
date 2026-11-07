@@ -109,6 +109,18 @@ public interface TagJpaRepository extends JpaRepository<TagEntity, Long> {
 			""", nativeQuery = true)
 	List<TagEntity> findArticleTags(@Param("siteId") Long siteId, @Param("articleId") Long articleId);
 
+	@Query(value = """
+			select ref.article_id, tag.id, tag.name, tag.normalized_name, tag.enabled, tag.version,
+			       tag.updated_by, tag.updated_at
+			  from article_tag ref
+			  join site_tag tag on tag.id = ref.tag_id
+			 where ref.site_id = :siteId
+			   and ref.article_id in (:articleIds)
+			 order by ref.article_id, tag.id
+			""", nativeQuery = true)
+	List<Object[]> findTagsForArticles(@Param("siteId") Long siteId,
+			@Param("articleIds") java.util.Collection<Long> articleIds);
+
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query(value = "delete from article_tag where site_id = :siteId and article_id = :articleId",
 			nativeQuery = true)

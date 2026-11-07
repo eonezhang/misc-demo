@@ -77,6 +77,16 @@ cms:
       # Comma-separated origin whitelist. Empty means no cross-origin request is
       # allowed at all; it must never fall back to a wildcard.
       allowed-origins: ${CMS_CORS_ALLOWED_ORIGINS:}
+  cache:
+    # Read-mostly configuration data (site config, column tree, tags, homepage
+    # layout) lives in a process-local Caffeine cache with this TTL. Writes
+    # invalidate the owning site immediately; other instances may stay stale for
+    # at most this long. Article bodies are deliberately never cached.
+    configuration-ttl: ${CMS_CONFIGURATION_CACHE_TTL:60s}
+  homepage:
+    # Upper bound on how long the homepage waits for its module fan-out; a
+    # module that misses the deadline is skipped instead of failing the page.
+    aggregation-timeout: ${CMS_HOMEPAGE_AGGREGATION_TIMEOUT:2s}
   media:
     # Local storage root shared with nginx; tests override it with a temp dir.
     storage-root: ${CMS_MEDIA_STORAGE_ROOT:./var/uploads}

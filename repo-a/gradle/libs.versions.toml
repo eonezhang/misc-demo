@@ -15,6 +15,7 @@ spring-boot-starter-security = { group = "org.springframework.boot", name = "spr
 spring-boot-starter-session-data-redis = { group = "org.springframework.boot", name = "spring-boot-starter-session-data-redis" }
 spring-boot-starter-webmvc = { group = "org.springframework.boot", name = "spring-boot-starter-webmvc" }
 springdoc-openapi-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine" }
 lombok = { group = "org.projectlombok", name = "lombok" }
 postgresql = { group = "org.postgresql", name = "postgresql" }
 flyway-database-postgresql = { group = "org.flywaydb", name = "flyway-database-postgresql" }

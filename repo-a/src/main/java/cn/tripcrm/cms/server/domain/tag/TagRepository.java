@@ -40,6 +40,9 @@ public interface TagRepository {
 	/** 读取某篇文章当前挂的标签（按 id 升序，改名即时可见）。 */
 	List<Tag> findArticleTags(Long siteId, Long articleId);
 
+	/** 批量读取多篇文章的标签（按文章分组、组内按 id 升序），供列表与首页一次取回。 */
+	Map<Long, List<Tag>> findTagsForArticles(Long siteId, List<Long> articleIds);
+
 	/** 用给定 tag id 整体替换一篇文章的标签集合；空集合即摘掉全部标签。 */
 	void replaceArticleTags(Long siteId, Long articleId, List<Long> tagIds);
 }

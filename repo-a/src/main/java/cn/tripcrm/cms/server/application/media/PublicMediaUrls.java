@@ -3,8 +3,8 @@ package cn.tripcrm.cms.server.application.media;
 import cn.tripcrm.cms.server.domain.media.MediaAssetRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
-import cn.tripcrm.cms.server.domain.site.SiteConfigRepository;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
+import cn.tripcrm.cms.server.application.site.SiteConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -26,10 +26,10 @@ public class PublicMediaUrls {
 	private static final Logger LOGGER = LoggerFactory.getLogger(PublicMediaUrls.class);
 	private static final Pattern PLACEHOLDER = Pattern.compile("media://(\\d+)");
 
-	private final SiteConfigRepository configs;
+	private final SiteConfiguration configs;
 	private final MediaAssetRepository media;
 
-	public PublicMediaUrls(SiteConfigRepository configs, MediaAssetRepository media) {
+	public PublicMediaUrls(SiteConfiguration configs, MediaAssetRepository media) {
 		this.configs = configs;
 		this.media = media;
 	}

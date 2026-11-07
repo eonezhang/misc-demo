@@ -133,6 +133,10 @@ _Avoid_: comment, note, log
 一次站点配置变更的留痕：哪个键、旧值、新值、谁改的、何时。只增不改。
 _Avoid_: config log, settings history
 
+**HomepageLayout**:
+一个站点的那唯一一套首页版式：按顺序排列的 HomepageModule 列表；每个站点至多一套，带乐观锁版本与变更留痕。
+_Avoid_: homepage config, page template, widget list
+
 **HomepageModule**:
 首页版式里的一个内容块，由站点配置按顺序编排，决定首页某一屏展示哪些文章。
 _Avoid_: widget, block, section, banner
