@@ -1,21 +1,13 @@
 package cn.tripcrm.cms.server.application.seed;
 
+import cn.tripcrm.cms.server.application.article.ArticleAdministration;
+import cn.tripcrm.cms.server.application.article.ArticleCommand;
+import cn.tripcrm.cms.server.application.article.ArticleReviewService;
+import cn.tripcrm.cms.server.application.article.ArticleSnapshot;
+import cn.tripcrm.cms.server.application.article.ArticleSubmissionService;
 import cn.tripcrm.cms.server.application.media.MediaAddressFactory;
 import cn.tripcrm.cms.server.application.media.MediaProperties;
-import cn.tripcrm.cms.server.domain.article.AccessPolicy;
-import cn.tripcrm.cms.server.domain.article.Article;
-import cn.tripcrm.cms.server.domain.article.ArticleBodyRenderer;
-import cn.tripcrm.cms.server.domain.article.ArticleContent;
-import cn.tripcrm.cms.server.domain.article.ArticleRepository;
-import cn.tripcrm.cms.server.domain.article.LoadedArticle;
-import cn.tripcrm.cms.server.domain.article.PublishedArticleRepository;
-import cn.tripcrm.cms.server.domain.article.PublishedVersion;
-import cn.tripcrm.cms.server.domain.article.RenderedBody;
-import cn.tripcrm.cms.server.domain.article.ReviewConclusion;
-import cn.tripcrm.cms.server.domain.article.ReviewRecord;
-import cn.tripcrm.cms.server.domain.article.ReviewRecordRepository;
-import cn.tripcrm.cms.server.domain.article.Revision;
-import cn.tripcrm.cms.server.domain.article.SeoMetadata;
+import cn.tripcrm.cms.server.application.tag.TagAdministration;
 import cn.tripcrm.cms.server.domain.column.Column;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
 import cn.tripcrm.cms.server.domain.media.MediaAsset;
@@ -33,16 +25,14 @@ import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
 import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.site.SiteRole;
 import cn.tripcrm.cms.server.domain.staff.PasswordHasher;
-import cn.tripcrm.cms.server.domain.staff.PlatformRole;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
-import cn.tripcrm.cms.server.domain.tag.Tag;
-import cn.tripcrm.cms.server.domain.tag.TagRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.GradientPaint;
@@ -58,8 +48,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import javax.imageio.ImageIO;
-
 /**
  * dev profile 的演示数据（工单 15）：一个超管（由 {@code SuperAdminBootstrap} 出生）、
  * 两个站点各两栏目五篇文章三标签，媒体文件落在本地存储根目录。
@@ -67,8 +55,9 @@ import javax.imageio.ImageIO;
  * <p>只在 {@code dev} profile 下由 {@link cn.tripcrm.cms.server.infrastructure.startup.DevDataSeedRunner}
  * 触发，生产与测试都不加载；测试各自携带最小前置，不依赖这里的任何一行。
  *
- * <p>重复启动是安全的：两个演示站点中任意一个已存在就整体跳过。文章走与真实写路径相同的
- * 领域迁移（提交 → 认可 → 冻结线上版本），因此演示数据不会绕过审核不变式。
+ * <p>重复启动是安全的：两个演示站点中任意一个已存在就整体跳过。文章创建、提审、认可全部
+ * 调用真实应用服务，因此演示数据走的是与 HTTP 写路径同一套授权、校验与审核不变式，
+ * 而不是在种子里复制一份发布流程。
  */
 @Service
 public class DevDataSeeder {
@@ -78,7 +67,7 @@ public class DevDataSeeder {
 	private final SiteRepository sites;
 	private final SiteConfigRepository configs;
 	private final ColumnRepository columns;
-	private final TagRepository tagRepository;
+	private final TagAdministration tagAdministration;
 	private final MediaAssetRepository media;
 	private final MediaStorage storage;
 	private final ThumbnailGenerator thumbnails;
@@ -87,23 +76,21 @@ public class DevDataSeeder {
 	private final StaffAccountRepository accounts;
 	private final SiteMembershipRepository memberships;
 	private final PasswordHasher passwordHasher;
-	private final ArticleRepository articles;
-	private final PublishedArticleRepository publishedArticles;
-	private final ReviewRecordRepository reviewRecords;
-	private final ArticleBodyRenderer renderer;
+	private final ArticleAdministration articleAdministration;
+	private final ArticleSubmissionService articleSubmission;
+	private final ArticleReviewService articleReview;
 	private final Clock clock;
 
 	public DevDataSeeder(SiteRepository sites, SiteConfigRepository configs, ColumnRepository columns,
-			TagRepository tagRepository, MediaAssetRepository media, MediaStorage storage,
+			TagAdministration tagAdministration, MediaAssetRepository media, MediaStorage storage,
 			ThumbnailGenerator thumbnails, MediaAddressFactory addresses, MediaProperties mediaProperties,
 			StaffAccountRepository accounts, SiteMembershipRepository memberships,
-			PasswordHasher passwordHasher, ArticleRepository articles,
-			PublishedArticleRepository publishedArticles, ReviewRecordRepository reviewRecords,
-			ArticleBodyRenderer renderer, Clock clock) {
+			PasswordHasher passwordHasher, ArticleAdministration articleAdministration,
+			ArticleSubmissionService articleSubmission, ArticleReviewService articleReview, Clock clock) {
 		this.sites = sites;
 		this.configs = configs;
 		this.columns = columns;
-		this.tagRepository = tagRepository;
+		this.tagAdministration = tagAdministration;
 		this.media = media;
 		this.storage = storage;
 		this.thumbnails = thumbnails;
@@ -112,10 +99,9 @@ public class DevDataSeeder {
 		this.accounts = accounts;
 		this.memberships = memberships;
 		this.passwordHasher = passwordHasher;
-		this.articles = articles;
-		this.publishedArticles = publishedArticles;
-		this.reviewRecords = reviewRecords;
-		this.renderer = renderer;
+		this.articleAdministration = articleAdministration;
+		this.articleSubmission = articleSubmission;
+		this.articleReview = articleReview;
 		this.clock = clock;
 	}
 
@@ -128,8 +114,8 @@ public class DevDataSeeder {
 		}
 
 		Instant now = Instant.now(clock);
-		StaffAccount editor = ensureAccount(DevDemoCatalog.EDITOR_USERNAME, null, now);
-		StaffAccount auditor = ensureAccount(DevDemoCatalog.AUDITOR_USERNAME, null, now);
+		StaffAccount editor = ensureAccount(DevDemoCatalog.EDITOR_USERNAME, now);
+		StaffAccount auditor = ensureAccount(DevDemoCatalog.AUDITOR_USERNAME, now);
 
 		int columnCount = 0;
 		int articleCount = 0;
@@ -139,12 +125,12 @@ public class DevDataSeeder {
 			writeConfig(site, definition, editor.id(), now);
 			ensureMember(site, editor, SiteRole.EDITOR, now);
 			ensureMember(site, auditor, SiteRole.AUDITOR, now);
+			seedTags(site, definition, editor.id());
 
 			Map<String, Column> columnByCode = seedColumns(site, definition, editor.id(), now);
-			Map<String, Tag> tagByName = seedTags(site, definition, editor.id(), now);
 			MediaAsset image = seedImage(site, editor.id(), definition.name(), now);
 			for (DevDemoCatalog.ArticleDefinition article : definition.articles()) {
-				seedArticle(site, editor, auditor, image.id(), article, columnByCode, tagByName);
+				seedArticle(site, editor, auditor, image.id(), article, columnByCode);
 			}
 			columnCount += definition.columns().size();
 			articleCount += definition.articles().size();
@@ -155,12 +141,9 @@ public class DevDataSeeder {
 		return new SeedReport(true, definitions.size(), columnCount, articleCount, tagCount);
 	}
 
-	private StaffAccount ensureAccount(String username, PlatformRole platformRole, Instant now) {
+	private StaffAccount ensureAccount(String username, Instant now) {
 		return accounts.findByUsername(username).orElseGet(() -> accounts.save(
-				platformRole == null
-						? StaffAccount.withHashedPassword(username, passwordHasher.hash(DevDemoCatalog.PASSWORD), now)
-						: StaffAccount.withHashedPassword(username, passwordHasher.hash(DevDemoCatalog.PASSWORD),
-								platformRole, now)));
+				StaffAccount.withHashedPassword(username, passwordHasher.hash(DevDemoCatalog.PASSWORD), now)));
 	}
 
 	private void ensureMember(Site site, StaffAccount account, SiteRole role, Instant now) {
@@ -195,16 +178,10 @@ public class DevDataSeeder {
 		return byCode;
 	}
 
-	private Map<String, Tag> seedTags(Site site, DevDemoCatalog.SiteDefinition definition, Long actorId,
-			Instant now) {
-		Map<String, Tag> byName = new LinkedHashMap<>();
+	private void seedTags(Site site, DevDemoCatalog.SiteDefinition definition, Long editorId) {
 		for (String name : definition.tags()) {
-			tagRepository.insertIfAbsent(Tag.create(site.id(), name, actorId, now));
-			Tag stored = tagRepository.findByNormalizedName(site.id(), Tag.normalized(name))
-					.orElseThrow(() -> new IllegalStateException("tag disappeared after insert: " + name));
-			byName.put(stored.name(), stored);
+			tagAdministration.resolveOrCreate(site.siteCode(), editorId, name);
 		}
-		return byName;
 	}
 
 	private MediaAsset seedImage(Site site, Long uploaderId, String label, Instant now) {
@@ -219,43 +196,17 @@ public class DevDataSeeder {
 	}
 
 	private void seedArticle(Site site, StaffAccount editor, StaffAccount auditor, long mediaId,
-			DevDemoCatalog.ArticleDefinition definition, Map<String, Column> columnByCode,
-			Map<String, Tag> tagByName) {
+			DevDemoCatalog.ArticleDefinition definition, Map<String, Column> columnByCode) {
 		Column column = Objects.requireNonNull(columnByCode.get(definition.columnCode()),
 				() -> "unknown demo column " + definition.columnCode());
-		Instant publishedAt = Instant.now(clock);
 		String markdown = definition.bodyMarkdown().formatted(mediaId);
-		RenderedBody rendered = renderer.render(markdown);
-		ArticleContent content = new ArticleContent(definition.title(), definition.summary(), markdown,
-				rendered.html(), mediaId, AccessPolicy.FREE, SeoMetadata.empty());
+		ArticleCommand command = new ArticleCommand(null, definition.title(), definition.slug(),
+				column.id(), definition.tags(), definition.summary(), markdown, mediaId, "FREE", null);
 
-		Article article = Article.create(site.id(), definition.slug(), column.id(), editor.id(), publishedAt);
-		Revision revision = Revision.create(site.id(), content, editor.id(), publishedAt);
-		LoadedArticle inserted = articles.insert(article, revision);
-
-		Article submitted = inserted.article().advanceVersion(inserted.article().version(),
-				editor.id(), publishedAt);
-		Revision inReview = inserted.revision().submit("演示数据", inserted.revision().version(),
-				editor.id(), publishedAt);
-		LoadedArticle afterSubmit = articles.transition(submitted, inReview, inserted.article().version());
-
-		Article live = afterSubmit.article().publish(afterSubmit.article().version(), auditor.id(),
-				publishedAt);
-		Revision approved = afterSubmit.revision().approve(null, afterSubmit.revision().version(),
-				auditor.id(), publishedAt);
-		LoadedArticle saved = articles.transition(live, approved, afterSubmit.article().version());
-
-		publishedArticles.publish(PublishedVersion.freeze(site.id(), saved.article().id(), approved.id(),
-				approved.content(), publishedAt));
-		reviewRecords.append(new ReviewRecord(null, site.id(), saved.article().id(), approved.id(),
-				auditor.id(), ReviewConclusion.APPROVE, null, "演示数据", publishedAt));
-
-		List<Long> tagIds = definition.tags().stream()
-				.map(tagByName::get)
-				.filter(Objects::nonNull)
-				.map(Tag::id)
-				.toList();
-		tagRepository.replaceArticleTags(site.id(), saved.article().id(), tagIds);
+		ArticleSnapshot draft = articleAdministration.create(site.siteCode(), editor.id(), command);
+		ArticleSnapshot submitted = articleSubmission.submit(site.siteCode(), editor.id(), draft.id(),
+				draft.version(), "演示数据");
+		articleReview.approve(site.siteCode(), auditor.id(), submitted.id(), submitted.version(), null);
 	}
 
 	private static byte[] sampleJpeg(String label) {

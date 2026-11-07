@@ -74,6 +74,10 @@ class DevSeedTest extends HttpApiSeamTest {
 		assertThat(count("site_tag")).isEqualTo(6);
 		assertThat(count("published_version")).isEqualTo(10);
 		assertThat(count("media_asset")).isEqualTo(2);
+		String relativeAddress = jdbc.queryForObject("select relative_address from media_asset"
+				+ " where site_id = (select id from site where site_code = 'demo-news')", String.class);
+		assertThat(MEDIA_STORAGE_ROOT.resolve(relativeAddress))
+				.as("演示媒体指向本地存储目录").exists();
 
 		Map<String, Object> page = jsonOf(get("/api/public/sites/demo-news/articles?size=50"));
 		assertThat(page).containsEntry("total", 5);

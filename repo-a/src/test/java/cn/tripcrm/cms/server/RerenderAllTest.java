@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server;
 
 import cn.tripcrm.cms.server.application.article.ArticleBodyRerender;
+import cn.tripcrm.cms.server.infrastructure.startup.RerenderAllRunner;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -47,38 +48,48 @@ class RerenderAllTest extends HttpApiSeamTest {
 	@Test
 	void rewritesLegacyHtmlWithTheCurrentWhitelistAndKeepsMediaPlaceholders() {
 		long revisionId = insertLegacyArticle(SITE, "legacy-post");
-		String legacyHtml = "<h1>Legacy</h1><iframe src=\"https://evil.test/embed\"></iframe>"
-				+ "<p><img src=\"media://77\" alt=\"pic\"></p><script>alert(1)</script>";
 
 		ArticleBodyRerender.RerenderReport first = rerender.rerenderAll();
 
 		assertThat(first.totalUpdated()).isPositive();
-		String revisionHtml = htmlOf("article_revision", revisionId);
-		String publishedHtml = htmlOf("published_version", revisionId);
-		assertThat(revisionHtml).doesNotContainIgnoringCase("<iframe")
+		String rewrittenRevisionHtml = revisionHtml(revisionId);
+		String rewrittenPublishedHtml = publishedHtml(revisionId);
+		assertThat(rewrittenRevisionHtml).doesNotContainIgnoringCase("<iframe")
 				.doesNotContainIgnoringCase("<script")
 				.contains("media://77");
-		assertThat(publishedHtml).isEqualTo(revisionHtml);
+		assertThat(rewrittenPublishedHtml).isEqualTo(rewrittenRevisionHtml);
 
 		ArticleBodyRerender.RerenderReport second = rerender.rerenderAll();
 		assertThat(second.totalUpdated()).as("同一份 Markdown 连续渲染两次结果不变").isZero();
-		assertThat(htmlOf("article_revision", revisionId)).isEqualTo(revisionHtml);
-		assertThat(htmlOf("published_version", revisionId)).isEqualTo(publishedHtml);
+		assertThat(revisionHtml(revisionId)).isEqualTo(rewrittenRevisionHtml);
+		assertThat(publishedHtml(revisionId)).isEqualTo(rewrittenPublishedHtml);
 	}
 
 	@Test
 	void launchParameterRunsTheTaskDuringStartup() {
 		long revisionId = insertLegacyArticle("rerender-launch", "launch-post");
-		assertThat(htmlOf("article_revision", revisionId)).containsIgnoringCase("<iframe");
+		assertThat(revisionHtml(revisionId)).containsIgnoringCase("<iframe");
 
 		try (ConfigurableApplicationContext ignored = startAnotherApplication("rerender-all=true")) {
-			assertThat(htmlOf("article_revision", revisionId)).doesNotContainIgnoringCase("<iframe");
+			assertThat(revisionHtml(revisionId)).doesNotContainIgnoringCase("<iframe");
 		}
 	}
 
-	private String htmlOf(String table, long revisionId) {
-		String column = table.equals("published_version") ? "revision_id" : "id";
-		return jdbc.queryForObject("select body_html from " + table + " where " + column + " = ?",
+	@Test
+	void rerenderFlagIgnoresExplicitFalse() {
+		assertThat(RerenderAllRunner.requested(new String[] { "--rerender-all" })).isTrue();
+		assertThat(RerenderAllRunner.requested(new String[] { "--rerender-all=true" })).isTrue();
+		assertThat(RerenderAllRunner.requested(new String[] { "--rerender-all=false" })).isFalse();
+		assertThat(RerenderAllRunner.requested(new String[] { "--spring.profiles.active=dev" })).isFalse();
+	}
+
+	private String revisionHtml(long revisionId) {
+		return jdbc.queryForObject("select body_html from article_revision where id = ?",
+				String.class, revisionId);
+	}
+
+	private String publishedHtml(long revisionId) {
+		return jdbc.queryForObject("select body_html from published_version where revision_id = ?",
 				String.class, revisionId);
 	}
 

@@ -6,7 +6,10 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-/** 全库重渲染的 JDBC 适配器：只按 id 游标分批读写两处正文字段，绕开 JPA 的版本与脏检查。 */
+/**
+ * 全库重渲染的 JDBC 适配器：只按 id 游标分批读写两处正文字段，绕开 JPA 的版本与脏检查。
+ * 写回条件带上读取时的 Markdown，避免覆盖并发编辑保存的新正文。
+ */
 @Repository
 public class ArticleBodyRewriteRepositoryAdapter implements ArticleBodyRewriteRepository {
 
@@ -49,12 +52,14 @@ public class ArticleBodyRewriteRepositoryAdapter implements ArticleBodyRewriteRe
 	}
 
 	@Override
-	public void updateRevisionHtml(long id, String html) {
-		jdbc.update("update article_revision set body_html = ? where id = ?", html, id);
+	public boolean updateRevisionHtml(long id, String markdown, String html) {
+		return jdbc.update("update article_revision set body_html = ?"
+				+ " where id = ? and body_markdown = ?", html, id, markdown) > 0;
 	}
 
 	@Override
-	public void updatePublishedVersionHtml(long id, String html) {
-		jdbc.update("update published_version set body_html = ? where id = ?", html, id);
+	public boolean updatePublishedVersionHtml(long id, String markdown, String html) {
+		return jdbc.update("update published_version set body_html = ?"
+				+ " where id = ? and body_markdown = ?", html, id, markdown) > 0;
 	}
 }

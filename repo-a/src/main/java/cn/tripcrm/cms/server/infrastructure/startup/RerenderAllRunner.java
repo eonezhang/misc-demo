@@ -36,12 +36,15 @@ public class RerenderAllRunner implements ApplicationRunner {
 	}
 
 	public static boolean requested(ApplicationArguments args) {
-		return args.containsOption(OPTION);
+		return requested(args.getSourceArgs());
 	}
 
+	/** 只有存在该参数且没有被显式写成 false 时才触发；{@code --rerender-all=false} 不算触发。 */
 	public static boolean requested(String[] args) {
+		String prefix = "--" + OPTION + "=";
 		return Arrays.stream(args).anyMatch(argument -> argument.equals("--" + OPTION)
-				|| argument.startsWith("--" + OPTION + "="));
+				|| (argument.startsWith(prefix)
+						&& !"false".equalsIgnoreCase(argument.substring(prefix.length()))));
 	}
 
 	@Override

@@ -4,6 +4,8 @@ import cn.tripcrm.cms.server.domain.article.ArticleBodyRenderer;
 import cn.tripcrm.cms.server.domain.article.ArticleBodyRewriteRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * 一次性全库重渲染（ADR-0003）：把每份 Revision 与每个线上版本的 Markdown 重新渲染并净化，
  * 只写回内容确实变化的 {@code body_html}。
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
  * </ul>
  *
  * <p>不包大事务：逐批读取、逐行更新，重渲染大库时不会长时间持有连接或锁。
+ * 写回以读取时的 Markdown 为条件，并发编辑保存的新正文不会被旧渲染结果覆盖。
  */
 @Service
 public class ArticleBodyRerender {
@@ -31,22 +34,26 @@ public class ArticleBodyRerender {
 	}
 
 	public RerenderReport rerenderAll() {
-		RewriteCounter revisions = rewriteRevisions();
-		RewriteCounter published = rewritePublishedVersions();
-		return new RerenderReport(revisions.scanned, revisions.updated, published.scanned, published.updated);
+		RewriteCounter revisions = rewrite(bodies::revisionsAfter, bodies::updateRevisionHtml);
+		RewriteCounter published = rewrite(bodies::publishedVersionsAfter,
+				bodies::updatePublishedVersionHtml);
+		return new RerenderReport(revisions.scanned, revisions.updated, published.scanned,
+				published.updated);
 	}
 
-	private RewriteCounter rewriteRevisions() {
+	private RewriteCounter rewrite(BatchReader reader, HtmlWriter writer) {
 		RewriteCounter counter = new RewriteCounter();
 		long afterId = 0;
 		while (true) {
-			var batch = bodies.revisionsAfter(afterId, BATCH_SIZE);
+			var batch = reader.after(afterId, BATCH_SIZE);
 			if (batch.isEmpty()) {
 				return counter;
 			}
 			for (ArticleBodyRewriteRepository.StoredBody body : batch) {
 				counter.scanned++;
-				if (rewrite(body, bodies::updateRevisionHtml)) {
+				String rewritten = renderer.render(body.markdown()).html();
+				if (!rewritten.equals(body.html())
+						&& writer.write(body.id(), body.markdown(), rewritten)) {
 					counter.updated++;
 				}
 				afterId = body.id();
@@ -54,36 +61,14 @@ public class ArticleBodyRerender {
 		}
 	}
 
-	private RewriteCounter rewritePublishedVersions() {
-		RewriteCounter counter = new RewriteCounter();
-		long afterId = 0;
-		while (true) {
-			var batch = bodies.publishedVersionsAfter(afterId, BATCH_SIZE);
-			if (batch.isEmpty()) {
-				return counter;
-			}
-			for (ArticleBodyRewriteRepository.StoredBody body : batch) {
-				counter.scanned++;
-				if (rewrite(body, bodies::updatePublishedVersionHtml)) {
-					counter.updated++;
-				}
-				afterId = body.id();
-			}
-		}
-	}
-
-	private boolean rewrite(ArticleBodyRewriteRepository.StoredBody body, HtmlWriter writer) {
-		String rewritten = renderer.render(body.markdown()).html();
-		if (rewritten.equals(body.html())) {
-			return false;
-		}
-		writer.write(body.id(), rewritten);
-		return true;
+	@FunctionalInterface
+	private interface BatchReader {
+		List<ArticleBodyRewriteRepository.StoredBody> after(long afterId, int limit);
 	}
 
 	@FunctionalInterface
 	private interface HtmlWriter {
-		void write(long id, String html);
+		boolean write(long id, String markdown, String html);
 	}
 
 	private static final class RewriteCounter {

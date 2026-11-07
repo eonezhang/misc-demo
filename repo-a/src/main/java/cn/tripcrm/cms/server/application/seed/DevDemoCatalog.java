@@ -15,6 +15,12 @@ final class DevDemoCatalog {
 	/** 仅 dev 演示账号使用；生产档不加载种子，也不会创建这些账号。 */
 	static final String PASSWORD = "DevDemoPassword123";
 
+	/**
+	 * 站点配置校验要求媒体前缀必须是 https（SiteConfigKey），而 dev nginx 监听的是
+	 * http://localhost:8081。演示数据因此按契约给出 https 前缀，本地冒烟可直接访问
+	 * http://localhost:8081/{相对地址} 验证文件确实落在共享目录；这是 ADR-0005 记录的已知限制，
+	 * 不在种子里伪造一个绕过校验的 http 配置。
+	 */
 	static final String MEDIA_ACCESS_PREFIX = "https://localhost:8081/uploads";
 
 	private DevDemoCatalog() {
