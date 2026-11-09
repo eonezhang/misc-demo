@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.staff.StaffIdentityQuery;
+import cn.tripcrm.cms.server.interfaces.rest.dto.StaffIdentityResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;

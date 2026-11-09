@@ -35,19 +35,19 @@ class ArticleApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removeArticlesTagsMediaMembersAndSites() {
-		jdbc.update("delete from article_tag");
-		jdbc.update("delete from article_revision");
-		jdbc.update("delete from article");
-		jdbc.update("delete from site_tag");
-		jdbc.update("delete from site_config_change");
-		jdbc.update("delete from site_config_item");
-		jdbc.update("delete from site_column");
-		jdbc.update("delete from media_asset");
-		jdbc.update("delete from site_membership");
-		jdbc.update("delete from site");
-		jdbc.update("delete from staff_account where username like 'article-%'");
+		// jdbc.update("delete from article_tag");
+		// jdbc.update("delete from article_revision");
+		// jdbc.update("delete from article");
+		// jdbc.update("delete from site_tag");
+		// jdbc.update("delete from site_config_change");
+		// jdbc.update("delete from site_config_item");
+		// jdbc.update("delete from site_column");
+		// jdbc.update("delete from media_asset");
+		// jdbc.update("delete from site_membership");
+		// jdbc.update("delete from site");
+		// jdbc.update("delete from staff_account where username like 'article-%'");
 	}
 
 	@Test

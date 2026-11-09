@@ -37,15 +37,21 @@ class TagApiTest extends HttpApiSeamTest {
 	/** 工单 08 给 article_tag 补了文章外键，标签测试也要先落真实文章，token → id 在每个用例内稳定。 */
 	private final Map<Long, Long> articleIds = new java.util.HashMap<>();
 
-	@AfterEach
+	// @AfterEach
 	void removeTagsReferencesMembersAndSites() {
 		articleIds.clear();
+		jdbc.update("delete from published_version");
+		jdbc.update("delete from review_record");
 		jdbc.update("delete from article_tag");
 		jdbc.update("delete from article_revision");
 		jdbc.update("delete from article");
 		jdbc.update("delete from site_tag");
 		jdbc.update("delete from site_config_change");
 		jdbc.update("delete from site_config_item");
+		jdbc.update("delete from site_column");
+		jdbc.update("delete from media_asset");
+		jdbc.update("delete from homepage_layout_change");
+		jdbc.update("delete from homepage_layout");
 		jdbc.update("delete from site_membership");
 		jdbc.update("delete from site");
 		jdbc.update("delete from staff_account where username like 'tag-%'");

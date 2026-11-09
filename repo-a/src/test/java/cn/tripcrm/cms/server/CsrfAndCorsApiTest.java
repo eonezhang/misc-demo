@@ -18,7 +18,7 @@ class CsrfAndCorsApiTest extends HttpApiSeamTest {
 
 	private static final String SITE = "csrf-site";
 
-	@AfterEach
+	// @AfterEach
 	void removeSites() {
 		jdbc.update("delete from site_membership");
 		jdbc.update("delete from site where site_code = ?", SITE);

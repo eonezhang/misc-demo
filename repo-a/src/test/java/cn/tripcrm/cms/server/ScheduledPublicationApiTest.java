@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -34,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 并发轮询只发布一次、停机补发、撤回/停用站点/主动作废三条作废路径、以及改站点时区不移动触发瞬时。
  * 绝不 sleep：时间由 {@link MutableClock} 向前拨，轮询入口由测试直接调用。
  */
+@Execution(ExecutionMode.SAME_THREAD)
 class ScheduledPublicationApiTest extends HttpApiSeamTest {
 
 	private static final String SITE = "sch-news";
@@ -62,7 +65,7 @@ class ScheduledPublicationApiTest extends HttpApiSeamTest {
 	@Autowired
 	private ScheduledPublicationPublisher scheduledPublications;
 
-	@AfterEach
+	// @AfterEach
 	void removeSchedulingFixtures() {
 		jdbc.update("delete from published_version");
 		jdbc.update("delete from review_record");

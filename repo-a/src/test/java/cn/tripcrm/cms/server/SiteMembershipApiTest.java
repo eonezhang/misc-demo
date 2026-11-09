@@ -24,7 +24,7 @@ class SiteMembershipApiTest extends HttpApiSeamTest {
 	private static final String NEWS_ADMIN = "membership-news-admin";
 	private static final String PASSWORD = "MemberPassword123";
 
-	@AfterEach
+	// @AfterEach
 	void removeMembersSitesAndAccounts() {
 		jdbc.update("delete from staff_audit_log");
 		jdbc.update("delete from site_membership");

@@ -39,7 +39,7 @@ class SiteConfigApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removeSitesMembersAndConfig() {
 		jdbc.update("delete from site_config_change");
 		jdbc.update("delete from site_config_item");

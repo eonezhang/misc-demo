@@ -33,7 +33,7 @@ class HomepageApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removeHomepageFixtures() {
 		jdbc.update("delete from homepage_layout_change");
 		jdbc.update("delete from homepage_layout");

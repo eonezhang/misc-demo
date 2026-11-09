@@ -9,6 +9,8 @@ import cn.tripcrm.cms.server.application.security.CurrentStaffAccount;
 import cn.tripcrm.cms.server.domain.media.MediaCategory;
 import cn.tripcrm.cms.server.domain.media.MediaFilter;
 import cn.tripcrm.cms.server.domain.media.MediaType;
+import cn.tripcrm.cms.server.interfaces.rest.dto.MediaResponse;
+import cn.tripcrm.cms.server.interfaces.rest.dto.PageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;

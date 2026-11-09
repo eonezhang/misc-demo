@@ -25,7 +25,7 @@ class StaffAccountApiTest extends HttpApiSeamTest {
 	private static final String SITE_ADMIN = "staff-account-site-admin";
 	private static final String MEMBER_PASSWORD = "MemberPassword123";
 
-	@AfterEach
+	// @AfterEach
 	void removeAccountsAndSites() {
 		jdbc.update("delete from staff_audit_log");
 		jdbc.update("delete from site_membership");

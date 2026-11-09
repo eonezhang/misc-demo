@@ -28,7 +28,7 @@ class DevSeedTest extends HttpApiSeamTest {
 	@Autowired
 	private ApplicationContext context;
 
-	@AfterEach
+	// @AfterEach
 	void removeDemoContent() {
 		jdbc.update("delete from review_record where site_id in"
 				+ " (select id from site where site_code like 'demo-%')");

@@ -6,6 +6,8 @@ import cn.tripcrm.cms.server.application.staff.RoleNotFoundException;
 import cn.tripcrm.cms.server.application.staff.UnknownPermissionException;
 import cn.tripcrm.cms.server.domain.site.SiteRole;
 import cn.tripcrm.cms.server.domain.staff.Permission;
+import cn.tripcrm.cms.server.interfaces.rest.dto.RolePermissionResponse;
+import cn.tripcrm.cms.server.interfaces.rest.dto.RolePermissionsUpdateRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;

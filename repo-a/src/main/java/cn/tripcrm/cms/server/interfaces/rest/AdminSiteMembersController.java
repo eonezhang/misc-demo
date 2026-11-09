@@ -3,6 +3,8 @@ package cn.tripcrm.cms.server.interfaces.rest;
 import cn.tripcrm.cms.server.application.security.CurrentStaffAccount;
 import cn.tripcrm.cms.server.application.site.SiteMembershipAdministration;
 import cn.tripcrm.cms.server.domain.site.SiteRole;
+import cn.tripcrm.cms.server.interfaces.rest.dto.AssignSiteMemberRequest;
+import cn.tripcrm.cms.server.interfaces.rest.dto.SiteMemberResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;

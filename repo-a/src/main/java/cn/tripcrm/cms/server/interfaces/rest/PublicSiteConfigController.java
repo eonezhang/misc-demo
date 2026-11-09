@@ -2,6 +2,7 @@ package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.site.SiteConfigAdministration;
 import cn.tripcrm.cms.server.application.site.SiteContext;
+import cn.tripcrm.cms.server.interfaces.rest.dto.PublicSiteConfigResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 

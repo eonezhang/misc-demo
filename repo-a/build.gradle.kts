@@ -43,6 +43,7 @@ dependencies {
 	testImplementation(libs.spring.boot.testcontainers)
 	testImplementation(libs.testcontainers.junit.jupiter)
 	testImplementation(libs.testcontainers.postgresql)
+	testImplementation(libs.testcontainers.redis)
 	testCompileOnly(libs.lombok)
 	testRuntimeOnly(libs.junit.platform.launcher)
 	testAnnotationProcessor(libs.lombok)

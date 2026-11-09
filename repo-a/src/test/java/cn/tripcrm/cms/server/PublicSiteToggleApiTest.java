@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PublicSiteToggleApiTest extends HttpApiSeamTest {
 
-	@AfterEach
+	// @AfterEach
 	void removeSites() {
 		jdbc.update("delete from site");
 	}

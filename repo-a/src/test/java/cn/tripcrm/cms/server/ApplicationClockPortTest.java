@@ -58,7 +58,7 @@ class ApplicationClockPortTest extends HttpApiSeamTest {
 	}
 
 	/** 这条用例为了重新观察出生过程清空了账号表，交还给别的用例前必须补回来。 */
-	@AfterEach
+	// @AfterEach
 	void handTheBootstrapAccountBackToTheOtherTestClasses() {
 		jdbc.update("delete from staff_account");
 		bootstrap.provision();

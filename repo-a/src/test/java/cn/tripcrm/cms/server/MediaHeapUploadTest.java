@@ -3,7 +3,6 @@ package cn.tripcrm.cms.server;
 import cn.tripcrm.cms.server.domain.staff.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -29,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class MediaHeapUploadTest extends HttpApiSeamTest {
 
-	private static final String NEWS = "news";
+	private final String NEWS = uniqueSiteCode("news");
 	private static final String EDITOR = "heap-media-editor";
 	private static final String MEMBER_PASSWORD = "MemberPassword123";
 	private static final long UNDER_LIMIT = 192L * 1024 * 1024;
@@ -38,12 +37,7 @@ class MediaHeapUploadTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@BeforeEach
-	void clearStorageRoot() throws IOException {
-		deleteStoredFiles();
-	}
-
-	@AfterEach
+	// @AfterEach
 	void removeMediaMembersAndSites() throws IOException {
 		deleteStoredFiles();
 		jdbc.update("delete from media_asset");
@@ -123,19 +117,20 @@ class MediaHeapUploadTest extends HttpApiSeamTest {
 	}
 
 	private long storedFileCount() throws IOException {
-		if (!Files.exists(MEDIA_STORAGE_ROOT)) {
+		Path siteDirectory = MEDIA_STORAGE_ROOT.resolve(NEWS);
+		if (!Files.exists(siteDirectory)) {
 			return 0;
 		}
-		try (Stream<Path> walk = Files.walk(MEDIA_STORAGE_ROOT)) {
+		try (Stream<Path> walk = Files.walk(siteDirectory)) {
 			return walk.filter(Files::isRegularFile).count();
 		}
 	}
 
 	private void deleteStoredFiles() throws IOException {
-		if (Files.exists(MEDIA_STORAGE_ROOT)) {
-			try (Stream<Path> walk = Files.walk(MEDIA_STORAGE_ROOT)) {
-				for (Path path : walk.filter(p -> !p.equals(MEDIA_STORAGE_ROOT))
-						.sorted(Comparator.reverseOrder()).toList()) {
+		Path siteDirectory = MEDIA_STORAGE_ROOT.resolve(NEWS);
+		if (Files.exists(siteDirectory)) {
+			try (Stream<Path> walk = Files.walk(siteDirectory)) {
+				for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
 					Files.deleteIfExists(path);
 				}
 			}

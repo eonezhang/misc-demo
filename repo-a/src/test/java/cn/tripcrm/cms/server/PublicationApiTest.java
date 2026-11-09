@@ -39,7 +39,7 @@ class PublicationApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removePublicationFixtures() {
 		jdbc.update("delete from published_version");
 		jdbc.update("delete from review_record");

@@ -2,6 +2,7 @@ package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.homepage.PublicHomepageAggregation;
 import cn.tripcrm.cms.server.application.site.SiteContext;
+import cn.tripcrm.cms.server.interfaces.rest.dto.PublicHomepageResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 

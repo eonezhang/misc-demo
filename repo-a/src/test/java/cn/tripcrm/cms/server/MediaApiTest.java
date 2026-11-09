@@ -3,7 +3,6 @@ package cn.tripcrm.cms.server;
 import cn.tripcrm.cms.server.domain.staff.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -20,7 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -36,8 +34,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class MediaApiTest extends HttpApiSeamTest {
 
-	private static final String NEWS = "news";
-	private static final String TRAVEL = "travel";
+	/** 站点编码按测试方法唯一：临时存储根进程内共享，媒体按站点分目录，各测试互不占用对方的文件。 */
+	private final String NEWS = uniqueSiteCode("news");
+	private final String TRAVEL = uniqueSiteCode("travel");
 	private static final String EDITOR = "media-editor";
 	private static final String SECOND_EDITOR = "media-editor-two";
 	private static final String ADMIN = "media-admin";
@@ -50,19 +49,7 @@ class MediaApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@BeforeEach
-	void clearStorageRoot() throws IOException {
-		if (Files.exists(MEDIA_STORAGE_ROOT)) {
-			try (Stream<Path> walk = Files.walk(MEDIA_STORAGE_ROOT)) {
-				for (Path path : walk.filter(p -> !p.equals(MEDIA_STORAGE_ROOT))
-						.sorted(Comparator.reverseOrder()).toList()) {
-					Files.deleteIfExists(path);
-				}
-			}
-		}
-	}
-
-	@AfterEach
+	// @AfterEach
 	void removeMediaMembersAndSites() {
 		jdbc.update("delete from article_tag");
 		jdbc.update("delete from site_tag");
@@ -447,11 +434,13 @@ class MediaApiTest extends HttpApiSeamTest {
 		assertThat(Math.max(image.getWidth(), image.getHeight())).isEqualTo(expectedLongEdge);
 	}
 
+	/** 本测试站点目录下的文件数（原图与缩略图都计入）；站点目录尚未创建时为 0。 */
 	private long storedFileCount() throws IOException {
-		if (!Files.exists(MEDIA_STORAGE_ROOT)) {
+		Path siteDirectory = MEDIA_STORAGE_ROOT.resolve(NEWS);
+		if (!Files.exists(siteDirectory)) {
 			return 0;
 		}
-		try (Stream<Path> walk = Files.walk(MEDIA_STORAGE_ROOT)) {
+		try (Stream<Path> walk = Files.walk(siteDirectory)) {
 			return walk.filter(Files::isRegularFile).count();
 		}
 	}

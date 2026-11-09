@@ -34,7 +34,7 @@ class ColumnApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removeColumnsMembersAndSites() {
 		jdbc.update("delete from site_column");
 		jdbc.update("delete from site_membership");

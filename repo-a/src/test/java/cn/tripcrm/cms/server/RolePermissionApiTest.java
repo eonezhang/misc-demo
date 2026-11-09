@@ -39,7 +39,7 @@ class RolePermissionApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removeSitesMembersAndAccounts() {
 		jdbc.update("delete from site_config_change");
 		jdbc.update("delete from site_config_item");

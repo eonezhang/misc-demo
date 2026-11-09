@@ -7,10 +7,10 @@
 # 默认档的 localhost:5432/6379 不变（集成测试由 Testcontainers 随机端口注入）。
 spring:
   datasource:
-    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5433/cms_dev}
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/cms_dev}
   data:
     redis:
-      port: ${REDIS_PORT:6380}
+      port: ${REDIS_PORT:6379}
 
 cms:
   security:
@@ -21,8 +21,8 @@ cms:
 logging:
   level:
     org.hibernate:
-      sql: DEBUG
-      orm.jdbc.bind: TRACE
-    cn.tripcrm.cms: DEBUG
+      sql: INFO
+      orm.jdbc.bind: INFO
+    cn.tripcrm.cms: INFO
   file:
     name: build/app.log

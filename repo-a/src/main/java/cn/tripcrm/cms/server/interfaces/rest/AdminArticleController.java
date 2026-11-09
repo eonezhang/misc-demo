@@ -2,6 +2,9 @@ package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.article.ArticleAdministration;
 import cn.tripcrm.cms.server.application.security.CurrentStaffAccount;
+import cn.tripcrm.cms.server.interfaces.rest.dto.ArticleResponse;
+import cn.tripcrm.cms.server.interfaces.rest.dto.CreateArticleRequest;
+import cn.tripcrm.cms.server.interfaces.rest.dto.UpdateArticleRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;

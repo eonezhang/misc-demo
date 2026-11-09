@@ -25,7 +25,7 @@ class LoginRateLimitApiTest extends HttpApiSeamTest {
 	private static final String PASSWORD = "RateLimitPassword123";
 	private static final String WRONG_PASSWORD = "WrongPassword999";
 
-	@AfterEach
+	// @AfterEach
 	void removeAccountsAndAudit() {
 		jdbc.update("delete from staff_audit_log");
 		jdbc.update("delete from site_membership");

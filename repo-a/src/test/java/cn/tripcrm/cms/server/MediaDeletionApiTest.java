@@ -3,7 +3,6 @@ package cn.tripcrm.cms.server;
 import cn.tripcrm.cms.server.domain.staff.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.ObjectMapper;
@@ -19,11 +18,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,8 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class MediaDeletionApiTest extends HttpApiSeamTest {
 
-	private static final String NEWS = "del-news";
-	private static final String TRAVEL = "del-travel";
+	private final String NEWS = uniqueSiteCode("del-news");
+	private final String TRAVEL = uniqueSiteCode("del-travel");
 	private static final String EDITOR = "del-editor";
 	private static final String AUDITOR = "del-auditor";
 	private static final String ADMIN = "del-admin";
@@ -48,19 +45,7 @@ class MediaDeletionApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@BeforeEach
-	void clearStorageRoot() throws IOException {
-		if (Files.exists(MEDIA_STORAGE_ROOT)) {
-			try (Stream<Path> walk = Files.walk(MEDIA_STORAGE_ROOT)) {
-				for (Path path : walk.filter(p -> !p.equals(MEDIA_STORAGE_ROOT))
-						.sorted(Comparator.reverseOrder()).toList()) {
-					Files.deleteIfExists(path);
-				}
-			}
-		}
-	}
-
-	@AfterEach
+	// @AfterEach
 	void removeFixtures() {
 		jdbc.update("delete from published_version");
 		jdbc.update("delete from review_record");

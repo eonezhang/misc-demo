@@ -1,6 +1,9 @@
 package cn.tripcrm.cms.server.support;
 
 import cn.tripcrm.cms.server.CmsServerApplication;
+
+import com.redis.testcontainers.RedisContainer;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -8,12 +11,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
+
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -33,18 +37,23 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 接缝一（主接缝）：真实应用上下文 + Testcontainers PostgreSQL/Redis + 真实 HTTP 客户端。
  * 断言只看状态码、响应体与可观察副作用（Redis 里的会话、库里的行）。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(TestcontainersConfiguration.class)
+@ExtendWith(MethodLevelIsolationExtension.class)
+@ActiveProfiles("test")
 public abstract class HttpApiSeamTest {
 
 	protected static final String BOOTSTRAP_USERNAME = "platform-super-admin";
 	protected static final String BOOTSTRAP_PASSWORD = "InitialPassword123";
 	protected static final String ALLOWED_CORS_ORIGIN = "https://admin.example.test";
 	protected static final String MULTIPART_BOUNDARY = "----cmsMediaBoundary";
+	protected static final int HIKARI_MAX_POOL = 100;
 
 	/** 媒体的本地存储根（工单 07）：测试用临时目录覆盖配置，上传仍走同一条 HTTP 路径。 */
 	protected static final Path MEDIA_STORAGE_ROOT = createMediaStorageRoot();
@@ -57,30 +66,37 @@ public abstract class HttpApiSeamTest {
 		}
 	}
 
-	static final PostgreSQLContainer<?> POSTGRES =
-			new PostgreSQLContainer<>(DockerImageName.parse("postgres:17"));
-
-	static final GenericContainer<?> REDIS =
-			new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
-
-	static {
-		POSTGRES.start();
-		REDIS.start();
+	/** 每个测试使用唯一站点码，使存储目录在并行执行时互不重叠。 */
+	protected static String uniqueSiteCode(String prefix) {
+		return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
 	}
+
+	// static final PostgreSQLContainer<?> POSTGRES =
+	// 		new PostgreSQLContainer<>(DockerImageName.parse("postgres:17"));
+
+	// static final GenericContainer<?> REDIS =
+	// 		new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
+
+	// static {
+	// 	POSTGRES.start();
+	// 	REDIS.start();
+	// }
 
 	@DynamicPropertySource
 	static void infrastructureProperties(DynamicPropertyRegistry registry) {
-		registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-		registry.add("spring.datasource.username", POSTGRES::getUsername);
-		registry.add("spring.datasource.password", POSTGRES::getPassword);
-		registry.add("spring.data.redis.host", REDIS::getHost);
-		registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
+	// 	registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+	// 	registry.add("spring.datasource.username", POSTGRES::getUsername);
+	// 	registry.add("spring.datasource.password", POSTGRES::getPassword);
+	// 	registry.add("spring.data.redis.host", REDIS::getHost);
+	// 	registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
 		registry.add("cms.security.super-admin.username", () -> BOOTSTRAP_USERNAME);
 		registry.add("cms.security.super-admin.password", () -> BOOTSTRAP_PASSWORD);
 		registry.add("cms.security.cors.allowed-origins", () -> ALLOWED_CORS_ORIGIN);
 		registry.add("cms.media.storage-root", () -> MEDIA_STORAGE_ROOT.toString());
 		// 后台轮询在测试里关闭：预约发布由测试直接调用入口并拨动 Clock，不靠真实等待。
 		registry.add("cms.publication.polling-enabled", () -> "false");
+		registry.add("spring.datasource.hikari.maximum-pool-size", () -> HIKARI_MAX_POOL);
+		registry.add("spring.datasource.hikari.connection-timeout", () -> Duration.ofSeconds(30).toMillis());
 	}
 
 	@LocalServerPort
@@ -88,6 +104,12 @@ public abstract class HttpApiSeamTest {
 
 	@Autowired
 	protected JdbcTemplate jdbc;
+
+	@Autowired 
+	private PostgreSQLContainer postgreSQLContainer;
+
+	@Autowired
+	private RedisContainer redisContainer;
 
 	private final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
 
@@ -102,8 +124,7 @@ public abstract class HttpApiSeamTest {
 	}
 
 	protected HttpResponse<String> getAt(String base, String path) throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(base + path)).GET().build(),
-				HttpResponse.BodyHandlers.ofString());
+		return send(HttpRequest.newBuilder(URI.create(base + path)).GET());
 	}
 
 	protected HttpResponse<String> getWithOrigin(String path, String requestOrigin)
@@ -113,10 +134,9 @@ public abstract class HttpApiSeamTest {
 
 	protected HttpResponse<String> getAtWithOrigin(String base, String path, String requestOrigin)
 			throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(base + path))
+		return send(HttpRequest.newBuilder(URI.create(base + path))
 				.header("Origin", requestOrigin)
-				.GET()
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.GET());
 	}
 
 	protected HttpResponse<String> postJson(String path, String json) throws IOException, InterruptedException {
@@ -125,34 +145,30 @@ public abstract class HttpApiSeamTest {
 
 	protected HttpResponse<String> postJsonAt(String base, String path, String json)
 			throws IOException, InterruptedException {
-		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(base + path))
+		return send(withCsrf(HttpRequest.newBuilder(URI.create(base + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", base)
-				.POST(HttpRequest.BodyPublishers.ofString(json)))
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.POST(HttpRequest.BodyPublishers.ofString(json))));
 	}
 
 	protected HttpResponse<String> patchJson(String path, String json) throws IOException, InterruptedException {
-		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", origin())
-				.method("PATCH", HttpRequest.BodyPublishers.ofString(json)))
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.method("PATCH", HttpRequest.BodyPublishers.ofString(json))));
 	}
 
 	protected HttpResponse<String> putJson(String path, String json) throws IOException, InterruptedException {
-		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", origin())
-				.PUT(HttpRequest.BodyPublishers.ofString(json)))
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.PUT(HttpRequest.BodyPublishers.ofString(json))));
 	}
 
 	protected HttpResponse<String> delete(String path) throws IOException, InterruptedException {
-		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Origin", origin())
-				.DELETE())
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.DELETE()));
 	}
 
 	/**
@@ -161,63 +177,74 @@ public abstract class HttpApiSeamTest {
 	 */
 	protected HttpResponse<String> postMultipart(String path, HttpRequest.BodyPublisher body)
 			throws IOException, InterruptedException {
-		return http.send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "multipart/form-data; boundary=" + MULTIPART_BOUNDARY)
 				.header("Origin", origin())
-				.POST(body))
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.POST(body)));
 	}
 
 	/** 故意不携带 CSRF token：只有这类请求才应该被拒绝。 */
 	protected HttpResponse<String> postJsonWithoutCsrf(String path, String json)
 			throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", origin())
-				.POST(HttpRequest.BodyPublishers.ofString(json))
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.POST(HttpRequest.BodyPublishers.ofString(json)));
 	}
 
 	protected HttpResponse<String> patchJsonWithoutCsrf(String path, String json)
 			throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", origin())
-				.method("PATCH", HttpRequest.BodyPublishers.ofString(json))
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.method("PATCH", HttpRequest.BodyPublishers.ofString(json)));
 	}
 
 	protected HttpResponse<String> putJsonWithoutCsrf(String path, String json)
 			throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Content-Type", "application/json")
 				.header("Origin", origin())
-				.PUT(HttpRequest.BodyPublishers.ofString(json))
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.PUT(HttpRequest.BodyPublishers.ofString(json)));
 	}
 
 	protected HttpResponse<String> deleteWithoutCsrf(String path) throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(origin() + path))
+		return send(HttpRequest.newBuilder(URI.create(origin() + path))
 				.header("Origin", origin())
-				.DELETE()
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.DELETE());
 	}
 
 	/** 跨源预检请求；base 允许指向嵌套启动的那个部署。 */
 	protected HttpResponse<String> preflightAt(String base, String path, String requestOrigin, String requestMethod)
 			throws IOException, InterruptedException {
-		return http.send(HttpRequest.newBuilder(URI.create(base + path))
+		return send(HttpRequest.newBuilder(URI.create(base + path))
 				.header("Origin", requestOrigin)
 				.header("Access-Control-Request-Method", requestMethod)
 				.header("Access-Control-Request-Headers", "content-type, x-xsrf-token")
-				.method("OPTIONS", HttpRequest.BodyPublishers.noBody())
-				.build(), HttpResponse.BodyHandlers.ofString());
+				.method("OPTIONS", HttpRequest.BodyPublishers.noBody()));
 	}
 
 	private HttpRequest.Builder withCsrf(HttpRequest.Builder builder) {
 		String token = csrfTokenValue();
 		if (token != null && !token.isBlank()) {
 			builder.header("X-XSRF-TOKEN", token);
+		}
+		return builder;
+	}
+
+	// 服务端在另一线程处理请求，ThreadLocal 不跨线程，隔离上下文需随请求头传递。
+	private HttpResponse<String> send(HttpRequest.Builder builder) throws IOException, InterruptedException {
+		return http.send(withIsolation(builder).build(), HttpResponse.BodyHandlers.ofString());
+	}
+
+	private HttpRequest.Builder withIsolation(HttpRequest.Builder builder) {
+		String schema = TestIsolationContext.getSchema();
+		if (schema != null) {
+			builder.header(TestIsolationHeaderFilter.SCHEMA_HEADER, schema);
+		}
+		String redisNamespace = TestIsolationContext.getRedisNamespace();
+		if (redisNamespace != null) {
+			builder.header(TestIsolationHeaderFilter.REDIS_NAMESPACE_HEADER, redisNamespace);
 		}
 		return builder;
 	}
@@ -264,11 +291,26 @@ public abstract class HttpApiSeamTest {
 	}
 
 	protected long redisTtlSeconds(String key) {
-		return RedisProbe.ttl(REDIS.getHost(), REDIS.getMappedPort(6379), key);
+		String namespace = TestIsolationContext.getRedisNamespace();
+		if (namespace != null && !namespace.isBlank() && !key.startsWith(namespace + ":")) {
+			long ttl = RedisProbe.ttl(redisContainer.getHost(), redisContainer.getMappedPort(6379), namespace + ":" + key);
+			if (ttl >= -1) {
+				return ttl;
+			}
+		}
+		return RedisProbe.ttl(redisContainer.getHost(), redisContainer.getMappedPort(6379), key);
 	}
 
 	protected List<String> redisKeysMatching(String pattern) {
-		return RedisProbe.keys(REDIS.getHost(), REDIS.getMappedPort(6379), pattern);
+		String namespace = TestIsolationContext.getRedisNamespace();
+		if (namespace != null && !namespace.isBlank()) {
+			List<String> prefixedKeys = RedisProbe.keys(redisContainer.getHost(), redisContainer.getMappedPort(6379),
+					namespace + ":" + pattern);
+			if (!prefixedKeys.isEmpty()) {
+				return prefixedKeys.stream().map(k -> k.substring(namespace.length() + 1)).toList();
+			}
+		}
+		return RedisProbe.keys(redisContainer.getHost(), redisContainer.getMappedPort(6379), pattern);
 	}
 
 	/** Spring Session 的 cookie 值是会话 id 的 Base64；比对 id 就是比对会话本身。 */
@@ -299,17 +341,26 @@ public abstract class HttpApiSeamTest {
 	 * restart or a mis-configured deployment is observed without mocking anything.
 	 */
 	protected ConfigurableApplicationContext startAnotherApplication(String... overrides) {
+		String schema = TestIsolationContext.getSchema();
+		String jdbcUrl = postgreSQLContainer.getJdbcUrl();
+		if (schema != null && !schema.isBlank()) {
+			jdbcUrl = jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
+		}
 		Map<String, Object> properties = new LinkedHashMap<>(Map.of(
 				"server.port", 0,
-				"spring.datasource.url", POSTGRES.getJdbcUrl(),
-				"spring.datasource.username", POSTGRES.getUsername(),
-				"spring.datasource.password", POSTGRES.getPassword(),
-				"spring.data.redis.host", REDIS.getHost(),
-				"spring.data.redis.port", REDIS.getMappedPort(6379),
+				"spring.datasource.url", jdbcUrl,
+				"spring.datasource.username", postgreSQLContainer.getUsername(),
+				"spring.datasource.password", postgreSQLContainer.getPassword(),
+				"spring.data.redis.host", redisContainer.getHost(),
+				"spring.data.redis.port", redisContainer.getMappedPort(6379),
 				"cms.security.super-admin.username", BOOTSTRAP_USERNAME,
 				"cms.security.super-admin.password", BOOTSTRAP_PASSWORD,
 				"cms.security.cors.allowed-origins", ALLOWED_CORS_ORIGIN,
 				"cms.publication.polling-enabled", "false"));
+		if (schema != null && !schema.isBlank()) {
+			properties.put("spring.flyway.schemas", schema);
+			properties.put("spring.flyway.default-schema", schema);
+		}
 		for (String override : overrides) {
 			int separator = override.indexOf('=');
 			properties.put(override.substring(0, separator), override.substring(separator + 1));

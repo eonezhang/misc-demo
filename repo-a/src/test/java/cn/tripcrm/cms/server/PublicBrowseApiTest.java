@@ -32,7 +32,7 @@ class PublicBrowseApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removeBrowseFixtures() {
 		jdbc.update("delete from homepage_layout_change");
 		jdbc.update("delete from homepage_layout");

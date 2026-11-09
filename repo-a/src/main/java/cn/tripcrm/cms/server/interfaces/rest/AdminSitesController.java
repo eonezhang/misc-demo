@@ -2,6 +2,9 @@ package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.site.SiteAdministration;
 import cn.tripcrm.cms.server.domain.site.Site;
+import cn.tripcrm.cms.server.interfaces.rest.dto.ChangeSiteEnabledRequest;
+import cn.tripcrm.cms.server.interfaces.rest.dto.CreateSiteRequest;
+import cn.tripcrm.cms.server.interfaces.rest.dto.SiteResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;

@@ -72,7 +72,7 @@ class DisabledStaffAccountSessionApiTest extends HttpApiSeamTest {
 		assertThat(get("/api/admin/me").statusCode()).isEqualTo(401);
 	}
 
-	@AfterEach
+	// @AfterEach
 	void reactivateOrRebootstrapTheAccount() {
 		bootstrap.provision();
 		jdbc.update("update staff_account set enabled = true where username = ?", BOOTSTRAP_USERNAME);

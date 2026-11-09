@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.security.StaffSessionLogin;
+import cn.tripcrm.cms.server.interfaces.rest.dto.AdminLoginRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;

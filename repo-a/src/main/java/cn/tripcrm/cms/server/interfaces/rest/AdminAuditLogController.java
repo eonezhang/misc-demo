@@ -2,6 +2,8 @@ package cn.tripcrm.cms.server.interfaces.rest;
 
 import cn.tripcrm.cms.server.application.staff.StaffAuditLogPage;
 import cn.tripcrm.cms.server.application.staff.StaffAuditLogQuery;
+import cn.tripcrm.cms.server.interfaces.rest.dto.PageResponse;
+import cn.tripcrm.cms.server.interfaces.rest.dto.StaffAuditLogResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;

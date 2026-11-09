@@ -24,7 +24,7 @@ class RerenderAllTest extends HttpApiSeamTest {
 	@Autowired
 	private ArticleBodyRerender rerender;
 
-	@AfterEach
+	// @AfterEach
 	void removeFixtures() {
 		jdbc.update("delete from published_version where site_id in"
 				+ " (select id from site where site_code like 'rerender-%')");

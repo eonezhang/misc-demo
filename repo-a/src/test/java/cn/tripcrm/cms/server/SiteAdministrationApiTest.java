@@ -30,7 +30,7 @@ class SiteAdministrationApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@AfterEach
+	// @AfterEach
 	void removeSitesAndPlainMember() {
 		jdbc.update("delete from site");
 		jdbc.update("delete from staff_account where username = ?", PLAIN_STAFF_USERNAME);

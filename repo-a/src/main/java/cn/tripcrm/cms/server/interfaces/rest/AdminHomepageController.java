@@ -3,6 +3,7 @@ package cn.tripcrm.cms.server.interfaces.rest;
 import cn.tripcrm.cms.server.application.homepage.HomepageLayoutAdministration;
 import cn.tripcrm.cms.server.application.homepage.HomepageLayoutCommand;
 import cn.tripcrm.cms.server.application.security.CurrentStaffAccount;
+import cn.tripcrm.cms.server.interfaces.rest.dto.HomepageLayoutResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
