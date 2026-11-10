@@ -1,7 +1,9 @@
 package cn.tripcrm.cms.server.application.homepage;
 
 import cn.tripcrm.cms.server.application.cache.ConfigurationCache;
+import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.application.site.SiteConfigAccessDeniedException;
+import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.domain.column.Column;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
 import cn.tripcrm.cms.server.domain.homepage.HomepageLayout;
@@ -9,15 +11,8 @@ import cn.tripcrm.cms.server.domain.homepage.HomepageLayoutRepository;
 import cn.tripcrm.cms.server.domain.homepage.HomepageLayoutVersionConflictException;
 import cn.tripcrm.cms.server.domain.homepage.HomepageModule;
 import cn.tripcrm.cms.server.domain.homepage.InvalidHomepageLayoutException;
-import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
-import cn.tripcrm.cms.server.domain.site.SiteMembership;
-import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
-import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.StaffAccount;
-import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,27 +29,22 @@ import java.util.List;
 @Service
 public class HomepageLayoutAdministration {
 
-	private final SiteRepository sites;
-	private final SiteMembershipRepository memberships;
-	private final RolePermissionRepository rolePermissions;
+	private final SiteContextAuthorizer authorizer;
 	private final ColumnRepository columns;
 	private final HomepageLayoutRepository layouts;
 	private final HomepageModuleValidator validator;
-	private final StaffAccountRepository accounts;
+	private final StaffUsernameResolver usernameResolver;
 	private final ConfigurationCache cache;
 	private final Clock clock;
 
-	public HomepageLayoutAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, ColumnRepository columns,
+	public HomepageLayoutAdministration(SiteContextAuthorizer authorizer, ColumnRepository columns,
 			HomepageLayoutRepository layouts, HomepageModuleValidator validator,
-			StaffAccountRepository accounts, ConfigurationCache cache, Clock clock) {
-		this.sites = sites;
-		this.memberships = memberships;
-		this.rolePermissions = rolePermissions;
+			StaffUsernameResolver usernameResolver, ConfigurationCache cache, Clock clock) {
+		this.authorizer = authorizer;
 		this.columns = columns;
 		this.layouts = layouts;
 		this.validator = validator;
-		this.accounts = accounts;
+		this.usernameResolver = usernameResolver;
 		this.cache = cache;
 		this.clock = clock;
 	}
@@ -123,28 +113,16 @@ public class HomepageLayoutAdministration {
 	}
 
 	private HomepageConflictException enrich(HomepageLayoutVersionConflictException conflict) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new HomepageConflictException(conflict.currentVersion(), lastModifiedBy);
+		return new HomepageConflictException(conflict.currentVersion(),
+				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private Site requireMembership(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		membershipOrNotFound(site, actorId);
-		return site;
+		return authorizer.requireMember(siteCode, actorId);
 	}
 
 	private Site requireConfigManager(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		SiteMembership membership = membershipOrNotFound(site, actorId);
-		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.SITE_CONFIG_MANAGE)) {
-			throw new SiteConfigAccessDeniedException();
-		}
-		return site;
-	}
-
-	private SiteMembership membershipOrNotFound(Site site, Long actorId) {
-		return memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(site.siteCode()));
+		return authorizer.requirePermission(siteCode, actorId, Permission.SITE_CONFIG_MANAGE,
+				SiteConfigAccessDeniedException::new);
 	}
 }

@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.application.site;
 
-import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
+import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
+import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigChange;
 import cn.tripcrm.cms.server.domain.site.SiteConfigChangeRepository;
@@ -9,10 +10,6 @@ import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
 import cn.tripcrm.cms.server.domain.site.SiteConfigRepository;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
 import cn.tripcrm.cms.server.domain.site.SiteConfigVersionConflictException;
-import cn.tripcrm.cms.server.domain.site.SiteMembership;
-import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
-import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
@@ -32,25 +29,24 @@ import java.util.stream.Collectors;
 @Service
 public class SiteConfigAdministration {
 
-	private final SiteRepository sites;
-	private final SiteMembershipRepository memberships;
-	private final RolePermissionRepository rolePermissions;
+	private final SiteContextAuthorizer authorizer;
 	private final SiteConfigRepository items;
 	private final SiteConfiguration publicConfig;
 	private final SiteConfigChangeRepository changes;
 	private final StaffAccountRepository accounts;
+	private final StaffUsernameResolver usernameResolver;
 	private final Clock clock;
 
-	public SiteConfigAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, SiteConfigRepository items, SiteConfiguration publicConfig,
-			SiteConfigChangeRepository changes, StaffAccountRepository accounts, Clock clock) {
-		this.sites = sites;
-		this.memberships = memberships;
-		this.rolePermissions = rolePermissions;
+	public SiteConfigAdministration(SiteContextAuthorizer authorizer,
+			SiteConfigRepository items, SiteConfiguration publicConfig,
+			SiteConfigChangeRepository changes, StaffAccountRepository accounts,
+			StaffUsernameResolver usernameResolver, Clock clock) {
+		this.authorizer = authorizer;
 		this.items = items;
 		this.publicConfig = publicConfig;
 		this.changes = changes;
 		this.accounts = accounts;
+		this.usernameResolver = usernameResolver;
 		this.clock = clock;
 	}
 
@@ -118,9 +114,8 @@ public class SiteConfigAdministration {
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
 	private SiteConfigConflictException enrich(SiteConfigVersionConflictException conflict) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new SiteConfigConflictException(conflict.key(), conflict.currentVersion(), lastModifiedBy);
+		return new SiteConfigConflictException(conflict.key(), conflict.currentVersion(),
+				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private Map<Long, String> usernamesOf(List<SiteConfigChange> history) {
@@ -129,24 +124,11 @@ public class SiteConfigAdministration {
 	}
 
 	private Site requireMembership(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		membershipOrNotFound(site, actorId);
-		return site;
+		return authorizer.requireMember(siteCode, actorId);
 	}
 
 	private Site requireConfigManager(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		SiteMembership membership = membershipOrNotFound(site, actorId);
-		// 角色的权力来自库里的映射，不来自角色名：编辑映射后立刻生效（工单 04）。
-		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.SITE_CONFIG_MANAGE)) {
-			throw new SiteConfigAccessDeniedException();
-		}
-		return site;
-	}
-
-	/** 不是本站成员与站点不存在一样处理：都是 404，不泄露"这个站点有别人"。 */
-	private SiteMembership membershipOrNotFound(Site site, Long actorId) {
-		return memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(site.siteCode()));
+		return authorizer.requirePermission(siteCode, actorId, Permission.SITE_CONFIG_MANAGE,
+				SiteConfigAccessDeniedException::new);
 	}
 }

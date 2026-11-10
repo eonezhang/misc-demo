@@ -1,6 +1,8 @@
 package cn.tripcrm.cms.server.application.column;
 
 import cn.tripcrm.cms.server.application.cache.ConfigurationCache;
+import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
+import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.domain.column.Column;
 import cn.tripcrm.cms.server.domain.column.ColumnCodeAlreadyExistsException;
 import cn.tripcrm.cms.server.domain.column.ColumnHasArticlesException;
@@ -9,15 +11,8 @@ import cn.tripcrm.cms.server.domain.column.ColumnNotFoundException;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
 import cn.tripcrm.cms.server.domain.column.ColumnTree;
 import cn.tripcrm.cms.server.domain.column.ColumnVersionConflictException;
-import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
-import cn.tripcrm.cms.server.domain.site.SiteMembership;
-import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
-import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.StaffAccount;
-import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,23 +26,18 @@ import java.time.Instant;
 @Service
 public class ColumnAdministration {
 
-	private final SiteRepository sites;
-	private final SiteMembershipRepository memberships;
-	private final RolePermissionRepository rolePermissions;
+	private final SiteContextAuthorizer authorizer;
 	private final ColumnRepository columns;
 	private final ConfigurationCache cache;
-	private final StaffAccountRepository accounts;
+	private final StaffUsernameResolver usernameResolver;
 	private final Clock clock;
 
-	public ColumnAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, ColumnRepository columns, ConfigurationCache cache,
-			StaffAccountRepository accounts, Clock clock) {
-		this.sites = sites;
-		this.memberships = memberships;
-		this.rolePermissions = rolePermissions;
+	public ColumnAdministration(SiteContextAuthorizer authorizer, ColumnRepository columns, ConfigurationCache cache,
+			StaffUsernameResolver usernameResolver, Clock clock) {
+		this.authorizer = authorizer;
 		this.columns = columns;
 		this.cache = cache;
-		this.accounts = accounts;
+		this.usernameResolver = usernameResolver;
 		this.clock = clock;
 	}
 
@@ -123,9 +113,8 @@ public class ColumnAdministration {
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
 	private ColumnConflictException enrich(ColumnVersionConflictException conflict, Long columnId) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new ColumnConflictException(columnId, conflict.currentVersion(), lastModifiedBy);
+		return new ColumnConflictException(columnId, conflict.currentVersion(),
+				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private Column requireColumn(Site site, Long columnId) {
@@ -133,24 +122,11 @@ public class ColumnAdministration {
 	}
 
 	private Site requireMembership(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		membershipOrNotFound(site, actorId);
-		return site;
+		return authorizer.requireMember(siteCode, actorId);
 	}
 
 	private Site requireColumnManager(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		SiteMembership membership = membershipOrNotFound(site, actorId);
-		// 角色的权力来自库里的映射，不来自角色名：编辑映射后立刻生效（工单 04）。
-		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.COLUMN_MANAGE)) {
-			throw new ColumnAccessDeniedException();
-		}
-		return site;
-	}
-
-	/** 不是本站成员与站点不存在一样处理：都是 404，不泄露"这个站点有别人"。 */
-	private SiteMembership membershipOrNotFound(Site site, Long actorId) {
-		return memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(site.siteCode()));
+		return authorizer.requirePermission(siteCode, actorId, Permission.COLUMN_MANAGE,
+				ColumnAccessDeniedException::new);
 	}
 }

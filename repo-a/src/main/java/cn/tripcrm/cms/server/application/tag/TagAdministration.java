@@ -1,17 +1,12 @@
 package cn.tripcrm.cms.server.application.tag;
 
-import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
+import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
+import cn.tripcrm.cms.server.application.site.SiteConfiguration;
+import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
-import cn.tripcrm.cms.server.application.site.SiteConfiguration;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
-import cn.tripcrm.cms.server.domain.site.SiteMembership;
-import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
-import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.StaffAccount;
-import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import cn.tripcrm.cms.server.domain.tag.InvalidTagDataException;
 import cn.tripcrm.cms.server.domain.tag.Tag;
 import cn.tripcrm.cms.server.domain.tag.TagDeactivatedException;
@@ -42,25 +37,20 @@ public class TagAdministration {
 	// 承接 ADR-0008：默认值是消费方的有效值语义，不在建站时物化。
 	private static final int DEFAULT_MAX_TAGS_PER_ARTICLE = 10;
 
-	private final SiteRepository sites;
-	private final SiteMembershipRepository memberships;
-	private final RolePermissionRepository rolePermissions;
+	private final SiteContextAuthorizer authorizer;
 	private final TagRepository tags;
 	private final SiteConfiguration configs;
 	private final TagCatalog catalog;
-	private final StaffAccountRepository accounts;
+	private final StaffUsernameResolver usernameResolver;
 	private final Clock clock;
 
-	public TagAdministration(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, TagRepository tags, SiteConfiguration configs,
-			TagCatalog catalog, StaffAccountRepository accounts, Clock clock) {
-		this.sites = sites;
-		this.memberships = memberships;
-		this.rolePermissions = rolePermissions;
+	public TagAdministration(SiteContextAuthorizer authorizer, TagRepository tags, SiteConfiguration configs,
+			TagCatalog catalog, StaffUsernameResolver usernameResolver, Clock clock) {
+		this.authorizer = authorizer;
 		this.tags = tags;
 		this.configs = configs;
 		this.catalog = catalog;
-		this.accounts = accounts;
+		this.usernameResolver = usernameResolver;
 		this.clock = clock;
 	}
 
@@ -208,9 +198,8 @@ public class TagAdministration {
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
 	private TagConflictException enrich(TagVersionConflictException conflict, Long tagId) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new TagConflictException(tagId, conflict.currentVersion(), lastModifiedBy);
+		return new TagConflictException(tagId, conflict.currentVersion(),
+				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private Tag requireTag(Site site, Long tagId) {
@@ -218,24 +207,10 @@ public class TagAdministration {
 	}
 
 	private Site requireMembership(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		membershipOrNotFound(site, actorId);
-		return site;
+		return authorizer.requireMember(siteCode, actorId);
 	}
 
 	private Site requireTagManager(String siteCode, Long actorId, Permission required) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		SiteMembership membership = membershipOrNotFound(site, actorId);
-		// 角色的权力来自库里的映射，不来自角色名：编辑映射后立刻生效（工单 04）。
-		if (!rolePermissions.permissionsOf(membership.role()).contains(required)) {
-			throw new TagAccessDeniedException();
-		}
-		return site;
-	}
-
-	/** 不是本站成员与站点不存在一样处理：都是 404，不泄露"这个站点有别人"。 */
-	private SiteMembership membershipOrNotFound(Site site, Long actorId) {
-		return memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(site.siteCode()));
+		return authorizer.requirePermission(siteCode, actorId, required, TagAccessDeniedException::new);
 	}
 }

@@ -1,13 +1,11 @@
 package cn.tripcrm.cms.server.application.media;
 
+import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.domain.media.MediaAsset;
 import cn.tripcrm.cms.server.domain.media.MediaAssetPage;
 import cn.tripcrm.cms.server.domain.media.MediaAssetRepository;
 import cn.tripcrm.cms.server.domain.media.MediaFilter;
 import cn.tripcrm.cms.server.domain.site.Site;
-import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
-import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import org.springframework.stereotype.Service;
@@ -24,35 +22,26 @@ import java.util.stream.Collectors;
 @Service
 public class MediaLibraryQuery {
 
-	private final SiteRepository sites;
-	private final SiteMembershipRepository memberships;
+	private final SiteContextAuthorizer authorizer;
 	private final MediaAssetRepository repository;
 	private final StaffAccountRepository accounts;
 
-	public MediaLibraryQuery(SiteRepository sites, SiteMembershipRepository memberships,
+	public MediaLibraryQuery(SiteContextAuthorizer authorizer,
 			MediaAssetRepository repository, StaffAccountRepository accounts) {
-		this.sites = sites;
-		this.memberships = memberships;
+		this.authorizer = authorizer;
 		this.repository = repository;
 		this.accounts = accounts;
 	}
 
 	@Transactional(readOnly = true)
 	public MediaLibraryPage list(String siteCode, Long actorId, MediaFilter filter, int page, int size) {
-		Site site = requireMembership(siteCode, actorId);
+		Site site = authorizer.requireMember(siteCode, actorId);
 		MediaAssetPage result = repository.findPage(site.id(), filter, page, size);
 		Map<Long, String> usernames = usernamesOf(result.items());
 		List<MediaAssetView> views = result.items().stream()
 				.map(asset -> MediaAssetView.of(asset, usernames.get(asset.uploaderId())))
 				.toList();
 		return new MediaLibraryPage(views, result.total());
-	}
-
-	private Site requireMembership(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(siteCode));
-		return site;
 	}
 
 	private Map<Long, String> usernamesOf(List<MediaAsset> assets) {

@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.application.article;
 
+import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.application.tag.TagAdministration;
 import cn.tripcrm.cms.server.domain.article.Article;
 import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
@@ -10,8 +11,6 @@ import cn.tripcrm.cms.server.domain.article.LoadedArticle;
 import cn.tripcrm.cms.server.domain.article.Revision;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.StaffAccount;
-import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import cn.tripcrm.cms.server.domain.tag.Tag;
 import cn.tripcrm.cms.server.domain.tag.TagRepository;
 import org.springframework.stereotype.Service;
@@ -41,13 +40,13 @@ public class ArticleAdministration {
 	private final ArticleContentPreparer preparer;
 	private final ArticleReferenceValidator references;
 	private final ArticleSnapshotAssembler snapshots;
-	private final StaffAccountRepository accounts;
+	private final StaffUsernameResolver usernameResolver;
 	private final Clock clock;
 
 	public ArticleAdministration(ArticleSiteAccess access, ArticleRepository articles, TagRepository tags,
 			TagAdministration tagAdministration, SiteArticlePolicies policies,
 			ArticleContentPreparer preparer, ArticleReferenceValidator references,
-			ArticleSnapshotAssembler snapshots, StaffAccountRepository accounts, Clock clock) {
+			ArticleSnapshotAssembler snapshots, StaffUsernameResolver usernameResolver, Clock clock) {
 		this.access = access;
 		this.articles = articles;
 		this.tags = tags;
@@ -56,7 +55,7 @@ public class ArticleAdministration {
 		this.preparer = preparer;
 		this.references = references;
 		this.snapshots = snapshots;
-		this.accounts = accounts;
+		this.usernameResolver = usernameResolver;
 		this.clock = clock;
 	}
 
@@ -154,9 +153,8 @@ public class ArticleAdministration {
 	}
 
 	private ArticleConflictException conflict(long articleId, ArticleVersionConflictException conflict) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new ArticleConflictException(articleId, conflict.currentVersion(), lastModifiedBy);
+		return new ArticleConflictException(articleId, conflict.currentVersion(),
+				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private LoadedArticle requireArticle(Site site, long articleId) {

@@ -1,16 +1,12 @@
 package cn.tripcrm.cms.server.application.media;
 
+import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.domain.media.MediaAsset;
 import cn.tripcrm.cms.server.domain.media.MediaAssetRepository;
 import cn.tripcrm.cms.server.domain.media.MediaHasReferencesException;
 import cn.tripcrm.cms.server.domain.media.MediaNotFoundException;
 import cn.tripcrm.cms.server.domain.media.MediaStorage;
-import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
-import cn.tripcrm.cms.server.domain.site.SiteMembership;
-import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
-import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import org.springframework.stereotype.Service;
 
@@ -28,19 +24,14 @@ import java.time.Instant;
 @Service
 public class MediaDeletionService {
 
-	private final SiteRepository sites;
-	private final SiteMembershipRepository memberships;
-	private final RolePermissionRepository rolePermissions;
+	private final SiteContextAuthorizer authorizer;
 	private final MediaAssetRepository media;
 	private final MediaStorage storage;
 	private final Clock clock;
 
-	public MediaDeletionService(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, MediaAssetRepository media, MediaStorage storage,
-			Clock clock) {
-		this.sites = sites;
-		this.memberships = memberships;
-		this.rolePermissions = rolePermissions;
+	public MediaDeletionService(SiteContextAuthorizer authorizer, MediaAssetRepository media,
+			MediaStorage storage, Clock clock) {
+		this.authorizer = authorizer;
 		this.media = media;
 		this.storage = storage;
 		this.clock = clock;
@@ -69,12 +60,7 @@ public class MediaDeletionService {
 	}
 
 	private Site requireDeleter(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		SiteMembership membership = memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(siteCode));
-		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.MEDIA_DELETE)) {
-			throw new MediaAccessDeniedException();
-		}
-		return site;
+		return authorizer.requirePermission(siteCode, actorId, Permission.MEDIA_DELETE,
+				MediaAccessDeniedException::new);
 	}
 }

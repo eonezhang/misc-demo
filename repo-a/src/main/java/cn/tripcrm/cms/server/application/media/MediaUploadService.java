@@ -1,20 +1,15 @@
 package cn.tripcrm.cms.server.application.media;
 
+import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
+import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.domain.media.MediaAsset;
 import cn.tripcrm.cms.server.domain.media.MediaAssetRepository;
 import cn.tripcrm.cms.server.domain.media.MediaRejectedException;
 import cn.tripcrm.cms.server.domain.media.MediaStorage;
 import cn.tripcrm.cms.server.domain.media.MediaType;
 import cn.tripcrm.cms.server.domain.media.ThumbnailGenerator;
-import cn.tripcrm.cms.server.domain.site.RolePermissionRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
-import cn.tripcrm.cms.server.domain.site.SiteMembership;
-import cn.tripcrm.cms.server.domain.site.SiteMembershipRepository;
-import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
-import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.StaffAccount;
-import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,10 +31,8 @@ public class MediaUploadService {
 	private static final int MAX_ORIGINAL_FILENAME_LENGTH = 512;
 	private static final int SIGNATURE_HEADER_BYTES = 12;
 
-	private final SiteRepository sites;
-	private final SiteMembershipRepository memberships;
-	private final RolePermissionRepository rolePermissions;
-	private final StaffAccountRepository accounts;
+	private final SiteContextAuthorizer authorizer;
+	private final StaffUsernameResolver usernameResolver;
 	private final MediaStorage storage;
 	private final ThumbnailGenerator thumbnails;
 	private final MediaAssetRepository repository;
@@ -47,14 +40,11 @@ public class MediaUploadService {
 	private final MediaProperties properties;
 	private final Clock clock;
 
-	public MediaUploadService(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions, StaffAccountRepository accounts,
+	public MediaUploadService(SiteContextAuthorizer authorizer, StaffUsernameResolver usernameResolver,
 			MediaStorage storage, ThumbnailGenerator thumbnails, MediaAssetRepository repository,
 			MediaAddressFactory addresses, MediaProperties properties, Clock clock) {
-		this.sites = sites;
-		this.memberships = memberships;
-		this.rolePermissions = rolePermissions;
-		this.accounts = accounts;
+		this.authorizer = authorizer;
+		this.usernameResolver = usernameResolver;
 		this.storage = storage;
 		this.thumbnails = thumbnails;
 		this.repository = repository;
@@ -130,7 +120,7 @@ public class MediaUploadService {
 	}
 
 	private String usernameOf(Long actorId) {
-		return accounts.findById(actorId).map(StaffAccount::username).orElse(null);
+		return usernameResolver.resolve(actorId);
 	}
 
 	private String requireFilename(String filename) {
@@ -158,12 +148,7 @@ public class MediaUploadService {
 	}
 
 	private Site requireUploader(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
-		SiteMembership membership = memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(siteCode));
-		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.MEDIA_UPLOAD)) {
-			throw new MediaAccessDeniedException();
-		}
-		return site;
+		return authorizer.requirePermission(siteCode, actorId, Permission.MEDIA_UPLOAD,
+				MediaAccessDeniedException::new);
 	}
 }
