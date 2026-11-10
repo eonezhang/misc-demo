@@ -132,17 +132,19 @@ Before changing these areas:
 
 Never invent tenancy or isolation rules.
 
-## Agent Workflow
-- Issues/specs live in `.scratch/<feature>/`.
-- Read `docs/agents/issue-tracker.md` before implementation.
-- Every issue MUST have a `Status:` value defined verbatim in `docs/agents/triage-labels.md`. Do not guess, rename, abbreviate, or normalize status values.
-- Domain docs: `GLOSSARY.md`, `docs/adr/`, `docs/agents/domain.md`.
+## Agent skills
 
-Before changing domain terminology:
-1. Check the glossary.
-2. Reuse existing terms.
-3. Add approved new terms to the glossary.
-4. Record significant decisions in `docs/adr/`.
+### Issue tracker
+
+Issues and specs are tracked as local Markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+This repo uses single-context domain docs in root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Execution Rules
 - Before editing, read relevant issues, specs, code, tests, glossary entries, and ADRs.
