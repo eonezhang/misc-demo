@@ -1,8 +1,7 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.tag.InvalidTagDataException;
 import cn.tripcrm.cms.server.domain.tag.Tag;
-import cn.tripcrm.cms.server.domain.tag.TagVersionConflictException;
+import cn.tripcrm.cms.server.domain.tag.TagDomainException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -52,9 +51,9 @@ class TagTest {
 	@Test
 	void namesAreBetweenOneAndThirtyCharacters() {
 		assertThatThrownBy(() -> Tag.create(1L, "   ", 42L, now))
-				.isInstanceOf(InvalidTagDataException.class);
+				.isInstanceOf(TagDomainException.InvalidData.class);
 		assertThatThrownBy(() -> Tag.create(1L, "x".repeat(31), 42L, now))
-				.isInstanceOf(InvalidTagDataException.class);
+				.isInstanceOf(TagDomainException.InvalidData.class);
 		assertThat(Tag.create(1L, "x".repeat(30), 42L, now).name()).hasSize(30);
 	}
 
@@ -90,9 +89,9 @@ class TagTest {
 		Tag original = Tag.create(1L, "Travel", 42L, now);
 
 		assertThatThrownBy(() -> original.rename("Journey", 7L, 99L, now))
-				.isInstanceOf(TagVersionConflictException.class)
+				.isInstanceOf(TagDomainException.VersionConflict.class)
 				.satisfies(thrown -> {
-					TagVersionConflictException conflict = (TagVersionConflictException) thrown;
+					TagDomainException.VersionConflict conflict = (TagDomainException.VersionConflict) thrown;
 					assertThat(conflict.currentVersion()).isEqualTo(1L);
 					assertThat(conflict.lastModifiedBy()).isEqualTo(42L);
 				});
@@ -104,6 +103,6 @@ class TagTest {
 
 		original.requireVersion(1L);
 		assertThatThrownBy(() -> original.requireVersion(2L))
-				.isInstanceOf(TagVersionConflictException.class);
+				.isInstanceOf(TagDomainException.VersionConflict.class);
 	}
 }

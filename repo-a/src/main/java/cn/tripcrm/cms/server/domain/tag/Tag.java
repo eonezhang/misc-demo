@@ -73,7 +73,7 @@ public final class Tag {
 	/** 不产生新状态的写动作（如物理删除）也必须先过版本关。 */
 	public void requireVersion(long expectedVersion) {
 		if (expectedVersion != version) {
-			throw new TagVersionConflictException(expectedVersion, version, updatedBy);
+			throw new TagDomainException.VersionConflict(expectedVersion, version, updatedBy);
 		}
 	}
 
@@ -86,11 +86,11 @@ public final class Tag {
 
 	private static String validatedName(String rawName) {
 		if (rawName == null || rawName.isBlank()) {
-			throw new InvalidTagDataException("name", "NAME_REQUIRED");
+			throw new TagDomainException.InvalidData("name", "NAME_REQUIRED");
 		}
 		String trimmed = rawName.strip();
 		if (trimmed.codePointCount(0, trimmed.length()) > MAX_NAME_LENGTH) {
-			throw new InvalidTagDataException("name", "NAME_TOO_LONG");
+			throw new TagDomainException.InvalidData("name", "NAME_TOO_LONG");
 		}
 		return trimmed;
 	}

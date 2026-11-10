@@ -25,7 +25,7 @@ public record ScheduledPublication(Instant publishAt) {
 		Instant earliest = now.plus(MINIMUM_LEAD);
 		Instant latest = now.plus(MAXIMUM_LEAD);
 		if (requested.isBefore(earliest) || requested.isAfter(latest)) {
-			throw new ScheduledPublicationOutOfWindowException(earliest, latest);
+			throw new ArticleDomainException.ScheduledPublicationOutOfWindow(earliest, latest);
 		}
 		return new ScheduledPublication(requested);
 	}

@@ -56,7 +56,7 @@ class SuperAdminBootstrapTest extends HttpApiSeamTest {
 
 		assertThatThrownBy(() -> accounts.save(duplicate))
 				.as("username is globally unique, not per site")
-				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffUsernameAlreadyExistsException.class);
+				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffDomainException.UsernameAlreadyExists.class);
 	}
 
 	@Test
@@ -87,10 +87,10 @@ class SuperAdminBootstrapTest extends HttpApiSeamTest {
 	void anAccountIsNotAStaffAccountWithoutALoginUsername() {
 		assertThatThrownBy(() -> StaffAccount.withHashedPassword("   ", FAKE_HASH, PlatformRole.SUPER_ADMIN,
 				Instant.now()))
-				.isInstanceOf(IllegalArgumentException.class);
+				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffDomainException.InvalidData.class);
 		assertThatThrownBy(() -> StaffAccount.withHashedPassword(null, FAKE_HASH, PlatformRole.SUPER_ADMIN,
 				Instant.now()))
-				.isInstanceOf(IllegalArgumentException.class);
+				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffDomainException.InvalidData.class);
 	}
 
 	private int accountCount() {

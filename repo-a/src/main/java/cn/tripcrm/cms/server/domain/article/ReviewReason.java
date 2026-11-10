@@ -8,7 +8,7 @@ public record ReviewReason(String value) {
 
 	public ReviewReason {
 		if (value == null || value.isBlank()) {
-			throw new InvalidArticleDataException("reason", "REASON_REQUIRED");
+			throw new ArticleDomainException.InvalidData("reason", "REASON_REQUIRED");
 		}
 		value = value.strip();
 	}

@@ -1,9 +1,8 @@
 package cn.tripcrm.cms.server.infrastructure.persistence.column;
 
 import cn.tripcrm.cms.server.domain.column.Column;
-import cn.tripcrm.cms.server.domain.column.ColumnCodeAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.column.ColumnDomainException;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
-import cn.tripcrm.cms.server.domain.column.ColumnVersionConflictException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
@@ -50,7 +49,7 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 			return delegate.saveAndFlush(ColumnEntity.from(column)).toDomain();
 		} catch (DataIntegrityViolationException violation) {
 			if (isCodeConflict(violation)) {
-				throw new ColumnCodeAlreadyExistsException(column.code());
+				throw new ColumnDomainException.CodeAlreadyExists(column.code());
 			}
 			throw violation;
 		}
@@ -68,7 +67,7 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 		} catch (DataIntegrityViolationException violation) {
 			// 条件更新通过了版本关、却在唯一约束上落败：并发把标识改成了同一个值。
 			if (isCodeConflict(violation)) {
-				throw new ColumnCodeAlreadyExistsException(revised.code());
+				throw new ColumnDomainException.CodeAlreadyExists(revised.code());
 			}
 			throw violation;
 		}
@@ -84,11 +83,11 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 		return delegate.deleteIfChildless(siteId, columnId) > 0;
 	}
 
-	private ColumnVersionConflictException conflict(Long siteId, Long columnId, long expectedVersion) {
+	private ColumnDomainException.VersionConflict conflict(Long siteId, Long columnId, long expectedVersion) {
 		return delegate.findBySiteIdAndId(siteId, columnId)
-				.map(current -> new ColumnVersionConflictException(expectedVersion, current.version(),
+				.map(current -> new ColumnDomainException.VersionConflict(expectedVersion, current.version(),
 						current.updatedBy()))
-				.orElseGet(() -> new ColumnVersionConflictException(expectedVersion, 0, null));
+				.orElseGet(() -> new ColumnDomainException.VersionConflict(expectedVersion, 0, null));
 	}
 
 	private static boolean isCodeConflict(DataIntegrityViolationException violation) {

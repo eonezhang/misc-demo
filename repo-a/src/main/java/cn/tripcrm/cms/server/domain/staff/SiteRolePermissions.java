@@ -22,7 +22,7 @@ public final class SiteRolePermissions {
 		copy.addAll(permissions);
 		for (Permission permission : copy) {
 			if (permission.platformExclusive()) {
-				throw new PlatformPermissionNotGrantableException(permission);
+				throw new StaffDomainException.PlatformPermissionNotGrantable(permission);
 			}
 		}
 		return new SiteRolePermissions(copy);

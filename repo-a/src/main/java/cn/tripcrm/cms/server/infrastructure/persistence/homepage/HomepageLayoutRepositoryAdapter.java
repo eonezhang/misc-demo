@@ -2,7 +2,7 @@ package cn.tripcrm.cms.server.infrastructure.persistence.homepage;
 
 import cn.tripcrm.cms.server.domain.homepage.HomepageLayout;
 import cn.tripcrm.cms.server.domain.homepage.HomepageLayoutRepository;
-import cn.tripcrm.cms.server.domain.homepage.HomepageLayoutVersionConflictException;
+import cn.tripcrm.cms.server.domain.homepage.HomepageDomainException;
 import cn.tripcrm.cms.server.domain.homepage.HomepageModule;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
@@ -62,11 +62,11 @@ public class HomepageLayoutRepositoryAdapter implements HomepageLayoutRepository
 				before == null ? null : codec.encode(before), codec.encode(after), actorId, changedAt));
 	}
 
-	private HomepageLayoutVersionConflictException conflict(Long siteId, long expectedVersion) {
+	private HomepageDomainException.VersionConflict conflict(Long siteId, long expectedVersion) {
 		return layouts.findBySiteId(siteId)
-				.map(current -> new HomepageLayoutVersionConflictException(expectedVersion,
+				.map(current -> new HomepageDomainException.VersionConflict(expectedVersion,
 						current.version(), current.updatedBy()))
-				.orElseGet(() -> new HomepageLayoutVersionConflictException(expectedVersion, 0, null));
+				.orElseGet(() -> new HomepageDomainException.VersionConflict(expectedVersion, 0, null));
 	}
 
 	private static boolean isSiteConflict(DataIntegrityViolationException violation) {

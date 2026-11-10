@@ -17,7 +17,7 @@ public enum AccessPolicy {
 		try {
 			return valueOf(code.strip().toUpperCase(Locale.ROOT));
 		} catch (IllegalArgumentException unknown) {
-			throw new InvalidArticleDataException("accessPolicy", "ACCESS_POLICY_INVALID");
+			throw new ArticleDomainException.InvalidData("accessPolicy", "ACCESS_POLICY_INVALID");
 		}
 	}
 }

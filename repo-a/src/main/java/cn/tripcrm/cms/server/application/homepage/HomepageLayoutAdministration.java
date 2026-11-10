@@ -6,11 +6,10 @@ import cn.tripcrm.cms.server.application.site.SiteConfigAccessDeniedException;
 import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.domain.column.Column;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
+import cn.tripcrm.cms.server.domain.homepage.HomepageDomainException;
 import cn.tripcrm.cms.server.domain.homepage.HomepageLayout;
 import cn.tripcrm.cms.server.domain.homepage.HomepageLayoutRepository;
-import cn.tripcrm.cms.server.domain.homepage.HomepageLayoutVersionConflictException;
 import cn.tripcrm.cms.server.domain.homepage.HomepageModule;
-import cn.tripcrm.cms.server.domain.homepage.InvalidHomepageLayoutException;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import org.springframework.stereotype.Service;
@@ -63,7 +62,7 @@ public class HomepageLayoutAdministration {
 	public HomepageLayoutView update(String siteCode, Long actorId, HomepageLayoutCommand command) {
 		Site site = requireConfigManager(siteCode, actorId);
 		if (command.expectedVersion() == null) {
-			throw new InvalidHomepageLayoutException("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+			throw new HomepageDomainException.InvalidLayout("expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
 		long expectedVersion = command.expectedVersion();
 		List<HomepageModule> modules = validator.validate(site, command.modules());
@@ -82,7 +81,7 @@ public class HomepageLayoutAdministration {
 			}
 			cache.invalidate(ConfigurationCache.Region.HOMEPAGE_LAYOUT, site.id());
 			return view(site, saved);
-		} catch (HomepageLayoutVersionConflictException conflict) {
+		} catch (HomepageDomainException.VersionConflict conflict) {
 			throw enrich(conflict);
 		}
 	}
@@ -112,7 +111,7 @@ public class HomepageLayoutAdministration {
 				: columns.findInSite(site.id(), columnId).map(Column::code).orElse(null);
 	}
 
-	private HomepageConflictException enrich(HomepageLayoutVersionConflictException conflict) {
+	private HomepageConflictException enrich(HomepageDomainException.VersionConflict conflict) {
 		return new HomepageConflictException(conflict.currentVersion(),
 				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}

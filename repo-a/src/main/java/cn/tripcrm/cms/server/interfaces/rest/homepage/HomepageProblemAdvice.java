@@ -1,9 +1,9 @@
 package cn.tripcrm.cms.server.interfaces.rest.homepage;
 
-import cn.tripcrm.cms.server.interfaces.rest.common.ProblemResponses;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import cn.tripcrm.cms.server.application.homepage.HomepageConflictException;
-import cn.tripcrm.cms.server.domain.homepage.InvalidHomepageLayoutException;
+import cn.tripcrm.cms.server.domain.homepage.HomepageDomainException;
+import cn.tripcrm.cms.server.interfaces.rest.common.ProblemResponses;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,8 +15,8 @@ import java.util.Map;
 @RestControllerAdvice
 public class HomepageProblemAdvice {
 
-	@ExceptionHandler(InvalidHomepageLayoutException.class)
-	public ResponseEntity<ProblemDetail> invalidLayout(InvalidHomepageLayoutException invalid) {
+	@ExceptionHandler(HomepageDomainException.InvalidLayout.class)
+	public ResponseEntity<ProblemDetail> invalidLayout(HomepageDomainException.InvalidLayout invalid) {
 		ProblemDetail problem = ApiErrorCode.INVALID_HOMEPAGE_LAYOUT.problem();
 		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
 		return ProblemResponses.of(problem);

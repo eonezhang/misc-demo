@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.application.article;
 
-import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
 import cn.tripcrm.cms.server.domain.article.ReviewRecord;
 import cn.tripcrm.cms.server.domain.article.ReviewRecordRepository;
@@ -39,7 +40,7 @@ public class ReviewRecordQuery {
 	public List<ReviewRecordView> list(String siteCode, long actorId, long articleId) {
 		Site site = access.requireReviewPermission(siteCode, actorId, Permission.REVIEW_RECORD_READ);
 		if (articles.findInSite(site.id(), articleId).isEmpty()) {
-			throw new ArticleNotFoundException(articleId);
+			throw new ArticleDomainException.NotFound(articleId);
 		}
 		List<ReviewRecord> found = records.findForArticle(site.id(), articleId);
 		Map<Long, String> usernames = accounts

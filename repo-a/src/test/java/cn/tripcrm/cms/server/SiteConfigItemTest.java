@@ -1,10 +1,9 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.site.InvalidSiteConfigValueException;
 import cn.tripcrm.cms.server.domain.site.SiteConfigItem;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
-import cn.tripcrm.cms.server.domain.site.SiteConfigVersionConflictException;
+import cn.tripcrm.cms.server.domain.site.SiteDomainException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -49,7 +48,7 @@ class SiteConfigItemTest {
 				SiteConfigValue.text("one"), 9L, NOW);
 
 		assertThatThrownBy(() -> item.revise(SiteConfigValue.text("two"), 0, ACTOR, NOW))
-				.isInstanceOfSatisfying(SiteConfigVersionConflictException.class, conflict -> {
+				.isInstanceOfSatisfying(SiteDomainException.ConfigVersionConflict.class, conflict -> {
 					assertThat(conflict.currentVersion()).isEqualTo(1);
 					assertThat(conflict.expectedVersion()).isZero();
 					assertThat(conflict.lastModifiedBy()).isEqualTo(9L);
@@ -59,17 +58,17 @@ class SiteConfigItemTest {
 	@Test
 	void aValueMustMatchTheJsonTypeOfItsKey() {
 		assertThatThrownBy(() -> SiteConfigKey.SITE_NAME.validate(SiteConfigValue.wholeNumber(3)))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("VALUE_TYPE_MISMATCH"));
 		assertThatThrownBy(() -> SiteConfigKey.MAX_TAGS_PER_ARTICLE.validate(
 				SiteConfigValue.text("10")))
-				.isInstanceOf(InvalidSiteConfigValueException.class);
+				.isInstanceOf(SiteDomainException.InvalidConfigValue.class);
 	}
 
 	@Test
 	void theSiteNameMustNotBeBlankWhenItIsWritten() {
 		assertThatThrownBy(() -> SiteConfigKey.SITE_NAME.validate(SiteConfigValue.text("   ")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("VALUE_REQUIRED"));
 		assertThatCode(() -> SiteConfigKey.TAGLINE.validate(SiteConfigValue.text("")))
 				.as("可留空的键允许空串").doesNotThrowAnyException();
@@ -79,11 +78,11 @@ class SiteConfigItemTest {
 	void theTwoAddressKeysMustUseHttpsAndMustNotEndWithASlash() {
 		assertThatThrownBy(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
 				SiteConfigValue.text("http://cdn.example.com")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("URL_MUST_USE_HTTPS"));
 		assertThatThrownBy(() -> SiteConfigKey.SITE_PUBLIC_BASE_URL.validate(
 				SiteConfigValue.text("https://news.example.com/")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("URL_MUST_NOT_END_WITH_SLASH"));
 
 		assertThatCode(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
@@ -94,15 +93,15 @@ class SiteConfigItemTest {
 	void addressKeysRejectCharactersThatCouldEscapeAnHtmlAttribute() {
 		assertThatThrownBy(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
 				SiteConfigValue.text("https://cdn.example/\" onerror=\"alert(1)")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("URL_CONTAINS_UNSAFE_CHARACTER"));
 		assertThatThrownBy(() -> SiteConfigKey.SITE_PUBLIC_BASE_URL.validate(
 				SiteConfigValue.text("https://news.example.com/<script>")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("URL_CONTAINS_UNSAFE_CHARACTER"));
 		assertThatThrownBy(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
 				SiteConfigValue.text("https://cdn.example/media\n")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("URL_CONTAINS_UNSAFE_CHARACTER"));
 
 		assertThatCode(() -> SiteConfigKey.MEDIA_ACCESS_PREFIX.validate(
@@ -119,7 +118,7 @@ class SiteConfigItemTest {
 		for (int rejected : List.of(4, 11)) {
 			assertThatThrownBy(() -> SiteConfigKey.MAX_TAGS_PER_ARTICLE.validate(
 					SiteConfigValue.wholeNumber(rejected)))
-					.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+					.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 							assertThat(invalid.problem().name()).isEqualTo("TAG_LIMIT_OUT_OF_RANGE"));
 		}
 	}
@@ -129,7 +128,7 @@ class SiteConfigItemTest {
 		assertThatCode(() -> SiteConfigKey.SUMMARY_MAX_LENGTH.validate(SiteConfigValue.wholeNumber(1)))
 				.doesNotThrowAnyException();
 		assertThatThrownBy(() -> SiteConfigKey.SUMMARY_MAX_LENGTH.validate(SiteConfigValue.wholeNumber(0)))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("SUMMARY_LIMIT_NOT_POSITIVE"));
 	}
 
@@ -138,7 +137,7 @@ class SiteConfigItemTest {
 		assertThatCode(() -> SiteConfigKey.TIMEZONE.validate(SiteConfigValue.text("Asia/Shanghai")))
 				.doesNotThrowAnyException();
 		assertThatThrownBy(() -> SiteConfigKey.TIMEZONE.validate(SiteConfigValue.text("Mars/Olympus")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("UNKNOWN_TIMEZONE"));
 	}
 
@@ -154,7 +153,7 @@ class SiteConfigItemTest {
 	void urlAndEmailValuesAreBoundedByTheStoredLength() {
 		assertThatThrownBy(() -> SiteConfigKey.CONTACT_EMAIL.validate(
 				SiteConfigValue.text("a".repeat(250) + "@example.com")))
-				.isInstanceOfSatisfying(InvalidSiteConfigValueException.class, invalid ->
+				.isInstanceOfSatisfying(SiteDomainException.InvalidConfigValue.class, invalid ->
 						assertThat(invalid.problem().name()).isEqualTo("VALUE_TOO_LONG"));
 	}
 }

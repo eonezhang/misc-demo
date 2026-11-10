@@ -1,12 +1,11 @@
 package cn.tripcrm.cms.server.application.article;
 
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.application.tag.TagAdministration;
 import cn.tripcrm.cms.server.domain.article.Article;
-import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
-import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
-import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.LoadedArticle;
 import cn.tripcrm.cms.server.domain.article.Revision;
 import cn.tripcrm.cms.server.domain.site.Site;
@@ -97,14 +96,14 @@ public class ArticleAdministration {
 			revisedArticle = loaded.article().revise(slug, command.columnId(), expectedVersion, actorId, now);
 			revisedRevision = loaded.article().beginEditing(loaded.revision(), prepared.content(),
 					expectedVersion, actorId, now);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 
 		LoadedArticle saved;
 		try {
 			saved = articles.revise(revisedArticle, revisedRevision, expectedVersion);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 
@@ -147,19 +146,19 @@ public class ArticleAdministration {
 
 	private long requireExpectedVersion(Long expectedVersion) {
 		if (expectedVersion == null) {
-			throw new InvalidArticleDataException("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
 		return expectedVersion;
 	}
 
-	private ArticleConflictException conflict(long articleId, ArticleVersionConflictException conflict) {
+	private ArticleConflictException conflict(long articleId, ArticleDomainException.VersionConflict conflict) {
 		return new ArticleConflictException(articleId, conflict.currentVersion(),
 				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private LoadedArticle requireArticle(Site site, long articleId) {
 		return articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleNotFoundException(articleId));
+				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
 	}
 
 }

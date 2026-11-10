@@ -52,16 +52,16 @@ public record SeoMetadata(String title, String description, List<String> keyword
 			return List.of();
 		}
 		if (keywords.size() > MAX_KEYWORDS) {
-			throw new InvalidArticleDataException("seoKeywords", "TOO_MANY_KEYWORDS");
+			throw new ArticleDomainException.InvalidData("seoKeywords", "TOO_MANY_KEYWORDS");
 		}
 		List<String> validated = new ArrayList<>(keywords.size());
 		for (String keyword : keywords) {
 			if (keyword == null || keyword.isBlank()) {
-				throw new InvalidArticleDataException("seoKeywords", "KEYWORD_REQUIRED");
+				throw new ArticleDomainException.InvalidData("seoKeywords", "KEYWORD_REQUIRED");
 			}
 			String trimmed = keyword.strip();
 			if (trimmed.length() > MAX_KEYWORD_LENGTH) {
-				throw new InvalidArticleDataException("seoKeywords", "KEYWORD_TOO_LONG");
+				throw new ArticleDomainException.InvalidData("seoKeywords", "KEYWORD_TOO_LONG");
 			}
 			validated.add(trimmed);
 		}
@@ -74,7 +74,7 @@ public record SeoMetadata(String title, String description, List<String> keyword
 		}
 		String trimmed = value.strip();
 		if (trimmed.length() > maxLength) {
-			throw new InvalidArticleDataException(field, tooLongReason);
+			throw new ArticleDomainException.InvalidData(field, tooLongReason);
 		}
 		return trimmed;
 	}

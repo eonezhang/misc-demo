@@ -52,7 +52,7 @@ public final class Column {
 			long actorId, Instant createdAt) {
 		Objects.requireNonNull(siteId, "siteId");
 		if (parent != null && parent.parentId() != null) {
-			throw new ColumnTreeDepthException(MAX_DEPTH);
+			throw new ColumnDomainException.TreeTooDeep(MAX_DEPTH);
 		}
 		Long parentId = parent == null ? null : Objects.requireNonNull(parent.id(), "parent id");
 		return new Column(null, siteId, requireCode(code), requireName(name), parentId, sortOrder,
@@ -71,7 +71,7 @@ public final class Column {
 	public Column revise(String newCode, String newName, int newSortOrder, boolean newEnabled,
 			long expectedVersion, long editorId, Instant editedAt) {
 		if (expectedVersion != version) {
-			throw new ColumnVersionConflictException(expectedVersion, version, updatedBy);
+			throw new ColumnDomainException.VersionConflict(expectedVersion, version, updatedBy);
 		}
 		return new Column(id, siteId, requireCode(newCode), requireName(newName), parentId, newSortOrder,
 				newEnabled, version + 1, editorId, Objects.requireNonNull(editedAt, "editedAt"));
@@ -84,23 +84,23 @@ public final class Column {
 
 	private static String requireCode(String code) {
 		if (code == null || code.isBlank()) {
-			throw new InvalidColumnDataException("code", "CODE_REQUIRED");
+			throw new ColumnDomainException.InvalidData("code", "CODE_REQUIRED");
 		}
 		String trimmed = code.trim();
 		if (trimmed.length() < MIN_CODE_LENGTH || trimmed.length() > MAX_CODE_LENGTH
 				|| !CODE_PATTERN.matcher(trimmed).matches()) {
-			throw new InvalidColumnDataException("code", "CODE_INVALID_FORMAT");
+			throw new ColumnDomainException.InvalidData("code", "CODE_INVALID_FORMAT");
 		}
 		return trimmed;
 	}
 
 	private static String requireName(String name) {
 		if (name == null || name.isBlank()) {
-			throw new InvalidColumnDataException("name", "NAME_REQUIRED");
+			throw new ColumnDomainException.InvalidData("name", "NAME_REQUIRED");
 		}
 		String trimmed = name.trim();
 		if (trimmed.length() > MAX_NAME_LENGTH) {
-			throw new InvalidColumnDataException("name", "NAME_TOO_LONG");
+			throw new ColumnDomainException.InvalidData("name", "NAME_TOO_LONG");
 		}
 		return trimmed;
 	}

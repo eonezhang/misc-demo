@@ -7,13 +7,9 @@ import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
 import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.tag.InvalidTagDataException;
 import cn.tripcrm.cms.server.domain.tag.Tag;
-import cn.tripcrm.cms.server.domain.tag.TagDeactivatedException;
-import cn.tripcrm.cms.server.domain.tag.TagHasReferencesException;
-import cn.tripcrm.cms.server.domain.tag.TagNotFoundException;
+import cn.tripcrm.cms.server.domain.tag.TagDomainException;
 import cn.tripcrm.cms.server.domain.tag.TagRepository;
-import cn.tripcrm.cms.server.domain.tag.TagVersionConflictException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -120,7 +116,7 @@ public class TagAdministration {
 			tags.revise(renamed, expectedVersion);
 			catalog.invalidate(site.id());
 			return snapshot(renamed);
-		} catch (TagVersionConflictException conflict) {
+		} catch (TagDomainException.VersionConflict conflict) {
 			throw enrich(conflict, tagId);
 		}
 	}
@@ -136,10 +132,10 @@ public class TagAdministration {
 		Tag source = requireTag(site, sourceTagId);
 		Tag target = requireTag(site, targetTagId);
 		if (source.id().equals(target.id())) {
-			throw new InvalidTagDataException("targetTagId", "SAME_TAG");
+			throw new TagDomainException.InvalidData("targetTagId", "SAME_TAG");
 		}
 		if (!target.enabled()) {
-			throw new TagDeactivatedException(target.name());
+			throw new TagDomainException.Deactivated(target.name());
 		}
 		try {
 			Tag deactivated = source.disable(expectedVersion, actorId, Instant.now(clock));
@@ -147,7 +143,7 @@ public class TagAdministration {
 			tags.revise(deactivated, expectedVersion);
 			catalog.invalidate(site.id());
 			return snapshot(deactivated);
-		} catch (TagVersionConflictException conflict) {
+		} catch (TagDomainException.VersionConflict conflict) {
 			throw enrich(conflict, sourceTagId);
 		}
 	}
@@ -162,7 +158,7 @@ public class TagAdministration {
 			tags.revise(disabled, expectedVersion);
 			catalog.invalidate(site.id());
 			return snapshot(disabled);
-		} catch (TagVersionConflictException conflict) {
+		} catch (TagDomainException.VersionConflict conflict) {
 			throw enrich(conflict, tagId);
 		}
 	}
@@ -173,21 +169,21 @@ public class TagAdministration {
 		Site site = requireTagManager(siteCode, actorId, Permission.TAG_DELETE);
 		requireTag(site, tagId);
 		if (tags.referenceCount(site.id(), tagId) > 0) {
-			throw new TagHasReferencesException(tagId);
+			throw new TagDomainException.HasReferences(tagId);
 		}
 		if (!tags.deleteIfUnreferenced(site.id(), tagId)) {
 			// 并发：检查与删除之间有人新增引用，或标签已被并发删除。
 			if (tags.referenceCount(site.id(), tagId) > 0) {
-				throw new TagHasReferencesException(tagId);
+				throw new TagDomainException.HasReferences(tagId);
 			}
-			throw new TagNotFoundException(tagId);
+			throw new TagDomainException.NotFound(tagId);
 		}
 		catalog.invalidate(site.id());
 	}
 
 	private Tag requireSelectable(Tag tag) {
 		if (!tag.enabled()) {
-			throw new TagDeactivatedException(tag.name());
+			throw new TagDomainException.Deactivated(tag.name());
 		}
 		return tag;
 	}
@@ -197,13 +193,13 @@ public class TagAdministration {
 	}
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
-	private TagConflictException enrich(TagVersionConflictException conflict, Long tagId) {
+	private TagConflictException enrich(TagDomainException.VersionConflict conflict, Long tagId) {
 		return new TagConflictException(tagId, conflict.currentVersion(),
 				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private Tag requireTag(Site site, Long tagId) {
-		return tags.findInSite(site.id(), tagId).orElseThrow(() -> new TagNotFoundException(tagId));
+		return tags.findInSite(site.id(), tagId).orElseThrow(() -> new TagDomainException.NotFound(tagId));
 	}
 
 	private Site requireMembership(String siteCode, Long actorId) {

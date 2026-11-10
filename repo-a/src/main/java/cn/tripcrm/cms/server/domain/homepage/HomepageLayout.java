@@ -48,7 +48,7 @@ public final class HomepageLayout {
 	public HomepageLayout revise(List<HomepageModule> newModules, long expectedVersion, long editorId,
 			Instant editedAt) {
 		if (expectedVersion != version) {
-			throw new HomepageLayoutVersionConflictException(expectedVersion, version, updatedBy);
+			throw new HomepageDomainException.VersionConflict(expectedVersion, version, updatedBy);
 		}
 		return new HomepageLayout(id, siteId, newModules, version + 1, editorId,
 				Objects.requireNonNull(editedAt, "editedAt"));
@@ -57,7 +57,7 @@ public final class HomepageLayout {
 	/** 首次写入前的版本关：从未编排过时调用方必须带 0。 */
 	public void requireInitialVersion(long expectedVersion) {
 		if (expectedVersion != 0) {
-			throw new HomepageLayoutVersionConflictException(expectedVersion, 0, null);
+			throw new HomepageDomainException.VersionConflict(expectedVersion, 0, null);
 		}
 	}
 

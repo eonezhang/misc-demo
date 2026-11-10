@@ -108,7 +108,7 @@ public final class Article {
 	public Article withdraw(long expectedVersion, long actorId, Instant withdrawnAt) {
 		requireVersion(expectedVersion);
 		if (publicationState != PublicationState.PUBLISHED) {
-			throw new PublicationTransitionNotAllowedException("withdraw", publicationState);
+			throw new ArticleDomainException.PublicationTransitionNotAllowed("withdraw", publicationState);
 		}
 		return new Article(id, siteId, slug, columnId, PublicationState.WITHDRAWN, publishedAt, viewCount,
 				authorId, version + 1, createdBy, actorId, createdAt,
@@ -121,7 +121,7 @@ public final class Article {
 	 */
 	public void requireSoftDeletable(Revision revision) {
 		if (publicationState == PublicationState.PUBLISHED || revision.reviewState() == ReviewState.APPROVED) {
-			throw new ArticleDeletionNotAllowedException(id, slug, publicationState, revision.reviewState());
+			throw new ArticleDomainException.DeletionNotAllowed(id, slug, publicationState, revision.reviewState());
 		}
 	}
 
@@ -154,13 +154,13 @@ public final class Article {
 	public void requireIndependentReviewer(Revision revision, long reviewerId) {
 		if (authorId == reviewerId || (revision.submittedBy() != null
 				&& revision.submittedBy() == reviewerId)) {
-			throw new SelfReviewForbiddenException();
+			throw new ArticleDomainException.SelfReviewForbidden();
 		}
 	}
 
 	public void requireVersion(long expectedVersion) {
 		if (expectedVersion != version) {
-			throw new ArticleVersionConflictException(expectedVersion, version, updatedBy);
+			throw new ArticleDomainException.VersionConflict(expectedVersion, version, updatedBy);
 		}
 	}
 
@@ -184,7 +184,7 @@ public final class Article {
 		String trimmed = slug.strip();
 		if (trimmed.length() < MIN_SLUG_LENGTH || trimmed.length() > MAX_SLUG_LENGTH
 				|| !SLUG_PATTERN.matcher(trimmed).matches()) {
-			throw new InvalidArticleDataException("slug", "SLUG_INVALID_FORMAT");
+			throw new ArticleDomainException.InvalidData("slug", "SLUG_INVALID_FORMAT");
 		}
 		return trimmed;
 	}

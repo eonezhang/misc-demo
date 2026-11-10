@@ -1,10 +1,9 @@
 package cn.tripcrm.cms.server.application.article;
 
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.domain.article.Article;
-import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
-import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
-import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.LoadedArticle;
 import cn.tripcrm.cms.server.domain.article.Revision;
 import cn.tripcrm.cms.server.domain.site.Site;
@@ -62,7 +61,7 @@ public class ArticleSubmissionService {
 		try {
 			// 先过状态与版本：对已在待审的内容重复提审应是 409，而不是被后续的硬校验说成 400。
 			submitted = loaded.revision().submit(note, expected, actorId, now);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 		List<SubmissionProblem> problems = readiness.problems(site, loaded);
@@ -72,7 +71,7 @@ public class ArticleSubmissionService {
 		Article transitionedArticle;
 		try {
 			transitionedArticle = loaded.article().advanceVersion(expected, actorId, now);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 		return save(site, articleId, transitionedArticle, submitted, expected);
@@ -92,7 +91,7 @@ public class ArticleSubmissionService {
 		try {
 			transitionedArticle = loaded.article().advanceVersion(expected, actorId, now);
 			transitionedRevision = loaded.revision().withdrawSubmission(expected, actorId, now);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 		return save(site, articleId, transitionedArticle, transitionedRevision, expected);
@@ -103,7 +102,7 @@ public class ArticleSubmissionService {
 		LoadedArticle saved;
 		try {
 			saved = articles.transition(article, revision, expectedVersion);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId), List.of());
@@ -111,12 +110,12 @@ public class ArticleSubmissionService {
 
 	private long requireExpectedVersion(Long expectedVersion) {
 		if (expectedVersion == null) {
-			throw new InvalidArticleDataException("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
 		return expectedVersion;
 	}
 
-	private ArticleConflictException conflict(long articleId, ArticleVersionConflictException conflict) {
+	private ArticleConflictException conflict(long articleId, ArticleDomainException.VersionConflict conflict) {
 		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
 				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
 		return new ArticleConflictException(articleId, conflict.currentVersion(), lastModifiedBy);
@@ -124,7 +123,7 @@ public class ArticleSubmissionService {
 
 	private LoadedArticle requireOwnedArticle(Site site, long articleId, long actorId) {
 		LoadedArticle loaded = articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleNotFoundException(articleId));
+				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
 		if (!loaded.article().ownedBy(actorId)) {
 			throw new ArticleAccessDeniedException();
 		}

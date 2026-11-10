@@ -1,10 +1,9 @@
 package cn.tripcrm.cms.server.application.article;
 
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.domain.article.Article;
-import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
-import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
-import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.LoadedArticle;
 import cn.tripcrm.cms.server.domain.article.PublishedArticleRepository;
 import cn.tripcrm.cms.server.domain.article.PublishedVersion;
@@ -82,7 +81,7 @@ public class ArticleReviewService {
 		Site site = access.requireReviewPermission(siteCode, actorId, permission);
 		ReviewReason reason = conclusion == ReviewConclusion.REJECT ? new ReviewReason(rawReason) : null;
 		LoadedArticle loaded = articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleNotFoundException(articleId));
+				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
 		loaded.article().requireIndependentReviewer(loaded.revision(), actorId);
 
 		Instant now = Instant.now(clock);
@@ -103,14 +102,14 @@ public class ArticleReviewService {
 					? loaded.revision().approve(schedule == null ? null : schedule.publishAt(), expected,
 							actorId, now)
 					: loaded.revision().reject(reason, expected, actorId, now);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 
 		LoadedArticle saved;
 		try {
 			saved = articles.transition(transitionedArticle, decided, expected);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 		if (approving && schedule == null) {
@@ -126,12 +125,12 @@ public class ArticleReviewService {
 
 	private long requireExpectedVersion(Long expectedVersion) {
 		if (expectedVersion == null) {
-			throw new InvalidArticleDataException("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
 		return expectedVersion;
 	}
 
-	private ArticleConflictException conflict(long articleId, ArticleVersionConflictException conflict) {
+	private ArticleConflictException conflict(long articleId, ArticleDomainException.VersionConflict conflict) {
 		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
 				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
 		return new ArticleConflictException(articleId, conflict.currentVersion(), lastModifiedBy);

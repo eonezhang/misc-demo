@@ -3,7 +3,7 @@ package cn.tripcrm.cms.server.infrastructure.persistence.staff;
 import cn.tripcrm.cms.server.domain.staff.PlatformRole;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
-import cn.tripcrm.cms.server.domain.staff.StaffUsernameAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.staff.StaffDomainException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
@@ -59,7 +59,7 @@ public class StaffAccountRepositoryAdapter implements StaffAccountRepository {
 			return delegate.saveAndFlush(StaffAccountEntity.from(account)).toDomain();
 		} catch (DataIntegrityViolationException violation) {
 			if (account.id() == null && isUsernameConflict(violation)) {
-				throw new StaffUsernameAlreadyExistsException(account.username());
+				throw new StaffDomainException.UsernameAlreadyExists(account.username());
 			}
 			throw violation;
 		}

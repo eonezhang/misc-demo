@@ -1,10 +1,10 @@
 package cn.tripcrm.cms.server.interfaces.rest.site;
 
-import cn.tripcrm.cms.server.interfaces.rest.common.ProblemResponses;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import cn.tripcrm.cms.server.application.staff.RoleNotFoundException;
 import cn.tripcrm.cms.server.application.staff.UnknownPermissionException;
-import cn.tripcrm.cms.server.domain.staff.PlatformPermissionNotGrantableException;
+import cn.tripcrm.cms.server.domain.staff.StaffDomainException;
+import cn.tripcrm.cms.server.interfaces.rest.common.ProblemResponses;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,7 +21,7 @@ public class RoleProblemAdvice {
 		return fieldViolation("UNKNOWN_PERMISSION");
 	}
 
-	@ExceptionHandler(PlatformPermissionNotGrantableException.class)
+	@ExceptionHandler(StaffDomainException.PlatformPermissionNotGrantable.class)
 	public ResponseEntity<ProblemDetail> platformPermissionNotGrantable() {
 		return fieldViolation("PLATFORM_PERMISSION_NOT_GRANTABLE");
 	}

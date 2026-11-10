@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.application.staff;
 
-import cn.tripcrm.cms.server.domain.staff.InvalidStaffAccountDataException;
 import cn.tripcrm.cms.server.domain.staff.PasswordHasher;
 import cn.tripcrm.cms.server.domain.staff.PasswordPolicy;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
 import cn.tripcrm.cms.server.domain.staff.StaffAuditEventType;
+import cn.tripcrm.cms.server.domain.staff.StaffDomainException;
 import cn.tripcrm.cms.server.domain.staff.StaffUsername;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,7 +60,7 @@ public class StaffAccountAdministration {
 			String clientIp) {
 		StaffAccount current = accounts.findById(id).orElseThrow(() -> new StaffAccountNotFoundException(id));
 		if (enabled == null && rawPassword == null) {
-			throw new InvalidStaffAccountDataException("request", "NO_CHANGE_REQUESTED");
+			throw new StaffDomainException.InvalidData("request", "NO_CHANGE_REQUESTED");
 		}
 		if (rawPassword != null) {
 			passwordPolicy.check(current.username(), rawPassword);

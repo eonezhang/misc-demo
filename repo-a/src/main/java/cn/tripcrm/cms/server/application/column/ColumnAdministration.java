@@ -4,13 +4,9 @@ import cn.tripcrm.cms.server.application.cache.ConfigurationCache;
 import cn.tripcrm.cms.server.application.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.application.staff.StaffUsernameResolver;
 import cn.tripcrm.cms.server.domain.column.Column;
-import cn.tripcrm.cms.server.domain.column.ColumnCodeAlreadyExistsException;
-import cn.tripcrm.cms.server.domain.column.ColumnHasArticlesException;
-import cn.tripcrm.cms.server.domain.column.ColumnHasChildrenException;
-import cn.tripcrm.cms.server.domain.column.ColumnNotFoundException;
+import cn.tripcrm.cms.server.domain.column.ColumnDomainException;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
 import cn.tripcrm.cms.server.domain.column.ColumnTree;
-import cn.tripcrm.cms.server.domain.column.ColumnVersionConflictException;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import org.springframework.stereotype.Service;
@@ -52,7 +48,7 @@ public class ColumnAdministration {
 		Site site = requireColumnManager(siteCode, actorId);
 		Column parent = parentCode == null ? null
 				: columns.findByCode(site.id(), parentCode)
-						.orElseThrow(() -> new ColumnNotFoundException(parentCode));
+						.orElseThrow(() -> new ColumnDomainException.NotFound(parentCode));
 		Column created = columns.insert(Column.create(site.id(), code, name, parent,
 				sortOrder == null ? 0 : sortOrder, actorId, Instant.now(clock)));
 		cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
@@ -78,7 +74,7 @@ public class ColumnAdministration {
 			columns.revise(revised, expectedVersion);
 			cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
 			return revised;
-		} catch (ColumnVersionConflictException conflict) {
+		} catch (ColumnDomainException.VersionConflict conflict) {
 			throw enrich(conflict, columnId);
 		}
 	}
@@ -93,13 +89,13 @@ public class ColumnAdministration {
 		Site site = requireColumnManager(siteCode, actorId);
 		Column column = requireColumn(site, columnId);
 		if (columns.hasArticles(site.id(), columnId)) {
-			throw new ColumnHasArticlesException(column.code());
+			throw new ColumnDomainException.HasArticles(column.code());
 		}
 		if (!columns.delete(site.id(), columnId)) {
 			if (columns.hasArticles(site.id(), columnId)) {
-				throw new ColumnHasArticlesException(column.code());
+				throw new ColumnDomainException.HasArticles(column.code());
 			}
-			throw new ColumnHasChildrenException(column.code());
+			throw new ColumnDomainException.HasChildren(column.code());
 		}
 		cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
 	}
@@ -112,13 +108,13 @@ public class ColumnAdministration {
 	}
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
-	private ColumnConflictException enrich(ColumnVersionConflictException conflict, Long columnId) {
+	private ColumnConflictException enrich(ColumnDomainException.VersionConflict conflict, Long columnId) {
 		return new ColumnConflictException(columnId, conflict.currentVersion(),
 				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}
 
 	private Column requireColumn(Site site, Long columnId) {
-		return columns.findInSite(site.id(), columnId).orElseThrow(() -> new ColumnNotFoundException(columnId));
+		return columns.findInSite(site.id(), columnId).orElseThrow(() -> new ColumnDomainException.NotFound(columnId));
 	}
 
 	private Site requireMembership(String siteCode, Long actorId) {

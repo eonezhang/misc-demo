@@ -54,22 +54,22 @@ public final class Site {
 
 	private static String requireCode(String siteCode) {
 		if (siteCode == null || siteCode.isBlank()) {
-			throw new InvalidSiteDataException("a site needs a siteCode");
+			throw new SiteDomainException.InvalidData("a site needs a siteCode");
 		}
 		String trimmed = siteCode.trim();
 		if (trimmed.length() > MAX_SITE_CODE_LENGTH) {
-			throw new InvalidSiteDataException("a siteCode is at most " + MAX_SITE_CODE_LENGTH + " characters");
+			throw new SiteDomainException.InvalidData("a siteCode is at most " + MAX_SITE_CODE_LENGTH + " characters");
 		}
 		return trimmed;
 	}
 
 	private static String requireName(String name) {
 		if (name == null || name.isBlank()) {
-			throw new InvalidSiteDataException("a site needs a name");
+			throw new SiteDomainException.InvalidData("a site needs a name");
 		}
 		String trimmed = name.trim();
 		if (trimmed.length() > MAX_NAME_LENGTH) {
-			throw new InvalidSiteDataException("a site name is at most " + MAX_NAME_LENGTH + " characters");
+			throw new SiteDomainException.InvalidData("a site name is at most " + MAX_NAME_LENGTH + " characters");
 		}
 		return trimmed;
 	}

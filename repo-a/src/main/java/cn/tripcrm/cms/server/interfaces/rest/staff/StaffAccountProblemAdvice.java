@@ -1,11 +1,10 @@
 package cn.tripcrm.cms.server.interfaces.rest.staff;
 
-import cn.tripcrm.cms.server.interfaces.rest.common.ProblemResponses;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import cn.tripcrm.cms.server.application.staff.StaffAccountConflictException;
 import cn.tripcrm.cms.server.application.staff.StaffAccountNotFoundException;
-import cn.tripcrm.cms.server.domain.staff.InvalidStaffAccountDataException;
-import cn.tripcrm.cms.server.domain.staff.StaffUsernameAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.staff.StaffDomainException;
+import cn.tripcrm.cms.server.interfaces.rest.common.ProblemResponses;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,16 +16,22 @@ import java.util.Map;
 @RestControllerAdvice
 public class StaffAccountProblemAdvice {
 
-	@ExceptionHandler(InvalidStaffAccountDataException.class)
-	public ResponseEntity<ProblemDetail> invalidStaffAccount(InvalidStaffAccountDataException invalid) {
-		ProblemDetail problem = ApiErrorCode.INVALID_STAFF_ACCOUNT.problem();
-		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
-		return ProblemResponses.of(problem);
-	}
-
-	@ExceptionHandler(StaffUsernameAlreadyExistsException.class)
-	public ResponseEntity<ProblemDetail> staffUsernameExists() {
-		return ProblemResponses.of(ApiErrorCode.STAFF_USERNAME_CONFLICT);
+	@ExceptionHandler(StaffDomainException.class)
+	public ResponseEntity<ProblemDetail> handleStaffDomain(StaffDomainException ex) {
+		return switch (ex) {
+			case StaffDomainException.InvalidData invalid -> {
+				ProblemDetail problem = ApiErrorCode.INVALID_STAFF_ACCOUNT.problem();
+				problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
+				yield ProblemResponses.of(problem);
+			}
+			case StaffDomainException.UsernameAlreadyExists _ ->
+					ProblemResponses.of(ApiErrorCode.STAFF_USERNAME_CONFLICT);
+			case StaffDomainException.PlatformPermissionNotGrantable _ -> {
+				ProblemDetail problem = ApiErrorCode.INVALID_ROLE_PERMISSIONS.problem();
+				problem.setProperty("errors", Map.of("permissions", "PLATFORM_PERMISSION_NOT_GRANTABLE"));
+				yield ProblemResponses.of(problem);
+			}
+		};
 	}
 
 	@ExceptionHandler(StaffAccountNotFoundException.class)

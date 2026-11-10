@@ -1,10 +1,9 @@
 package cn.tripcrm.cms.server.application.article;
 
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.domain.article.Article;
-import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
-import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
-import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.LoadedArticle;
 import cn.tripcrm.cms.server.domain.article.ReviewConclusion;
 import cn.tripcrm.cms.server.domain.article.ReviewReason;
@@ -12,7 +11,6 @@ import cn.tripcrm.cms.server.domain.article.ReviewRecord;
 import cn.tripcrm.cms.server.domain.article.ReviewRecordRepository;
 import cn.tripcrm.cms.server.domain.article.ReviewState;
 import cn.tripcrm.cms.server.domain.article.Revision;
-import cn.tripcrm.cms.server.domain.article.ScheduledPublicationNotPendingException;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
@@ -70,14 +68,14 @@ public class ArticlePublicationService {
 		try {
 			withdrawn = loaded.article().withdraw(expected, actorId, now);
 			reopened = loaded.revision().reopenAfterWithdrawal(expected, actorId, now);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 
 		LoadedArticle saved;
 		try {
 			saved = articles.transition(withdrawn, reopened, expected);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
@@ -95,7 +93,7 @@ public class ArticlePublicationService {
 		Site site = access.requireReviewPermission(siteCode, actorId, Permission.ARTICLE_APPROVE);
 		LoadedArticle loaded = requireArticle(site, articleId);
 		if (loaded.revision().reviewState() != ReviewState.APPROVED) {
-			throw new ScheduledPublicationNotPendingException(loaded.revision().reviewState(),
+			throw new ArticleDomainException.ScheduledPublicationNotPending(loaded.revision().reviewState(),
 					loaded.revision().publishAt() != null);
 		}
 
@@ -105,14 +103,14 @@ public class ArticlePublicationService {
 		try {
 			advanced = loaded.article().advanceVersion(expected, actorId, now);
 			voided = loaded.revision().voidSchedule(expected, actorId, now);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 
 		LoadedArticle saved;
 		try {
 			saved = articles.transition(advanced, voided, expected);
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
@@ -133,19 +131,19 @@ public class ArticlePublicationService {
 				Instant.now(clock));
 		try {
 			articles.softDelete(deleted, loaded.article().version());
-		} catch (ArticleVersionConflictException conflict) {
+		} catch (ArticleDomainException.VersionConflict conflict) {
 			throw conflict(articleId, conflict);
 		}
 	}
 
 	private long requireExpectedVersion(Long expectedVersion) {
 		if (expectedVersion == null) {
-			throw new InvalidArticleDataException("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
 		return expectedVersion;
 	}
 
-	private ArticleConflictException conflict(long articleId, ArticleVersionConflictException conflict) {
+	private ArticleConflictException conflict(long articleId, ArticleDomainException.VersionConflict conflict) {
 		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
 				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
 		return new ArticleConflictException(articleId, conflict.currentVersion(), lastModifiedBy);
@@ -153,6 +151,6 @@ public class ArticlePublicationService {
 
 	private LoadedArticle requireArticle(Site site, long articleId) {
 		return articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleNotFoundException(articleId));
+				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
 	}
 }

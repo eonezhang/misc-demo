@@ -1,9 +1,10 @@
 package cn.tripcrm.cms.server.application.article;
 
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.domain.article.AccessPolicy;
 import cn.tripcrm.cms.server.domain.article.ArticleBodyRenderer;
 import cn.tripcrm.cms.server.domain.article.ArticleContent;
-import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
 import cn.tripcrm.cms.server.domain.article.RenderedBody;
 import cn.tripcrm.cms.server.domain.article.SeoMetadata;
 import cn.tripcrm.cms.server.domain.media.MediaAssetRepository;
@@ -42,7 +43,7 @@ public class ArticleContentPreparer {
 		String summary = command.summary() == null ? "" : command.summary();
 		int summaryMaxLength = policies.summaryMaxLength(site);
 		if (summary.codePointCount(0, summary.length()) > summaryMaxLength) {
-			throw new InvalidArticleDataException("summary", "SUMMARY_TOO_LONG");
+			throw new ArticleDomainException.InvalidData("summary", "SUMMARY_TOO_LONG");
 		}
 		ArticleContent content = new ArticleContent(command.title(), summary, markdown, rendered.html(),
 				command.coverMediaId(), AccessPolicy.fromCode(command.accessPolicy()), seoOf(command.seo()));

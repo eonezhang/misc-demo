@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.site.InvalidSiteDataException;
 import cn.tripcrm.cms.server.domain.site.Site;
+import cn.tripcrm.cms.server.domain.site.SiteDomainException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -46,17 +46,17 @@ class SiteTest {
 	@Test
 	void aSiteCannotBeCreatedWithoutBothACodeAndAName() {
 		assertThatThrownBy(() -> Site.create("   ", "News Site", NOW))
-				.isInstanceOf(InvalidSiteDataException.class);
+				.isInstanceOf(SiteDomainException.InvalidData.class);
 		assertThatThrownBy(() -> Site.create("news", null, NOW))
-				.isInstanceOf(InvalidSiteDataException.class);
+				.isInstanceOf(SiteDomainException.InvalidData.class);
 	}
 
 	@Test
 	void codeAndNameAreBoundedByTheStoredColumnWidths() {
 		assertThatThrownBy(() -> Site.create("c".repeat(65), "News Site", NOW))
-				.isInstanceOf(InvalidSiteDataException.class);
+				.isInstanceOf(SiteDomainException.InvalidData.class);
 		assertThatThrownBy(() -> Site.create("news", "n".repeat(201), NOW))
-				.isInstanceOf(InvalidSiteDataException.class);
+				.isInstanceOf(SiteDomainException.InvalidData.class);
 		assertThat(Site.create("c".repeat(64), "n".repeat(200), NOW).siteCode()).hasSize(64);
 	}
 }

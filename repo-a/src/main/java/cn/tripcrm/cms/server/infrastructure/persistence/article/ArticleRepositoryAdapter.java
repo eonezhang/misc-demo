@@ -1,10 +1,9 @@
 package cn.tripcrm.cms.server.infrastructure.persistence.article;
 
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.domain.article.Article;
-import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
-import cn.tripcrm.cms.server.domain.article.ArticleSlugConflictException;
-import cn.tripcrm.cms.server.domain.article.ArticleVersionConflictException;
 import cn.tripcrm.cms.server.domain.article.LoadedArticle;
 import cn.tripcrm.cms.server.domain.article.Revision;
 import cn.tripcrm.cms.server.domain.article.ReviewQueueCriteria;
@@ -55,7 +54,7 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			return new LoadedArticle(stored.toDomain(), storedRevision.toDomain(codec));
 		} catch (DataIntegrityViolationException violation) {
 			if (isSlugConflict(violation)) {
-				throw new ArticleSlugConflictException(article.slug());
+				throw new ArticleDomainException.SlugConflict(article.slug());
 			}
 			throw violation;
 		}
@@ -73,7 +72,7 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			return new LoadedArticle(revised, revision);
 		} catch (DataIntegrityViolationException violation) {
 			if (isSlugConflict(violation)) {
-				throw new ArticleSlugConflictException(revised.slug());
+				throw new ArticleDomainException.SlugConflict(revised.slug());
 			}
 			throw violation;
 		}
@@ -109,7 +108,7 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 	@Override
 	public long recordView(Long siteId, Long articleId) {
 		if (articles.incrementViewCount(siteId, articleId) == 0) {
-			throw new ArticleNotFoundException(articleId);
+			throw new ArticleDomainException.NotFound(articleId);
 		}
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
 				.map(ArticleEntity::viewCount)
@@ -142,11 +141,11 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		return Sort.by(direction, criteria.sort().field()).and(Sort.by(direction, "id"));
 	}
 
-	private ArticleVersionConflictException conflict(Long siteId, Long articleId, long expectedVersion) {
+	private ArticleDomainException.VersionConflict conflict(Long siteId, Long articleId, long expectedVersion) {
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
-				.map(current -> new ArticleVersionConflictException(expectedVersion, current.version(),
+				.map(current -> new ArticleDomainException.VersionConflict(expectedVersion, current.version(),
 						current.updatedBy()))
-				.orElseGet(() -> new ArticleVersionConflictException(expectedVersion, 0, null));
+				.orElseGet(() -> new ArticleDomainException.VersionConflict(expectedVersion, 0, null));
 	}
 
 	private static boolean isSlugConflict(DataIntegrityViolationException violation) {

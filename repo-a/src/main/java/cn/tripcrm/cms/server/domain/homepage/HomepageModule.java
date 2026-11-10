@@ -53,20 +53,20 @@ public sealed interface HomepageModule
 		public Featured {
 			articles = List.copyOf(Objects.requireNonNull(articles, "articles"));
 			if (articles.size() < MIN_SIZE || articles.size() > MAX_SIZE) {
-				throw new InvalidHomepageLayoutException("articles", "FEATURED_SIZE_OUT_OF_RANGE");
+				throw new HomepageDomainException.InvalidLayout("articles", "FEATURED_SIZE_OUT_OF_RANGE");
 			}
 			Set<Long> ids = new LinkedHashSet<>();
 			long banners = 0;
 			for (FeaturedItem item : articles) {
 				if (!ids.add(item.articleId())) {
-					throw new InvalidHomepageLayoutException("articles", "FEATURED_ARTICLE_DUPLICATED");
+					throw new HomepageDomainException.InvalidLayout("articles", "FEATURED_ARTICLE_DUPLICATED");
 				}
 				if (item.banner()) {
 					banners++;
 				}
 			}
 			if (banners > 1) {
-				throw new InvalidHomepageLayoutException("articles", "FEATURED_MULTIPLE_BANNERS");
+				throw new HomepageDomainException.InvalidLayout("articles", "FEATURED_MULTIPLE_BANNERS");
 			}
 		}
 
@@ -90,7 +90,7 @@ public sealed interface HomepageModule
 
 	private static void requireSize(int size) {
 		if (size < MIN_SIZE || size > MAX_SIZE) {
-			throw new InvalidHomepageLayoutException("size", "SIZE_OUT_OF_RANGE");
+			throw new HomepageDomainException.InvalidLayout("size", "SIZE_OUT_OF_RANGE");
 		}
 	}
 }

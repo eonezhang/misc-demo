@@ -3,7 +3,7 @@ package cn.tripcrm.cms.server.infrastructure.persistence.site;
 import cn.tripcrm.cms.server.domain.site.SiteConfigItem;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
 import cn.tripcrm.cms.server.domain.site.SiteConfigRepository;
-import cn.tripcrm.cms.server.domain.site.SiteConfigVersionConflictException;
+import cn.tripcrm.cms.server.domain.site.SiteDomainException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -52,10 +52,10 @@ public class SiteConfigRepositoryAdapter implements SiteConfigRepository {
 		}
 	}
 
-	private SiteConfigVersionConflictException conflict(Long siteId, SiteConfigKey key, long expectedVersion) {
+	private SiteDomainException.ConfigVersionConflict conflict(Long siteId, SiteConfigKey key, long expectedVersion) {
 		return delegate.findBySiteIdAndConfigKey(siteId, key.code())
-				.map(current -> new SiteConfigVersionConflictException(key, expectedVersion, current.version(),
+				.map(current -> new SiteDomainException.ConfigVersionConflict(key, expectedVersion, current.version(),
 						current.updatedBy()))
-				.orElseGet(() -> new SiteConfigVersionConflictException(key, expectedVersion, 0, null));
+				.orElseGet(() -> new SiteDomainException.ConfigVersionConflict(key, expectedVersion, 0, null));
 	}
 }

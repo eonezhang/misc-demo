@@ -1,11 +1,12 @@
 package cn.tripcrm.cms.server.application.article;
 
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.application.media.PublicMediaUrls;
 import cn.tripcrm.cms.server.application.site.SiteContext;
 import cn.tripcrm.cms.server.domain.article.AccessPolicy;
 import cn.tripcrm.cms.server.domain.article.Article;
 import cn.tripcrm.cms.server.domain.article.ArticleContent;
-import cn.tripcrm.cms.server.domain.article.ArticleNotFoundException;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
 import cn.tripcrm.cms.server.domain.article.EffectiveSeo;
 import cn.tripcrm.cms.server.domain.article.PublishedArticle;
@@ -58,7 +59,7 @@ public class PublicArticleQuery {
 	public PublicArticleView detail(String slug) {
 		Site site = SiteContext.currentSite();
 		PublishedArticle published = publishedArticles.findCurrentBySlug(site.id(), slug)
-				.orElseThrow(() -> new ArticleNotFoundException(slug));
+				.orElseThrow(() -> new ArticleDomainException.NotFound(slug));
 		Article article = published.article();
 		PublishedVersion version = published.version();
 		ArticleContent content = version.content();

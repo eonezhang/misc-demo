@@ -5,11 +5,9 @@ import cn.tripcrm.cms.server.interfaces.rest.site.InvalidSiteToggleException;
 import cn.tripcrm.cms.server.interfaces.rest.site.UnknownSiteConfigKeyException;
 import cn.tripcrm.cms.server.application.error.ApiErrorCode;
 import cn.tripcrm.cms.server.application.security.LoginLockedException;
-import cn.tripcrm.cms.server.application.site.SiteConfigAccessDeniedException;
+import cn.tripcrm.cms.server.application.security.SiteAccessDeniedException;
 import cn.tripcrm.cms.server.application.site.SiteConfigConflictException;
-import cn.tripcrm.cms.server.domain.site.InvalidSiteConfigValueException;
-import cn.tripcrm.cms.server.domain.site.InvalidSiteDataException;
-import cn.tripcrm.cms.server.domain.site.SiteAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.site.SiteDomainException;
 import cn.tripcrm.cms.server.domain.site.SiteNotFoundException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -46,9 +44,25 @@ public class ApiProblemAdvice {
 		return ProblemResponses.of(ApiErrorCode.MALFORMED_REQUEST_BODY);
 	}
 
-	@ExceptionHandler(InvalidSiteDataException.class)
-	public ResponseEntity<ProblemDetail> invalidSite() {
-		return ProblemResponses.of(ApiErrorCode.INVALID_SITE_REQUEST);
+	@ExceptionHandler(SiteDomainException.class)
+	public ResponseEntity<ProblemDetail> handleSiteDomain(SiteDomainException ex) {
+		return switch (ex) {
+			case SiteDomainException.InvalidData _ -> ProblemResponses.of(ApiErrorCode.INVALID_SITE_REQUEST);
+			case SiteDomainException.AlreadyExists _ -> ProblemResponses.of(ApiErrorCode.SITE_CODE_CONFLICT);
+			case SiteDomainException.InvalidConfigValue invalid -> {
+				ProblemDetail problem = ApiErrorCode.INVALID_SITE_CONFIG.problem();
+				problem.setProperty("key", invalid.key().code());
+				problem.setProperty("errors", Map.of(invalid.key().code(), invalid.problem().name()));
+				yield ProblemResponses.of(problem);
+			}
+			case SiteDomainException.ConfigVersionConflict conflict -> {
+				ProblemDetail problem = ApiErrorCode.CONFIG_VERSION_CONFLICT.problem();
+				problem.setProperty("key", conflict.key().code());
+				problem.setProperty("currentVersion", conflict.currentVersion());
+				problem.setProperty("lastModifiedBy", conflict.lastModifiedBy());
+				yield ProblemResponses.of(problem);
+			}
+		};
 	}
 
 	@ExceptionHandler(InvalidSiteToggleException.class)
@@ -56,23 +70,9 @@ public class ApiProblemAdvice {
 		return ProblemResponses.of(ApiErrorCode.INVALID_SITE_TOGGLE);
 	}
 
-	@ExceptionHandler(SiteAlreadyExistsException.class)
-	public ResponseEntity<ProblemDetail> siteAlreadyExists() {
-		return ProblemResponses.of(ApiErrorCode.SITE_CODE_CONFLICT);
-	}
-
 	@ExceptionHandler(SiteNotFoundException.class)
 	public ResponseEntity<ProblemDetail> siteNotFound() {
 		return ProblemResponses.of(ApiErrorCode.SITE_NOT_FOUND);
-	}
-
-	/** 字段级错误：errors 的键是配置键，值是机器可读的规则码。 */
-	@ExceptionHandler(InvalidSiteConfigValueException.class)
-	public ResponseEntity<ProblemDetail> invalidSiteConfigValue(InvalidSiteConfigValueException invalid) {
-		ProblemDetail problem = ApiErrorCode.INVALID_SITE_CONFIG.problem();
-		problem.setProperty("key", invalid.key().code());
-		problem.setProperty("errors", Map.of(invalid.key().code(), invalid.problem().name()));
-		return ProblemResponses.of(problem);
 	}
 
 	@ExceptionHandler(InvalidSiteConfigRequestException.class)
@@ -91,8 +91,8 @@ public class ApiProblemAdvice {
 		return ProblemResponses.of(problem);
 	}
 
-	@ExceptionHandler(SiteConfigAccessDeniedException.class)
-	public ResponseEntity<ProblemDetail> siteConfigAccessDenied() {
+	@ExceptionHandler(SiteAccessDeniedException.class)
+	public ResponseEntity<ProblemDetail> siteAccessDenied() {
 		return ProblemResponses.of(ApiErrorCode.FORBIDDEN);
 	}
 

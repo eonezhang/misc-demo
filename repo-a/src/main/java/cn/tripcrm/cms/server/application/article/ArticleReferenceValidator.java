@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.application.article;
 
-import cn.tripcrm.cms.server.domain.article.InvalidArticleDataException;
+import cn.tripcrm.cms.server.domain.article.ArticleDomainException;
+
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
 import cn.tripcrm.cms.server.domain.media.MediaAssetRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
@@ -23,7 +24,7 @@ public class ArticleReferenceValidator {
 
 	public void validate(Site site, ArticleCommand command) {
 		if (command.columnId() != null && columns.findInSite(site.id(), command.columnId()).isEmpty()) {
-			throw new InvalidArticleDataException("columnId", "COLUMN_NOT_FOUND");
+			throw new ArticleDomainException.InvalidData("columnId", "COLUMN_NOT_FOUND");
 		}
 		requireMedia(site, command.coverMediaId(), "coverMediaId");
 		if (command.seo() != null) {
@@ -33,7 +34,7 @@ public class ArticleReferenceValidator {
 
 	private void requireMedia(Site site, Long mediaId, String field) {
 		if (mediaId != null && media.findInSite(site.id(), mediaId).isEmpty()) {
-			throw new InvalidArticleDataException(field, "MEDIA_NOT_FOUND");
+			throw new ArticleDomainException.InvalidData(field, "MEDIA_NOT_FOUND");
 		}
 	}
 }

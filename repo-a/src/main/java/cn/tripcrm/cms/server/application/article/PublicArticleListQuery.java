@@ -7,11 +7,11 @@ import cn.tripcrm.cms.server.domain.article.PublishedArticleList;
 import cn.tripcrm.cms.server.domain.article.PublishedArticleRepository;
 import cn.tripcrm.cms.server.domain.article.PublishedArticleSort;
 import cn.tripcrm.cms.server.domain.column.Column;
-import cn.tripcrm.cms.server.domain.column.ColumnNotFoundException;
+import cn.tripcrm.cms.server.domain.column.ColumnDomainException;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
 import cn.tripcrm.cms.server.domain.site.Site;
 import cn.tripcrm.cms.server.domain.tag.Tag;
-import cn.tripcrm.cms.server.domain.tag.TagNotFoundException;
+import cn.tripcrm.cms.server.domain.tag.TagDomainException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,10 +58,10 @@ public class PublicArticleListQuery {
 			return List.of();
 		}
 		Column column = columns.findByCode(site.id(), columnCode.strip())
-				.orElseThrow(() -> new ColumnNotFoundException(columnCode));
+				.orElseThrow(() -> new ColumnDomainException.NotFound(columnCode));
 		// 栏目聚合页是停用栏目唯一失去的前台入口；文章详情仍然可读。
 		if (!column.enabled()) {
-			throw new ColumnNotFoundException(columnCode);
+			throw new ColumnDomainException.NotFound(columnCode);
 		}
 		return List.of(column.id());
 	}
@@ -71,10 +71,10 @@ public class PublicArticleListQuery {
 			return null;
 		}
 		Tag tag = tags.findByNormalizedName(site, tagSlug.strip())
-				.orElseThrow(() -> new TagNotFoundException(tagSlug));
+				.orElseThrow(() -> new TagDomainException.NotFound(tagSlug));
 		// 停用标签仍是历史文章的标签，但不再产生新的聚合页入口。
 		if (!tag.enabled()) {
-			throw new TagNotFoundException(tagSlug);
+			throw new TagDomainException.NotFound(tagSlug);
 		}
 		return tag.id();
 	}

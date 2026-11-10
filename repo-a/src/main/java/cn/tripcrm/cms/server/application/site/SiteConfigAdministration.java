@@ -9,7 +9,7 @@ import cn.tripcrm.cms.server.domain.site.SiteConfigItem;
 import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
 import cn.tripcrm.cms.server.domain.site.SiteConfigRepository;
 import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
-import cn.tripcrm.cms.server.domain.site.SiteConfigVersionConflictException;
+import cn.tripcrm.cms.server.domain.site.SiteDomainException;
 import cn.tripcrm.cms.server.domain.staff.Permission;
 import cn.tripcrm.cms.server.domain.staff.StaffAccount;
 import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
@@ -80,7 +80,7 @@ public class SiteConfigAdministration {
 					current == null ? null : current.value(), value, actorId, now));
 			publicConfig.invalidate(site.id());
 			return saved;
-		} catch (SiteConfigVersionConflictException conflict) {
+		} catch (SiteDomainException.ConfigVersionConflict conflict) {
 			throw enrich(conflict);
 		}
 	}
@@ -100,7 +100,7 @@ public class SiteConfigAdministration {
 	private SiteConfigItem insertFirstValue(Site site, Long actorId, SiteConfigKey key, SiteConfigValue value,
 			long expectedVersion, Instant now) {
 		if (expectedVersion != 0) {
-			throw new SiteConfigVersionConflictException(key, expectedVersion, 0, null);
+			throw new SiteDomainException.ConfigVersionConflict(key, expectedVersion, 0, null);
 		}
 		return items.insert(site.id(), SiteConfigItem.create(key, value, actorId, now));
 	}
@@ -113,7 +113,7 @@ public class SiteConfigAdministration {
 	}
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
-	private SiteConfigConflictException enrich(SiteConfigVersionConflictException conflict) {
+	private SiteConfigConflictException enrich(SiteDomainException.ConfigVersionConflict conflict) {
 		return new SiteConfigConflictException(conflict.key(), conflict.currentVersion(),
 				usernameResolver.resolve(conflict.lastModifiedBy()));
 	}

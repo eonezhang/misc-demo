@@ -3,8 +3,8 @@ package cn.tripcrm.cms.server.application.homepage;
 import cn.tripcrm.cms.server.domain.article.ArticleRepository;
 import cn.tripcrm.cms.server.domain.column.Column;
 import cn.tripcrm.cms.server.domain.column.ColumnRepository;
+import cn.tripcrm.cms.server.domain.homepage.HomepageDomainException;
 import cn.tripcrm.cms.server.domain.homepage.HomepageModule;
-import cn.tripcrm.cms.server.domain.homepage.InvalidHomepageLayoutException;
 import cn.tripcrm.cms.server.domain.site.Site;
 import org.springframework.stereotype.Component;
 
@@ -29,14 +29,14 @@ public class HomepageModuleValidator {
 
 	public List<HomepageModule> validate(Site site, List<HomepageLayoutCommand.ModuleCommand> commands) {
 		if (commands == null) {
-			throw new InvalidHomepageLayoutException("modules", "MODULES_REQUIRED");
+			throw new HomepageDomainException.InvalidLayout("modules", "MODULES_REQUIRED");
 		}
 		List<HomepageModule> modules = new ArrayList<>();
 		for (int index = 0; index < commands.size(); index++) {
 			HomepageLayoutCommand.ModuleCommand command = commands.get(index);
 			String field = "modules[" + index + "]";
 			if (command == null || command.type() == null || command.type().isBlank()) {
-				throw new InvalidHomepageLayoutException(field + ".type", "MODULE_TYPE_REQUIRED");
+				throw new HomepageDomainException.InvalidLayout(field + ".type", "MODULE_TYPE_REQUIRED");
 			}
 			modules.add(moduleOf(site, command, field));
 		}
@@ -60,17 +60,17 @@ public class HomepageModuleValidator {
 			case "FEATURED" -> {
 				List<HomepageModule.FeaturedItem> items = new ArrayList<>();
 				if (command.articles() == null) {
-					throw new InvalidHomepageLayoutException(field + ".articles", "ARTICLES_REQUIRED");
+					throw new HomepageDomainException.InvalidLayout(field + ".articles", "ARTICLES_REQUIRED");
 				}
 				for (int itemIndex = 0; itemIndex < command.articles().size(); itemIndex++) {
 					HomepageLayoutCommand.ArticleCommand article = command.articles().get(itemIndex);
 					if (article == null || article.articleId() == null) {
-						throw new InvalidHomepageLayoutException(
+						throw new HomepageDomainException.InvalidLayout(
 								field + ".articles[" + itemIndex + "].articleId", "ARTICLE_ID_REQUIRED");
 					}
 					// 只校验文章属于本站且未软删；上线状态由读路径决定，撤回后自动跳过。
 					if (articles.findInSite(site.id(), article.articleId()).isEmpty()) {
-						throw new InvalidHomepageLayoutException(
+						throw new HomepageDomainException.InvalidLayout(
 								field + ".articles[" + itemIndex + "].articleId", "ARTICLE_NOT_FOUND");
 					}
 					items.add(new HomepageModule.FeaturedItem(article.articleId(),
@@ -78,23 +78,23 @@ public class HomepageModuleValidator {
 				}
 				yield new HomepageModule.Featured(items);
 			}
-			default -> throw new InvalidHomepageLayoutException(field + ".type", "MODULE_TYPE_NOT_SUPPORTED");
+			default -> throw new HomepageDomainException.InvalidLayout(field + ".type", "MODULE_TYPE_NOT_SUPPORTED");
 		};
 	}
 
 	private Column requireColumn(Site site, String columnCode, String field) {
 		if (columnCode == null || columnCode.isBlank()) {
-			throw new InvalidHomepageLayoutException(field + ".columnCode", "COLUMN_REQUIRED");
+			throw new HomepageDomainException.InvalidLayout(field + ".columnCode", "COLUMN_REQUIRED");
 		}
 		return columns.findByCode(site.id(), columnCode.strip())
-				.orElseThrow(() -> new InvalidHomepageLayoutException(field + ".columnCode",
+				.orElseThrow(() -> new HomepageDomainException.InvalidLayout(field + ".columnCode",
 						"COLUMN_NOT_FOUND"));
 	}
 
 	/** 只负责"必填"；1–20 的区间由领域对象裁定，错误码统一是 SIZE_OUT_OF_RANGE。 */
 	private static void requireSize(Integer size, String field) {
 		if (size == null) {
-			throw new InvalidHomepageLayoutException(field + ".size", "SIZE_REQUIRED");
+			throw new HomepageDomainException.InvalidLayout(field + ".size", "SIZE_REQUIRED");
 		}
 	}
 }

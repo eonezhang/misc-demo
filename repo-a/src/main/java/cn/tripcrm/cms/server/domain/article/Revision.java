@@ -66,7 +66,7 @@ public final class Revision {
 			Instant editedAt) {
 		requireVersion(expectedVersion);
 		if (!reviewState.editable()) {
-			throw new ArticleNotEditableException(reviewState);
+			throw new ArticleDomainException.NotEditable(reviewState);
 		}
 		ReviewState nextState = reviewState == ReviewState.REJECTED ? ReviewState.DRAFT : reviewState;
 		return new Revision(id, siteId, articleId, Objects.requireNonNull(newContent, "content"), nextState,
@@ -82,7 +82,7 @@ public final class Revision {
 			Instant editedAt) {
 		requireVersion(expectedVersion);
 		if (reviewState != ReviewState.APPROVED) {
-			throw new ReviewTransitionNotAllowedException("reopen for editing", reviewState);
+			throw new ArticleDomainException.ReviewTransitionNotAllowed("reopen for editing", reviewState);
 		}
 		return new Revision(id, siteId, articleId, Objects.requireNonNull(newContent, "content"),
 				ReviewState.DRAFT, null, null, null, null, version + 1, createdAt,
@@ -104,7 +104,7 @@ public final class Revision {
 	public Revision submit(String note, long expectedVersion, long submitterId, Instant submittedAt) {
 		requireVersion(expectedVersion);
 		if (!reviewState.editable()) {
-			throw new ReviewTransitionNotAllowedException("submit", reviewState);
+			throw new ArticleDomainException.ReviewTransitionNotAllowed("submit", reviewState);
 		}
 		return new Revision(id, siteId, articleId, content, ReviewState.IN_REVIEW, submittedAt, submitterId,
 				validatedNote(note), null, version + 1, createdAt, submittedAt, submitterId);
@@ -114,7 +114,7 @@ public final class Revision {
 	public Revision withdrawSubmission(long expectedVersion, long actorId, Instant withdrawnAt) {
 		requireVersion(expectedVersion);
 		if (!reviewState.underReview()) {
-			throw new ReviewTransitionNotAllowedException("withdraw submission", reviewState);
+			throw new ArticleDomainException.ReviewTransitionNotAllowed("withdraw submission", reviewState);
 		}
 		return new Revision(id, siteId, articleId, content, ReviewState.DRAFT, null, null, null, null,
 				version + 1, createdAt, withdrawnAt, actorId);
@@ -140,7 +140,7 @@ public final class Revision {
 	public Revision markPublished(long expectedVersion, long actorId, Instant publishedAt) {
 		requireVersion(expectedVersion);
 		if (reviewState != ReviewState.APPROVED || publishAt == null) {
-			throw new ScheduledPublicationNotPendingException(reviewState, publishAt != null);
+			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, publishAt != null);
 		}
 		return new Revision(id, siteId, articleId, content, ReviewState.APPROVED, submittedAt, submittedBy,
 				submissionNote, null, version + 1, createdAt,
@@ -154,7 +154,7 @@ public final class Revision {
 	public Revision voidSchedule(long expectedVersion, long actorId, Instant voidedAt) {
 		requireVersion(expectedVersion);
 		if (publishAt == null) {
-			throw new ScheduledPublicationNotPendingException(reviewState, false);
+			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, false);
 		}
 		return new Revision(id, siteId, articleId, content, reviewState, submittedAt, submittedBy,
 				submissionNote, null, version + 1, createdAt,
@@ -165,7 +165,7 @@ public final class Revision {
 			long reviewerId, Instant reviewedAt) {
 		requireVersion(expectedVersion);
 		if (!reviewState.underReview()) {
-			throw new ReviewTransitionNotAllowedException(action, reviewState);
+			throw new ArticleDomainException.ReviewTransitionNotAllowed(action, reviewState);
 		}
 		return new Revision(id, siteId, articleId, content, nextState, submittedAt, submittedBy,
 				submissionNote, scheduledAt, version + 1, createdAt, reviewedAt, reviewerId);
@@ -173,7 +173,7 @@ public final class Revision {
 
 	private void requireVersion(long expectedVersion) {
 		if (expectedVersion != version) {
-			throw new ArticleVersionConflictException(expectedVersion, version, updatedBy);
+			throw new ArticleDomainException.VersionConflict(expectedVersion, version, updatedBy);
 		}
 	}
 

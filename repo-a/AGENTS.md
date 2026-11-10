@@ -56,17 +56,23 @@ Rules:
 
 Do not create: anemic domain models, business logic in controllers, giant/multi-purpose classes or methods, domain behavior in static utilities, unnecessary abstractions.
 
-## Package Structure
+## Package Structure (Package by Feature)
+Organized by feature / business capability (vertical slices):
 ```text
 cn.tripcrm.cms.server
-├── domain          # entities, value objects, aggregates, events, policies, domain services, repository interfaces, outbound ports
-├── application     # use cases, application services, commands, queries, transactions, port orchestration
-├── infrastructure  # JPA, repositories, Redis, sessions, caches, external clients, framework config
-└── interfaces      # controllers, DTOs, validation, mapping, HTTP exception handling
+├── <feature>       # e.g., article, column, homepage, media, site, staff, tag
+│   ├── domain          # entities, value objects, aggregates, events, policies, domain services, repository ports
+│   ├── application     # use cases, application services, commands, queries, transactions, port orchestration
+│   ├── infrastructure  # JPA entities, repository adapters, caches, feature external adapters
+│   └── interfaces      # controllers, DTOs, validation, mapping, HTTP exception handling (or api)
+└── common          # shared cross-cutting concerns: platform security, request context, shared configs, base web responses
 ```
-- Use `api` instead of `interfaces` only if the module already does; never mix both.
-- Dependencies point inward: `interfaces -> application -> domain`; `infrastructure -> application/domain`.
+- Package by feature: group by business capability at the top level; keep DDD layers internal to each feature package.
+- Dependencies within a feature point inward: `interfaces -> application -> domain`; `infrastructure -> application/domain`.
+- Cross-feature dependencies: communicate only via application services or domain ports; never access another feature's internal infrastructure or controllers directly. Do not introduce circular dependencies between features.
+- Cross-cutting concerns (e.g., security context, shared error handling, framework configs) reside in `common`.
 - Wire adapters through Spring configuration.
+- Use `api` instead of `interfaces` only if the module already does; never mix both within the same feature.
 
 ## Java 25
 - Use records, sealed types, pattern matching, enhanced `switch`, text blocks, virtual threads, structured concurrency, `ScopedValue` when they improve clarity or correctness — not for novelty.

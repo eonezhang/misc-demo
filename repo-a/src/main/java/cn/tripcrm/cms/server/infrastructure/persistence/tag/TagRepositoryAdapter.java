@@ -1,9 +1,8 @@
 package cn.tripcrm.cms.server.infrastructure.persistence.tag;
 
 import cn.tripcrm.cms.server.domain.tag.Tag;
-import cn.tripcrm.cms.server.domain.tag.TagNormalizedNameConflictException;
+import cn.tripcrm.cms.server.domain.tag.TagDomainException;
 import cn.tripcrm.cms.server.domain.tag.TagRepository;
-import cn.tripcrm.cms.server.domain.tag.TagVersionConflictException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
@@ -62,7 +61,7 @@ public class TagRepositoryAdapter implements TagRepository {
 		} catch (DataIntegrityViolationException violation) {
 			// 条件更新过了版本关，却在唯一约束上落败：并发把名字改成了另一个标签已有的归一化名。
 			if (isNormalizedNameConflict(violation)) {
-				throw new TagNormalizedNameConflictException(revised.normalizedName());
+				throw new TagDomainException.NormalizedNameConflict(revised.normalizedName());
 			}
 			throw violation;
 		}
@@ -132,11 +131,11 @@ public class TagRepositoryAdapter implements TagRepository {
 		}
 	}
 
-	private TagVersionConflictException conflict(Long siteId, Long tagId, long expectedVersion) {
+	private TagDomainException.VersionConflict conflict(Long siteId, Long tagId, long expectedVersion) {
 		return delegate.findBySiteIdAndId(siteId, tagId)
-				.map(current -> new TagVersionConflictException(expectedVersion, current.version(),
+				.map(current -> new TagDomainException.VersionConflict(expectedVersion, current.version(),
 						current.updatedBy()))
-				.orElseGet(() -> new TagVersionConflictException(expectedVersion, 0, null));
+				.orElseGet(() -> new TagDomainException.VersionConflict(expectedVersion, 0, null));
 	}
 
 	private static boolean isNormalizedNameConflict(DataIntegrityViolationException violation) {

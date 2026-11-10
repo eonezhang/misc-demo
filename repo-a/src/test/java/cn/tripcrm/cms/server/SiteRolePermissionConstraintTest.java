@@ -1,9 +1,9 @@
 package cn.tripcrm.cms.server;
 
 import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.PlatformPermissionNotGrantableException;
 import cn.tripcrm.cms.server.domain.staff.PlatformRole;
 import cn.tripcrm.cms.server.domain.staff.SiteRolePermissions;
+import cn.tripcrm.cms.server.domain.staff.StaffDomainException;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -23,7 +23,7 @@ class SiteRolePermissionConstraintTest {
 		for (Permission permission : Permission.platformExclusivePermissions()) {
 			assertThatThrownBy(() -> SiteRolePermissions.of(Set.of(permission)))
 					.as(permission.code())
-					.isInstanceOf(PlatformPermissionNotGrantableException.class);
+					.isInstanceOf(StaffDomainException.PlatformPermissionNotGrantable.class);
 		}
 	}
 

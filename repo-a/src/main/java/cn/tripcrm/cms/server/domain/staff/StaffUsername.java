@@ -10,11 +10,11 @@ public record StaffUsername(String value) {
 
 	public static StaffUsername of(String raw) {
 		if (raw == null || raw.isBlank()) {
-			throw new InvalidStaffAccountDataException("username", "USERNAME_REQUIRED");
+			throw new StaffDomainException.InvalidData("username", "USERNAME_REQUIRED");
 		}
 		String trimmed = raw.trim();
 		if (trimmed.length() > MAX_LENGTH) {
-			throw new InvalidStaffAccountDataException("username", "USERNAME_TOO_LONG");
+			throw new StaffDomainException.InvalidData("username", "USERNAME_TOO_LONG");
 		}
 		return new StaffUsername(trimmed);
 	}

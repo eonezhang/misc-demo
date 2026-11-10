@@ -4,7 +4,7 @@ package cn.tripcrm.cms.server.domain.media;
  * 一次上传被拒绝。Reason 是领域侧的机器可读原因，由接口层 advice 翻译成统一 problem+json 的 code；
  * 领域不认识 HTTP 状态码，也不认识错误码枚举。
  */
-public class MediaRejectedException extends RuntimeException {
+public final class MediaRejectedException extends MediaDomainException {
 
 	public enum Reason {
 		INVALID_FILENAME,

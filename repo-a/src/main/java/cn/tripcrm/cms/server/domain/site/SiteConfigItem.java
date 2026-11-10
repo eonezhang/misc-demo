@@ -45,7 +45,7 @@ public final class SiteConfigItem {
 			Instant editedAt) {
 		key.validate(newValue);
 		if (expectedVersion != version) {
-			throw new SiteConfigVersionConflictException(key, expectedVersion, version, updatedBy);
+			throw new SiteDomainException.ConfigVersionConflict(key, expectedVersion, version, updatedBy);
 		}
 		return new SiteConfigItem(key, newValue, version + 1, editorId,
 				Objects.requireNonNull(editedAt, "editedAt"));

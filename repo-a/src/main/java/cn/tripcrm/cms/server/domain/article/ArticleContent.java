@@ -18,20 +18,20 @@ public record ArticleContent(String title, String summary, String bodyMarkdown, 
 		accessPolicy = accessPolicy == null ? AccessPolicy.FREE : accessPolicy;
 		seo = seo == null ? SeoMetadata.empty() : seo;
 		if (bodyMarkdown.length() > MAX_BODY_LENGTH) {
-			throw new InvalidArticleDataException("bodyMarkdown", "BODY_TOO_LONG");
+			throw new ArticleDomainException.InvalidData("bodyMarkdown", "BODY_TOO_LONG");
 		}
 		if (!isPlainText(summary)) {
-			throw new InvalidArticleDataException("summary", "SUMMARY_NOT_PLAIN_TEXT");
+			throw new ArticleDomainException.InvalidData("summary", "SUMMARY_NOT_PLAIN_TEXT");
 		}
 	}
 
 	private static String requireTitle(String title) {
 		if (title == null || title.isBlank()) {
-			throw new InvalidArticleDataException("title", "TITLE_REQUIRED");
+			throw new ArticleDomainException.InvalidData("title", "TITLE_REQUIRED");
 		}
 		String trimmed = title.strip();
 		if (trimmed.length() > MAX_TITLE_LENGTH) {
-			throw new InvalidArticleDataException("title", "TITLE_TOO_LONG");
+			throw new ArticleDomainException.InvalidData("title", "TITLE_TOO_LONG");
 		}
 		return trimmed;
 	}

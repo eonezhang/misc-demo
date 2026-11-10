@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server.infrastructure.persistence.site;
 
 import cn.tripcrm.cms.server.domain.site.Site;
-import cn.tripcrm.cms.server.domain.site.SiteAlreadyExistsException;
+import cn.tripcrm.cms.server.domain.site.SiteDomainException;
 import cn.tripcrm.cms.server.domain.site.SiteRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -50,7 +50,7 @@ public class SiteRepositoryAdapter implements SiteRepository {
 			return delegate.saveAndFlush(SiteEntity.from(site)).toDomain();
 		} catch (DataIntegrityViolationException violation) {
 			if (site.id() == null && isSiteCodeConflict(violation)) {
-				throw new SiteAlreadyExistsException(site.siteCode());
+				throw new SiteDomainException.AlreadyExists(site.siteCode());
 			}
 			throw violation;
 		}
