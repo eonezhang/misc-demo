@@ -9,7 +9,7 @@
 - Spring Cache, Actuator, springdoc-openapi
 - Virtual threads for request processing; HikariCP max pool size 20
 - Lombok annotation processing
-- Companion Web UIs under `mock-ui/`: `frontend-ui` (port 5173) and `admin-ui` (port 5174) with React 19 + TypeScript + Vite + Tailwind CSS
+- Companion Web UIs under `mock-ui/`: `frontend-ui` (port 5173) and `admin-ui` (port 5174) with React 19 + TypeScript + Vite + Tailwind CSS v4
 
 Do not change dependency versions, container images, build settings, or connection-pool settings unless explicitly required.
 
@@ -39,7 +39,7 @@ The repository includes two Vite SPA frontends under `mock-ui/`:
 - `mock-ui/admin-ui` (Port 5174): Staff and platform governance console (multi-role demo login, draft editor with Markdown preview, review queue, media library with upload, column tree, tags, homepage layout builder, site config, members, platform sites, staff accounts, RBAC matrix, audit logs).
 
 ### Technical & Architectural Conventions
-- **Stack**: React 19, TypeScript, Vite, Tailwind CSS, Lucide React icons, pnpm v12.
+- **Stack**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide React icons, pnpm v12.
 - **Proxy**: Vite proxies `/api` -> `http://localhost:8080`, and `/uploads` -> `http://localhost:8081` (rewriting `/uploads/` to `/` for the dev Nginx static media server).
 - **Authentication & Security**:
   - Direct connection to `cms-server` with Redis cookie session (`SESSION` cookie, credentials included).
