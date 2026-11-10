@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (admin-ui 迁移至 Tailwind CSS v4), 03 (frontend-ui 迁移至 Tailwind CSS v4)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] 双端分别执行 `pnpm run build`（`tsc -b && vite build`），无 TypeScript 报错，无 Vite 构建告警
 - [x] 检查双端构建产物 CSS，验证 `@theme` 变量已成功注入，核心样式（`bg-forest`, `bg-terracotta`, `font-sans`, `.admin-markdown-preview`, `.article-prose` 等）均被正确解析并输出有效 CSS 规则

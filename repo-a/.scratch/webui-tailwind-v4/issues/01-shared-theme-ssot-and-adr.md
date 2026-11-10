@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] 在 `mock-ui/theme.css` 创建共享主题文件，使用 `@theme` 指令声明双端超集设计令牌：
   - 森林绿主色系：`--color-forest: #395e47`、`--color-forest-deep: #263b30`、`--color-forest-dark: #1e3025`、`--color-forest-light: #eaf1e7`、`--color-forest-soft: #eff5ed`

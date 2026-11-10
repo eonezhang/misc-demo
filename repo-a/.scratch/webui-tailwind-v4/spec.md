@@ -1,6 +1,6 @@
 # Web UI Tailwind CSS v4 迁移 — 实现规格 (Spec)
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

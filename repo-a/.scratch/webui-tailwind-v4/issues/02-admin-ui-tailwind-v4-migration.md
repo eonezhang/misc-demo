@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (共享设计系统主题（SSOT）与架构决策记录（ADR）)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] `mock-ui/admin-ui/package.json` 移除 `postcss` 和 `autoprefixer`，更新 `tailwindcss` 为 v4 并添加 `@tailwindcss/vite`
 - [x] 删除 `mock-ui/admin-ui/postcss.config.js` 与 `mock-ui/admin-ui/tailwind.config.js`
