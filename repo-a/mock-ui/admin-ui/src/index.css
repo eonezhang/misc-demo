@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #f7f8f4;
+    color: #263b30;
+  }
+}
+
+/* 预览区域的 Markdown 样式 */
+.admin-markdown-preview {
+  color: #263b30;
+  line-height: 1.7;
+}
+
+.admin-markdown-preview h1, 
+.admin-markdown-preview h2, 
+.admin-markdown-preview h3 {
+  font-weight: 700;
+  color: #1a2a22;
+  margin-top: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-markdown-preview h1 { font-size: 1.5rem; }
+.admin-markdown-preview h2 { font-size: 1.25rem; border-bottom: 1px solid #e2e8df; padding-bottom: 0.25rem; }
+.admin-markdown-preview h3 { font-size: 1.1rem; }
+
+.admin-markdown-preview p {
+  margin-bottom: 0.85rem;
+}
+
+.admin-markdown-preview blockquote {
+  border-left: 3px solid #395e47;
+  background-color: #edf3eb;
+  padding: 0.5rem 1rem;
+  margin: 1rem 0;
+  border-radius: 0 6px 6px 0;
+  font-style: italic;
+  color: #2d4c38;
+}
+
+.admin-markdown-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  background: white;
+  border: 1px solid #e0e7dd;
+  font-size: 0.875rem;
+}
+
+.admin-markdown-preview th, 
+.admin-markdown-preview td {
+  padding: 8px 12px;
+  border: 1px solid #e0e7dd;
+}
+
+.admin-markdown-preview th {
+  background-color: #f0f5ee;
+  font-weight: 600;
+}
+
+.admin-markdown-preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 0.75rem auto;
+}

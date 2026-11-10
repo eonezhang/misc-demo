@@ -8,4 +8,6 @@ import org.springframework.security.core.Authentication;
 public interface AuthenticatedSessionWriter {
 
 	void establish(Authentication authenticated, HttpServletRequest request, HttpServletResponse response);
+
+	void terminate(HttpServletRequest request, HttpServletResponse response);
 }

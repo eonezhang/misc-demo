@@ -141,6 +141,20 @@ class AdminLoginSessionApiTest extends HttpApiSeamTest {
 		assertThat(stringListOf(identity, "permissions")).containsExactlyInAnyOrderElementsOf(SUPER_ADMIN_PERMISSIONS);
 	}
 
+	@Test
+	void logoutInvalidatesTheSessionInRedisAndRejectsSubsequentAdminRequests() throws IOException, InterruptedException {
+		assertThat(postJson("/api/admin/login", loginBody(BOOTSTRAP_USERNAME, BOOTSTRAP_PASSWORD)).statusCode())
+				.isEqualTo(200);
+		assertThat(get("/api/admin/me").statusCode()).isEqualTo(200);
+
+		HttpResponse<String> logout = postJson("/api/admin/logout", "{}");
+		assertThat(logout.statusCode()).isEqualTo(204);
+
+		HttpResponse<String> meAfterLogout = get("/api/admin/me");
+		assertThat(meAfterLogout.statusCode()).isEqualTo(401);
+		assertThat(jsonOf(meAfterLogout)).containsEntry("code", "AUTHENTICATION_REQUIRED");
+	}
+
 	private List<String> setCookieHeaders(HttpResponse<String> response) {
 		return response.headers().allValues("set-cookie");
 	}

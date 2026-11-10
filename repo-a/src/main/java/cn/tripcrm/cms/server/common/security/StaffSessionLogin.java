@@ -58,6 +58,10 @@ public class StaffSessionLogin {
 		}
 	}
 
+	public void logout(HttpServletRequest request, HttpServletResponse response) {
+		sessionWriter.terminate(request, response);
+	}
+
 	/**
 	 * 先验密码、再查停用，顺序不能换：DaoAuthenticationProvider 的停用检查发生在密码比对之前，
 	 * 那样错误码就能用来枚举存在的用户名。

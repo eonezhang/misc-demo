@@ -9,6 +9,7 @@
 - Spring Cache, Actuator, springdoc-openapi
 - Virtual threads for request processing; HikariCP max pool size 20
 - Lombok annotation processing
+- Companion Web UIs under `mock-ui/`: `frontend-ui` (port 5173) and `admin-ui` (port 5174) with React 19 + TypeScript + Vite + Tailwind CSS
 
 Do not change dependency versions, container images, build settings, or connection-pool settings unless explicitly required.
 
@@ -22,7 +23,35 @@ Docker must be running before `./gradlew test`.
 ./gradlew bootRun
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ./gradlew bootJar
+
+# Mock UI - Reader Portal (mock-ui/frontend-ui, port 5173)
+cd mock-ui/frontend-ui && pnpm install && pnpm dev
+cd mock-ui/frontend-ui && pnpm build
+
+# Mock UI - Admin Console (mock-ui/admin-ui, port 5174)
+cd mock-ui/admin-ui && pnpm install && pnpm dev
+cd mock-ui/admin-ui && pnpm build
 ```
+
+## Mock UI (Frontends)
+The repository includes two Vite SPA frontends under `mock-ui/`:
+- `mock-ui/frontend-ui` (Port 5173): Reader-facing content portal (home page layout modules, article browsing, paywall/subscription gate, multi-site switcher).
+- `mock-ui/admin-ui` (Port 5174): Staff and platform governance console (multi-role demo login, draft editor with Markdown preview, review queue, media library with upload, column tree, tags, homepage layout builder, site config, members, platform sites, staff accounts, RBAC matrix, audit logs).
+
+### Technical & Architectural Conventions
+- **Stack**: React 19, TypeScript, Vite, Tailwind CSS, Lucide React icons, pnpm v12.
+- **Proxy**: Vite proxies `/api` -> `http://localhost:8080`, and `/uploads` -> `http://localhost:8081` (rewriting `/uploads/` to `/` for the dev Nginx static media server).
+- **Authentication & Security**:
+  - Direct connection to `cms-server` with Redis cookie session (`SESSION` cookie, credentials included).
+  - CSRF protection: Reads `XSRF-TOKEN` cookie and passes `X-XSRF-TOKEN` header on mutation requests (`POST /api/admin/login` is exempt).
+  - Local CORS whitelist for dev servers (`http://localhost:5173`, `http://localhost:5174`, `http://127.0.0.1:*`) configured in `application-dev.yml` (`cms.security.cors.allowed-origins`).
+- **Dependencies**: Uses `pnpm` with `.npmrc` enforcing `only-built-dependencies=esbuild`.
+- **Dev Showcase Data**: When launched with `--spring.profiles.active=dev`, `DevShowcaseDataSeeder` automatically populates the `huatian` (花田日和) showcase site with 14 articles across all 7 lifecycle states, column hierarchies, media assets, and tags.
+- **Demo Accounts**:
+  - Platform Super Admin: `superadmin` / `DevSuperAdmin123`
+  - Site Admin: `demo-admin` / `DevDemoPassword123`
+  - Editor / Auditor: `demo-auditor` / `DevDemoPassword123`
+  - Author / Creator: `demo-editor` / `DevDemoPassword123`
 
 ## Database
 - Every schema change MUST be a Flyway migration.

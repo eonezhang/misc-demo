@@ -21,13 +21,16 @@ import org.springframework.stereotype.Component;
 public class DevDataSeedRunner implements ApplicationRunner {
 
 	private final DevDataSeeder seeder;
+	private final DevShowcaseDataSeeder showcaseSeeder;
 
-	public DevDataSeedRunner(DevDataSeeder seeder) {
+	public DevDataSeedRunner(DevDataSeeder seeder, DevShowcaseDataSeeder showcaseSeeder) {
 		this.seeder = seeder;
+		this.showcaseSeeder = showcaseSeeder;
 	}
 
 	@Override
 	public void run(ApplicationArguments args) {
 		seeder.seed();
+		showcaseSeeder.seed();
 	}
 }

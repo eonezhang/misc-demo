@@ -27,4 +27,14 @@ public class AuthenticatedSessionEstablisher implements AuthenticatedSessionWrit
 		context.setAuthentication(authenticated);
 		securityContextRepository.saveContext(context, request, response);
 	}
+
+	@Override
+	public void terminate(HttpServletRequest request, HttpServletResponse response) {
+		SecurityContextHolder.clearContext();
+		securityContextRepository.saveContext(SecurityContextHolder.createEmptyContext(), request, response);
+		jakarta.servlet.http.HttpSession session = request.getSession(false);
+		if (session != null) {
+			session.invalidate();
+		}
+	}
 }

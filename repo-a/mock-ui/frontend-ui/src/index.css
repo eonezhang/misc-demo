@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #faf9f4;
+    color: #263c2d;
+  }
+}
+
+/* 优雅的人文长文排版样式 */
+.article-prose {
+  color: #2e4435;
+  line-height: 1.85;
+  font-size: 1.05rem;
+}
+
+.article-prose h1, .article-prose h2, .article-prose h3 {
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  color: #1e3325;
+  font-weight: 700;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.article-prose h1 { font-size: 1.9rem; }
+.article-prose h2 { font-size: 1.5rem; border-bottom: 1px solid #e7ebe3; padding-bottom: 0.5rem; }
+.article-prose h3 { font-size: 1.25rem; }
+
+.article-prose p {
+  margin-bottom: 1.4rem;
+}
+
+.article-prose blockquote {
+  border-left: 3px solid #8ba88f;
+  background-color: #f2f6ee;
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+  border-radius: 0 8px 8px 0;
+  font-style: italic;
+  color: #3f5947;
+}
+
+.article-prose ul, .article-prose ol {
+  margin: 1rem 0 1.5rem 1.5rem;
+}
+
+.article-prose ul { list-style-type: disc; }
+.article-prose ol { list-style-type: decimal; }
+
+.article-prose li {
+  margin-bottom: 0.5rem;
+}
+
+.article-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: white;
+  border: 1px solid #e4eae0;
+}
+
+.article-prose th, .article-prose td {
+  padding: 10px 16px;
+  border-bottom: 1px solid #eef2ec;
+  text-align: left;
+}
+
+.article-prose th {
+  background-color: #eff4ec;
+  font-weight: 600;
+  color: #35533e;
+}
+
+.article-prose img {
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  box-shadow: 0 4px 20px rgba(38, 60, 45, 0.08);
+}
+
+.article-prose video, .article-prose audio {
+  width: 100%;
+  border-radius: 8px;
+  margin: 1.5rem 0;
+}
