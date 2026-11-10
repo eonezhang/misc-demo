@@ -2,7 +2,11 @@ package cn.tripcrm.cms.server.site.interfaces;
 
 import cn.tripcrm.cms.server.site.application.SiteContext;
 import cn.tripcrm.cms.server.site.interfaces.dto.PublicSiteResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -13,11 +17,15 @@ import org.springframework.web.bind.annotation.RestController;
  * 标识缺失或站点停用在过滤器层就已被统一 404 拦下。后续内容端点都挂在同一个 {siteCode} 段下，
  * 共用这道闸门，无需再各写一遍判别逻辑。
  */
+@Tag(name = "前台-站点基础", description = "站点前台入口与探活")
 @RestController
 public class PublicSiteController {
 
+	@Operation(summary = "站点前台探活与基础信息", description = "匿名无会话访问，用于验证站点是否存在且处于启用状态。若站点停用或不存在统一返回 404。")
 	@GetMapping("/api/public/sites/{siteCode}")
-	public PublicSiteResponse site() {
+	public PublicSiteResponse site(
+			@Parameter(description = "站点标识码", example = "tech-blog")
+			@PathVariable String siteCode) {
 		return PublicSiteResponse.of(SiteContext.currentSite());
 	}
 }

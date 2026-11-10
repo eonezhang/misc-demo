@@ -32,15 +32,42 @@ class OpenApiContractApiTest extends HttpApiSeamTest {
 
 		Map<String, Object> json = jsonOf(document);
 		assertThat(json).containsKey("openapi").containsKey("info");
+
+		@SuppressWarnings("unchecked")
+		Map<String, Object> info = (Map<String, Object>) json.get("info");
+		assertThat(info.get("title")).isEqualTo("CMS Server API");
+
+		@SuppressWarnings("unchecked")
+		Map<String, Object> components = (Map<String, Object>) json.get("components");
+		assertThat(components).isNotNull();
+		@SuppressWarnings("unchecked")
+		Map<String, Object> securitySchemes = (Map<String, Object>) components.get("securitySchemes");
+		assertThat(securitySchemes).containsKeys("SessionAuth", "CsrfToken");
+
 		@SuppressWarnings("unchecked")
 		Map<String, Object> paths = (Map<String, Object>) json.get("paths");
 		assertThat(paths).isNotNull();
 
 		Set<String> registered = mappings.getHandlerMethods().keySet().stream()
-				.flatMap(info -> info.getPatternValues().stream())
+				.flatMap(infoMethod -> infoMethod.getPatternValues().stream())
 				.filter(path -> path.startsWith("/api/"))
 				.collect(Collectors.toSet());
 		assertThat(registered).isNotEmpty();
 		assertThat(paths.keySet()).containsExactlyInAnyOrderElementsOf(registered);
+	}
+
+	@Test
+	void openApiGroupsPartitionPublicAndAdminEndpoints() throws Exception {
+		HttpResponse<String> publicDoc = get("/v3/api-docs/public");
+		assertThat(publicDoc.statusCode()).isEqualTo(200);
+		@SuppressWarnings("unchecked")
+		Map<String, Object> publicPaths = (Map<String, Object>) jsonOf(publicDoc).get("paths");
+		assertThat(publicPaths.keySet()).allMatch(path -> path.startsWith("/api/public/"));
+
+		HttpResponse<String> adminDoc = get("/v3/api-docs/admin");
+		assertThat(adminDoc.statusCode()).isEqualTo(200);
+		@SuppressWarnings("unchecked")
+		Map<String, Object> adminPaths = (Map<String, Object>) jsonOf(adminDoc).get("paths");
+		assertThat(adminPaths.keySet()).allMatch(path -> path.startsWith("/api/admin/"));
 	}
 }
