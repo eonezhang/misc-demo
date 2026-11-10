@@ -64,7 +64,7 @@ val mediaHeapUploadTest = tasks.register<Test>("mediaHeapUploadTest") {
 	testClassesDirs = base.testClassesDirs
 	classpath = base.classpath
 	maxHeapSize = "320m"
-	filter { includeTestsMatching("cn.tripcrm.cms.server.MediaHeapUploadTest") }
+	filter { includeTestsMatching("cn.tripcrm.cms.server.media.MediaHeapUploadTest") }
 	shouldRunAfter(tasks.named("test"))
 }
 
