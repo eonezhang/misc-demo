@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.application.staff.SuperAdminBootstrap;
+import cn.tripcrm.cms.server.staff.application.SuperAdminBootstrap;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import cn.tripcrm.cms.server.support.MutableClock;
 import org.junit.jupiter.api.AfterEach;

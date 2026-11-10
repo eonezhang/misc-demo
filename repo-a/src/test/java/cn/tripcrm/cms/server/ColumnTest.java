@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.column.Column;
+import cn.tripcrm.cms.server.column.domain.Column;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

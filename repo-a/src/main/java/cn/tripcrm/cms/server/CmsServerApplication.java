@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.infrastructure.startup.RerenderAllRunner;
+import cn.tripcrm.cms.server.article.infrastructure.startup.RerenderAllRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;

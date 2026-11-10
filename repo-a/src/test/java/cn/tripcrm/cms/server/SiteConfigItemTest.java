@@ -1,9 +1,9 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.site.SiteConfigItem;
-import cn.tripcrm.cms.server.domain.site.SiteConfigKey;
-import cn.tripcrm.cms.server.domain.site.SiteConfigValue;
-import cn.tripcrm.cms.server.domain.site.SiteDomainException;
+import cn.tripcrm.cms.server.site.domain.SiteConfigItem;
+import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
+import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
+import cn.tripcrm.cms.server.site.domain.SiteDomainException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

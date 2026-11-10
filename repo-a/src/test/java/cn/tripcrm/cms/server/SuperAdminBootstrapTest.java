@@ -1,9 +1,9 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.application.staff.SuperAdminProperties;
-import cn.tripcrm.cms.server.domain.staff.PlatformRole;
-import cn.tripcrm.cms.server.domain.staff.StaffAccount;
-import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
+import cn.tripcrm.cms.server.staff.application.SuperAdminProperties;
+import cn.tripcrm.cms.server.staff.domain.PlatformRole;
+import cn.tripcrm.cms.server.staff.domain.StaffAccount;
+import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +56,7 @@ class SuperAdminBootstrapTest extends HttpApiSeamTest {
 
 		assertThatThrownBy(() -> accounts.save(duplicate))
 				.as("username is globally unique, not per site")
-				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffDomainException.UsernameAlreadyExists.class);
+				.isInstanceOf(cn.tripcrm.cms.server.staff.domain.StaffDomainException.UsernameAlreadyExists.class);
 	}
 
 	@Test
@@ -87,10 +87,10 @@ class SuperAdminBootstrapTest extends HttpApiSeamTest {
 	void anAccountIsNotAStaffAccountWithoutALoginUsername() {
 		assertThatThrownBy(() -> StaffAccount.withHashedPassword("   ", FAKE_HASH, PlatformRole.SUPER_ADMIN,
 				Instant.now()))
-				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffDomainException.InvalidData.class);
+				.isInstanceOf(cn.tripcrm.cms.server.staff.domain.StaffDomainException.InvalidData.class);
 		assertThatThrownBy(() -> StaffAccount.withHashedPassword(null, FAKE_HASH, PlatformRole.SUPER_ADMIN,
 				Instant.now()))
-				.isInstanceOf(cn.tripcrm.cms.server.domain.staff.StaffDomainException.InvalidData.class);
+				.isInstanceOf(cn.tripcrm.cms.server.staff.domain.StaffDomainException.InvalidData.class);
 	}
 
 	private int accountCount() {

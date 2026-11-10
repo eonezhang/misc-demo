@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.application.article.ScheduledPublicationPublisher;
-import cn.tripcrm.cms.server.domain.staff.PasswordHasher;
+import cn.tripcrm.cms.server.article.application.ScheduledPublicationPublisher;
+import cn.tripcrm.cms.server.staff.domain.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import cn.tripcrm.cms.server.support.MutableClock;
 import org.junit.jupiter.api.AfterEach;

@@ -1,8 +1,8 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.application.staff.SuperAdminBootstrap;
-import cn.tripcrm.cms.server.domain.staff.StaffAccount;
-import cn.tripcrm.cms.server.domain.staff.StaffAccountRepository;
+import cn.tripcrm.cms.server.staff.application.SuperAdminBootstrap;
+import cn.tripcrm.cms.server.staff.domain.StaffAccount;
+import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

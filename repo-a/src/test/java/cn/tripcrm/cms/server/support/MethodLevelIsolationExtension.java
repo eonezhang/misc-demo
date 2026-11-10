@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server.support;
 
 
-import cn.tripcrm.cms.server.application.staff.SuperAdminBootstrap;
+import cn.tripcrm.cms.server.staff.application.SuperAdminBootstrap;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.extension.*;
 import org.springframework.context.ApplicationContext;

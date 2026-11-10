@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.tag.Tag;
-import cn.tripcrm.cms.server.domain.tag.TagDomainException;
+import cn.tripcrm.cms.server.tag.domain.Tag;
+import cn.tripcrm.cms.server.tag.domain.TagDomainException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

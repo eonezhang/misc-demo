@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.staff.PasswordHasher;
+import cn.tripcrm.cms.server.staff.domain.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

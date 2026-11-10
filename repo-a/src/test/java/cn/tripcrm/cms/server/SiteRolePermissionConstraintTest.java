@@ -1,9 +1,9 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.domain.staff.Permission;
-import cn.tripcrm.cms.server.domain.staff.PlatformRole;
-import cn.tripcrm.cms.server.domain.staff.SiteRolePermissions;
-import cn.tripcrm.cms.server.domain.staff.StaffDomainException;
+import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.staff.domain.PlatformRole;
+import cn.tripcrm.cms.server.staff.domain.SiteRolePermissions;
+import cn.tripcrm.cms.server.staff.domain.StaffDomainException;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;

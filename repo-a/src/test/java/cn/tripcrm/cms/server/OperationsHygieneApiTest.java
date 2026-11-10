@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server;
 
-import cn.tripcrm.cms.server.infrastructure.startup.DevDataSeedRunner;
+import cn.tripcrm.cms.server.common.seed.DevDataSeedRunner;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ConfigurableApplicationContext;
