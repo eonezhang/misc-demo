@@ -1,10 +1,55 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { publicApi } from '../api/client';
 import { PageResponse, PublicArticleSummary } from '../api/types';
 import { useSite } from '../components/SiteLayout';
 import { ArticleCard } from '../components/ArticleCard';
-import { Search, LayoutGrid, ListFilter, ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react';
+import { Search, LayoutGrid, ListFilter, ArrowLeft, ArrowRight, RotateCcw, AlertCircle } from 'lucide-react';
+
+interface SearchBarProps {
+  initialValue: string;
+  onSearch: (value: string | null) => void;
+}
+
+const SearchBar: React.FC<SearchBarProps> = React.memo(({ initialValue, onSearch }) => {
+  const [value, setValue] = useState(initialValue);
+
+  useEffect(() => {
+    setValue(initialValue);
+  }, [initialValue]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSearch(value.trim() || null);
+  };
+
+  const handleClear = () => {
+    setValue('');
+    onSearch(null);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex-1 flex items-center gap-2 bg-[#f4f7f0] rounded-xl px-4 py-2.5 border border-[#dee6da] focus-within:border-forest">
+      <Search className="w-4 h-4 text-[#738875]" />
+      <input
+        type="search"
+        placeholder="按标题搜索文章..."
+        value={value}
+        onChange={e => setValue(e.target.value)}
+        className="bg-transparent text-xs sm:text-sm w-full outline-none text-ink placeholder:text-[#8ea090]"
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={handleClear}
+          className="text-xs text-[#8da08e] hover:text-ink"
+        >
+          清空
+        </button>
+      ) : null}
+    </form>
+  );
+});
 
 export const ArticlesPage: React.FC = () => {
   const { siteCode, navigation } = useSite();
@@ -14,73 +59,102 @@ export const ArticlesPage: React.FC = () => {
   const tagSlug = searchParams.get('tag') || '';
   const qParam = searchParams.get('q') || '';
   const sortParam = searchParams.get('sort') || '-publishedAt';
-  const pageParam = parseInt(searchParams.get('page') || '0', 10);
+  const rawPage = parseInt(searchParams.get('page') || '0', 10);
+  const pageParam = Number.isNaN(rawPage) || rawPage < 0 ? 0 : rawPage;
 
   const [articlesData, setArticlesData] = useState<PageResponse<PublicArticleSummary> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
-  const [searchInput, setSearchInput] = useState(qParam);
 
-  const fetchArticles = useCallback(() => {
+  // 消除竞态与清理：使用 active 状态位忽略过期与 StrictMode 重挂载响应
+  useEffect(() => {
+    let active = true;
     setLoading(true);
+    setError(null);
+
     publicApi
-      .getArticles(siteCode, {
-        columnCode: columnCode || undefined,
-        tagSlug: tagSlug || undefined,
-        q: qParam || undefined,
-        sort: sortParam,
-        page: pageParam,
-        size: 9,
-      })
+      .getArticles(
+        siteCode,
+        {
+          columnCode: columnCode || undefined,
+          tagSlug: tagSlug || undefined,
+          q: qParam || undefined,
+          sort: sortParam,
+          page: pageParam,
+          size: 9,
+        }
+      )
       .then(res => {
+        if (!active) return;
         setArticlesData(res);
         setLoading(false);
       })
-      .catch(() => {
+      .catch(err => {
+        if (!active) return;
+        setError(err.message || '获取文章列表失败，请稍后重试');
         setLoading(false);
       });
-  }, [siteCode, columnCode, tagSlug, qParam, sortParam, pageParam]);
 
-  useEffect(() => {
-    fetchArticles();
-  }, [fetchArticles]);
+    return () => {
+      active = false;
+    };
+  }, [siteCode, columnCode, tagSlug, qParam, sortParam, pageParam, retryCount]);
 
-  const updateParam = (key: string, value: string | null) => {
-    const sp = new URLSearchParams(searchParams);
-    if (value) {
-      sp.set(key, value);
-    } else {
-      sp.delete(key);
+  const updateParam = useCallback((key: string, value: string | null) => {
+    setSearchParams(prev => {
+      const sp = new URLSearchParams(prev);
+      if (value) {
+        sp.set(key, value);
+      } else {
+        sp.delete(key);
+      }
+      // 当重置筛选维度时，回到第 0 页
+      if (key !== 'page') {
+        sp.set('page', '0');
+      }
+      return sp;
+    });
+  }, [setSearchParams]);
+
+  const handleSearch = useCallback((val: string | null) => {
+    updateParam('q', val);
+  }, [updateParam]);
+
+  const handleResetFilters = useCallback(() => {
+    setSearchParams(prev => {
+      const sp = new URLSearchParams();
+      const currentSite = prev.get('site');
+      if (currentSite) sp.set('site', currentSite);
+      return sp;
+    });
+  }, [setSearchParams]);
+
+  // 扁平化栏目列表：使用 useMemo 避免每次渲染都遍历导航树
+  const allColumns = useMemo(() => {
+    const list: Array<{ code: string; name: string }> = [];
+    navigation.forEach(parent => {
+      list.push({ code: parent.code, name: parent.name });
+      if (parent.children) {
+        parent.children.forEach(child => {
+          list.push({ code: child.code, name: `↳ ${child.name}` });
+        });
+      }
+    });
+    return list;
+  }, [navigation]);
+
+  const activeColumnName = useMemo(() => {
+    for (const parent of navigation) {
+      if (parent.code === columnCode) return parent.name;
+      const child = parent.children?.find(c => c.code === columnCode);
+      if (child) return child.name;
     }
-    // 当重置筛选维度时，回到第 0 页
-    if (key !== 'page') {
-      sp.set('page', '0');
-    }
-    setSearchParams(sp);
-  };
+    return columnCode;
+  }, [navigation, columnCode]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateParam('q', searchInput.trim() || null);
-  };
-
-  const handleResetFilters = () => {
-    setSearchInput('');
-    const sp = new URLSearchParams();
-    if (searchParams.get('site')) sp.set('site', searchParams.get('site')!);
-    setSearchParams(sp);
-  };
-
-  // 扁平化栏目列表
-  const allColumns: Array<{ code: string; name: string }> = [];
-  navigation.forEach(parent => {
-    allColumns.push({ code: parent.code, name: parent.name });
-    if (parent.children) {
-      parent.children.forEach(child => {
-        allColumns.push({ code: child.code, name: `↳ ${child.name}` });
-      });
-    }
-  });
+  const hasActiveFilter = Boolean(columnCode || tagSlug || qParam);
 
   return (
     <div className="space-y-8">
@@ -101,28 +175,7 @@ export const ArticlesPage: React.FC = () => {
       <div className="bg-white p-5 rounded-2xl border border-[#e3ebdd] shadow-sm space-y-4">
         {/* 顶部搜索与排序 */}
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
-          <form onSubmit={handleSearchSubmit} className="flex-1 flex items-center gap-2 bg-[#f4f7f0] rounded-xl px-4 py-2.5 border border-[#dee6da] focus-within:border-forest">
-            <Search className="w-4 h-4 text-[#738875]" />
-            <input
-              type="search"
-              placeholder="按标题搜索文章..."
-              value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
-              className="bg-transparent text-xs sm:text-sm w-full outline-none text-ink placeholder:text-[#8ea090]"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchInput('');
-                  updateParam('q', null);
-                }}
-                className="text-xs text-[#8da08e] hover:text-ink"
-              >
-                清空
-              </button>
-            )}
-          </form>
+          <SearchBar initialValue={qParam} onSearch={handleSearch} />
 
           <div className="flex items-center gap-3 shrink-0">
             {/* 排序选择器 */}
@@ -190,13 +243,13 @@ export const ArticlesPage: React.FC = () => {
         </div>
 
         {/* 活跃筛选指示 */}
-        {(columnCode || tagSlug || qParam) && (
+        {hasActiveFilter ? (
           <div className="pt-2 flex items-center justify-between text-xs text-[#6e8571] bg-forest-soft/60 px-3 py-1.5 rounded-lg">
             <div className="flex items-center gap-2 flex-wrap">
               <span>当前筛选条件:</span>
-              {columnCode && <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">栏目: {columnCode}</span>}
-              {tagSlug && <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">标签: #{tagSlug}</span>}
-              {qParam && <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">标题包含: "{qParam}"</span>}
+              {columnCode ? <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">栏目: {activeColumnName}</span> : null}
+              {tagSlug ? <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">标签: #{tagSlug}</span> : null}
+              {qParam ? <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">标题包含: "{qParam}"</span> : null}
             </div>
             <button
               type="button"
@@ -206,14 +259,27 @@ export const ArticlesPage: React.FC = () => {
               <RotateCcw className="w-3 h-3" /> 重置所有
             </button>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* 文章列表展示区 */}
-      {loading ? (
+      {loading && !articlesData ? (
         <div className="py-20 text-center">
           <div className="inline-block w-8 h-8 border-3 border-forest border-t-transparent rounded-full animate-spin mb-3" />
           <p className="text-xs text-[#7e9281]">正在加载文章内容...</p>
+        </div>
+      ) : error && !articlesData ? (
+        <div className="py-20 text-center bg-white rounded-2xl border border-[#ebd7ce] p-8 max-w-md mx-auto">
+          <AlertCircle className="w-10 h-10 text-terracotta mx-auto mb-3" />
+          <h3 className="font-serif text-lg font-bold text-ink mb-1">加载文章列表失败</h3>
+          <p className="text-xs text-[#718774] mb-4">{error}</p>
+          <button
+            type="button"
+            onClick={() => setRetryCount(c => c + 1)}
+            className="text-xs font-semibold bg-forest text-white px-4 py-2 rounded-full hover:bg-forest-dark transition-colors"
+          >
+            重试加载
+          </button>
         </div>
       ) : !articlesData || articlesData.items.length === 0 ? (
         <div className="py-20 text-center bg-white rounded-2xl border border-[#e1e9db] p-8">
@@ -229,7 +295,7 @@ export const ArticlesPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className={`space-y-8 transition-opacity duration-200 ${loading ? 'opacity-60 pointer-events-none' : ''}`}>
           {viewMode === 'card' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {articlesData.items.map(art => (

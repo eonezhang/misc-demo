@@ -28,13 +28,18 @@ export interface NavigationNode {
   children: NavigationNode[];
 }
 
+export interface PublicTag {
+  id: number;
+  name: string;
+}
+
 export interface PublicArticleSummary {
   id?: number;
   slug: string;
   title: string;
   summary: string;
   columnCode: string;
-  tags: string[];
+  tags: PublicTag[];
   publishedAt: string;
   views: number;
   accessPolicy: 'FREE' | 'SUBSCRIBED';
@@ -54,7 +59,7 @@ export interface PublicArticleDetail {
   title: string;
   summary: string;
   columnCode: string;
-  tags: string[];
+  tags: PublicTag[];
   publishedAt: string;
   views: number;
   accessPolicy: 'FREE' | 'SUBSCRIBED';
@@ -68,6 +73,7 @@ export interface HomepageModule {
   size?: number;
   columnCode?: string;
   bannerArticleId?: number;
+  items: PublicArticleSummary[];
   articles: PublicArticleSummary[];
 }
 

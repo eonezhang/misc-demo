@@ -5,20 +5,22 @@ import { PublicArticleSummary } from '../api/types';
 
 interface ArticleCardProps {
   article: PublicArticleSummary;
-  variant?: 'card' | 'list' | 'featured';
+  variant?: 'card' | 'list';
 }
 
-export const ArticleCard: React.FC<ArticleCardProps> = ({
+const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+
+export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
   article,
   variant = 'card',
-}) => {
+}) {
   const isSubscribed = article.accessPolicy === 'SUBSCRIBED';
   const formattedDate = article.publishedAt
-    ? new Date(article.publishedAt).toLocaleDateString('zh-CN', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      })
+    ? dateFormatter.format(new Date(article.publishedAt))
     : '';
 
   if (variant === 'list') {
@@ -55,8 +57,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           </span>
           <Link
             to={`/articles/${article.slug}`}
-            className="p-2 rounded-full border border-[#dce5d8] text-forest group-hover:bg-forest group-hover:text-white transition-all"
-            aria-label="阅读正文"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="p-2 rounded-full border border-[#dce5d8] text-forest group-hover:bg-forest group-hover:text-white transition-colors"
           >
             <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -67,18 +70,24 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
 
   // Card Variant
   return (
-    <article className="group bg-white rounded-xl border border-[#e4ebe0] overflow-hidden hover:shadow-lg hover:border-[#ccd9c6] transition-all flex flex-col h-full">
-      {/* 封面图 */}
-      <Link to={`/articles/${article.slug}`} className="block aspect-[16/10] overflow-hidden bg-[#eaf0e6] relative">
+    <article className="group bg-white rounded-xl border border-[#e4ebe0] overflow-hidden hover:shadow-lg hover:border-[#ccd9c6] transition-[box-shadow,border-color] flex flex-col h-full">
+      {/* 封面图（作为视觉辅助区域，键盘主焦点由下方的标题承担） */}
+      <Link
+        to={`/articles/${article.slug}`}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="block aspect-[16/10] overflow-hidden bg-[#eaf0e6] relative"
+      >
         {article.coverMediaUrl ? (
           <img
             src={article.coverMediaUrl}
             alt={article.title}
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#eff4eb] to-[#e4ede0]">
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-linear-to-br from-[#eff4eb] to-[#e4ede0]">
             <span className="text-3xl text-forest/40 font-serif mb-2">✳</span>
             <span className="text-xs text-[#718774] font-serif font-semibold">{article.title}</span>
           </div>
@@ -86,7 +95,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
 
         {/* 访问策略标签 */}
         {isSubscribed && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 text-[11px] font-bold bg-[#fffdfa]/95 text-terracotta px-2.5 py-1 rounded-full shadow-sm backdrop-blur border border-[#f5ded2]">
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1 text-[11px] font-bold bg-[#fffdfa]/95 text-terracotta px-2.5 py-1 rounded-full shadow-sm border border-[#f5ded2]">
             <Lock className="w-3 h-3" /> 专享
           </span>
         )}
@@ -115,8 +124,8 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         <div className="pt-3 border-t border-[#f0f4ee] flex items-center justify-between text-xs text-[#8fa291]">
           <div className="flex items-center gap-1.5 flex-wrap">
             {article.tags.slice(0, 3).map(tag => (
-              <span key={tag} className="text-[10px] bg-[#f2f7ef] text-[#557158] px-2 py-0.5 rounded-full font-medium">
-                #{tag}
+              <span key={tag.id} className="text-[10px] bg-[#f2f7ef] text-[#557158] px-2 py-0.5 rounded-full font-medium">
+                #{tag.name}
               </span>
             ))}
           </div>
@@ -128,4 +137,4 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       </div>
     </article>
   );
-};
+});

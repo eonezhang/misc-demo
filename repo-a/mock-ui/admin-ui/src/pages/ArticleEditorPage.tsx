@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { adminApi, AdminApiError } from '../api/client';
@@ -16,6 +16,67 @@ import {
   Sparkles,
   Columns,
 } from 'lucide-react';
+
+interface ArticlePreviewProps {
+  title: string;
+  summary: string;
+  bodyMarkdown: string;
+}
+
+interface MarkdownRuntime {
+  parse: (markdown: string) => string;
+  sanitize: (html: string) => string;
+}
+
+let markdownRuntimePromise: Promise<MarkdownRuntime> | undefined;
+const loadMarkdownRuntime = () =>
+  (markdownRuntimePromise ??= Promise.all([import('marked'), import('dompurify')]).then(([markedModule, purifyModule]) => ({
+    parse: markdown => markedModule.marked.parse(markdown, { async: false }),
+    sanitize: html => purifyModule.default.sanitize(html),
+  })));
+
+const ArticlePreview = memo(function ArticlePreview({ title, summary, bodyMarkdown }: ArticlePreviewProps) {
+  const [bodyHtml, setBodyHtml] = useState('');
+
+  useEffect(() => {
+    if (!bodyMarkdown.trim()) return;
+    let ignore = false;
+    loadMarkdownRuntime().then(({ parse, sanitize }) => {
+      if (!ignore) setBodyHtml(sanitize(parse(bodyMarkdown)));
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [bodyMarkdown]);
+
+  return (
+    <div className="bg-white rounded-2xl border border-[#e2ebd9] p-5 shadow-sm space-y-3">
+      <div className="flex items-center justify-between border-b border-[#edf3ea] pb-2 text-xs font-semibold text-ink">
+        <span>实时效果预览</span>
+        <span className="text-[10px] text-[#869988] font-mono">Preview</span>
+      </div>
+
+      <div className="max-h-[600px] overflow-y-auto pr-1">
+        <h1 className="font-serif font-bold text-xl text-ink mb-2">
+          {title || '文章标题预览'}
+        </h1>
+        {summary && (
+          <div className="p-3 bg-[#f2f6ee] rounded-lg text-xs italic text-[#3f5745] mb-3">
+            {summary}
+          </div>
+        )}
+        {bodyMarkdown.trim() ? (
+          <div
+            className="admin-markdown-preview text-xs leading-relaxed font-sans text-ink"
+            dangerouslySetInnerHTML={{ __html: bodyHtml }}
+          />
+        ) : (
+          <div className="text-xs text-[#8aa08e]">正文暂无内容...</div>
+        )}
+      </div>
+    </div>
+  );
+});
 
 export const ArticleEditorPage: React.FC = () => {
   const { currentSite, identity } = useAuth();
@@ -56,19 +117,67 @@ export const ArticleEditorPage: React.FC = () => {
   // 视图与全屏
   const [previewOpen, setPreviewOpen] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const skipLoadForIdRef = useRef<number | null>(null);
+  const deferredTitle = useDeferredValue(title);
+  const deferredSummary = useDeferredValue(summary);
+  const deferredBody = useDeferredValue(bodyMarkdown);
+
+  const toastSeqRef = useRef(0);
+  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach(timer => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const addToast = (type: 'success' | 'warning' | 'error', text: string) => {
-    const toastId = String(Date.now());
+    toastSeqRef.current += 1;
+    const toastId = `toast-${toastSeqRef.current}`;
     setToasts(prev => [...prev, { id: toastId, type, text }]);
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      toastTimersRef.current.delete(toastId);
       setToasts(prev => prev.filter(t => t.id !== toastId));
     }, 4000);
+    toastTimersRef.current.set(toastId, timer);
   };
+
+  // 将文章数据回填到表单
+  const applyArticle = useCallback((art: AdminArticle) => {
+    setArticle(art);
+    setTitle(art.title);
+    setSlug(art.slug);
+    setSummary(art.summary || '');
+    setBodyMarkdown(art.bodyMarkdown || '');
+    setColumnId(art.columnId || undefined);
+    setTags((art.tags || []).map(t => t.name));
+    setCoverMediaId(art.coverMediaId || undefined);
+    setCoverMediaUrl(art.coverMediaUrl || null);
+    setAccessPolicy(art.accessPolicy);
+    setExpectedVersion(art.version);
+    if (art.seo) {
+      setSeoTitle(art.seo.title || '');
+      setSeoDesc(art.seo.description || '');
+      setSeoKeywords(art.seo.keywords?.join(', ') || '');
+    }
+  }, []);
 
   // 加载栏目与标签词表
   useEffect(() => {
-    adminApi.getColumns(currentSite).then(setColumns).catch(() => {});
-    adminApi.getTags(currentSite).then(setExistingTags).catch(() => {});
+    let ignore = false;
+    adminApi
+      .getColumns(currentSite)
+      .then(data => { if (!ignore) setColumns(data); })
+      .catch(err => { if (!ignore) addToast('error', (err as Error).message || '加载栏目失败'); });
+    adminApi
+      .getTags(currentSite)
+      .then(data => { if (!ignore) setExistingTags(data); })
+      .catch(err => { if (!ignore) addToast('error', (err as Error).message || '加载标签失败'); });
+    return () => {
+      ignore = true;
+    };
   }, [currentSite]);
 
   // 加载已有文章数据
@@ -76,34 +185,29 @@ export const ArticleEditorPage: React.FC = () => {
     if (isNew) return;
     const articleId = parseInt(id, 10);
     if (isNaN(articleId)) return;
+    if (skipLoadForIdRef.current === articleId) {
+      skipLoadForIdRef.current = null;
+      return;
+    }
 
+    let ignore = false;
     setLoading(true);
     adminApi
       .getArticle(currentSite, articleId)
       .then(art => {
-        setArticle(art);
-        setTitle(art.title);
-        setSlug(art.slug);
-        setSummary(art.summary || '');
-        setBodyMarkdown(art.bodyMarkdown || '');
-        setColumnId(art.columnId || undefined);
-        setTags(art.tags || []);
-        setCoverMediaId(art.coverMediaId || undefined);
-        setCoverMediaUrl(art.coverMediaUrl || null);
-        setAccessPolicy(art.accessPolicy);
-        setExpectedVersion(art.version);
-        if (art.seo) {
-          setSeoTitle(art.seo.title || '');
-          setSeoDesc(art.seo.description || '');
-          setSeoKeywords(art.seo.keywords?.join(', ') || '');
-        }
+        if (ignore) return;
+        applyArticle(art);
         setLoading(false);
       })
       .catch(err => {
+        if (ignore) return;
         addToast('error', (err as Error).message || '加载文章详情失败');
         setLoading(false);
       });
-  }, [isNew, id, currentSite]);
+    return () => {
+      ignore = true;
+    };
+  }, [isNew, id, currentSite, applyArticle]);
 
   // 自动从标题生成 slug 占位
   const handleAutoSlug = () => {
@@ -172,7 +276,7 @@ export const ArticleEditorPage: React.FC = () => {
       summary: summary.trim() || undefined,
       bodyMarkdown,
       columnId,
-      tags,
+      tagNames: tags,
       coverMediaId,
       accessPolicy,
       seo: {
@@ -185,8 +289,10 @@ export const ArticleEditorPage: React.FC = () => {
     try {
       if (isNew) {
         const created = await adminApi.createArticle(currentSite, payload);
+        skipLoadForIdRef.current = created.id;
+        applyArticle(created);
         addToast('success', '草稿创建成功！');
-        navigate(`/articles/${created.id}`);
+        navigate(`/articles/${created.id}/edit`);
       } else {
         const updated = await adminApi.updateArticle(currentSite, article!.id, {
           expectedVersion,
@@ -237,12 +343,12 @@ export const ArticleEditorPage: React.FC = () => {
     return <div className="py-20 text-center text-xs text-[#718573]">正在加载草稿数据...</div>;
   }
 
-  const isAuthor = isNew || identity?.username === article?.authorUsername;
+  const isAuthor = isNew || (identity != null && identity.staffAccountId === article?.authorId);
   const isEditable = isNew || (article?.reviewState === 'DRAFT' || article?.reviewState === 'REJECTED');
 
   return (
     <div className="space-y-6">
-      <ToastContainer toasts={toasts} onDismiss={id => setToasts(t => t.filter(x => x.id !== id))} />
+      <ToastContainer toasts={toasts} onDismiss={toastId => setToasts(t => t.filter(x => x.id !== toastId))} />
 
       {/* 顶部操作条 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2ebd9] pb-4">
@@ -627,27 +733,7 @@ export const ArticleEditorPage: React.FC = () => {
             </div>
 
             {/* Markdown 渲染预览 */}
-            <div className="bg-white rounded-2xl border border-[#e2ebd9] p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-[#edf3ea] pb-2 text-xs font-semibold text-ink">
-                <span>实时效果预览</span>
-                <span className="text-[10px] text-[#869988] font-mono">Preview</span>
-              </div>
-
-              <div className="max-h-[600px] overflow-y-auto pr-1">
-                <h1 className="font-serif font-bold text-xl text-ink mb-2">
-                  {title || '文章标题预览'}
-                </h1>
-                {summary && (
-                  <div className="p-3 bg-[#f2f6ee] rounded-lg text-xs italic text-[#3f5745] mb-3">
-                    {summary}
-                  </div>
-                )}
-                {/* 简易预览正文 */}
-                <div className="admin-markdown-preview text-xs leading-relaxed whitespace-pre-wrap font-sans text-ink">
-                  {bodyMarkdown || '正文暂无内容...'}
-                </div>
-              </div>
-            </div>
+            <ArticlePreview title={deferredTitle} summary={deferredSummary} bodyMarkdown={deferredBody} />
           </div>
         )}
       </div>

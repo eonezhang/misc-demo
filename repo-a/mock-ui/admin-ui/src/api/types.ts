@@ -26,6 +26,11 @@ export interface ApiProblem {
   [key: string]: unknown;
 }
 
+export interface ArticleTag {
+  id: number;
+  name: string;
+}
+
 export interface AdminArticle {
   id: number;
   siteCode: string;
@@ -36,7 +41,7 @@ export interface AdminArticle {
   bodyHtml: string;
   columnId: number | null;
   columnName: string | null;
-  tags: string[];
+  tags: ArticleTag[];
   coverMediaId: number | null;
   coverMediaUrl: string | null;
   accessPolicy: 'FREE' | 'SUBSCRIBED';
@@ -89,6 +94,7 @@ export interface ColumnItem {
   parentCode: string | null;
   sortOrder: number;
   enabled: boolean;
+  version: number;
   seo?: {
     title?: string;
     description?: string;
@@ -102,6 +108,7 @@ export interface TagItem {
   normalizedName: string;
   active: boolean;
   referencedCount: number;
+  version: number;
 }
 
 export interface SiteConfigItem {

@@ -11,7 +11,7 @@ interface NavbarProps {
   onSelectSite: (code: string) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
+export const Navbar: React.FC<NavbarProps> = React.memo(({
   siteCode,
   config,
   navigation,
@@ -130,7 +130,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* 移动端抽屉菜单 */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#e5ebe0] bg-[#fffefb] px-4 py-5 shadow-2xl">
+          <div className="lg:hidden border-t border-[#e5ebe0] bg-[#fffefb] px-4 py-5 shadow-2xl max-h-[calc(100vh-4rem)] overflow-y-auto">
             <form onSubmit={handleSearch} className="flex items-center gap-2 bg-[#f4f6ef] rounded-lg px-3 py-2.5 mb-4 border border-[#e1e7dc]">
               <Search className="w-4 h-4 text-[#798e7c]" />
               <input
@@ -188,4 +188,4 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
     </>
   );
-};
+});

@@ -73,6 +73,7 @@ export const ColumnsPage: React.FC = () => {
     try {
       if (editingCol) {
         await adminApi.updateColumn(currentSite, editingCol.id, {
+          expectedVersion: editingCol.version,
           code: code.trim(),
           name: name.trim(),
           parentCode: parentCode || undefined,

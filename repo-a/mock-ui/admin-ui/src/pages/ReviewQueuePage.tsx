@@ -125,7 +125,7 @@ export const ReviewQueuePage: React.FC = () => {
     }
   };
 
-  const isSelfAudit = selectedArticle && identity?.username === selectedArticle.authorUsername;
+  const isSelfAudit = selectedArticle && identity != null && identity.staffAccountId === selectedArticle.authorId;
 
   return (
     <div className="space-y-6">
@@ -164,7 +164,7 @@ export const ReviewQueuePage: React.FC = () => {
         ) : (
           <div className="divide-y divide-[#edf2ea]">
             {queue.map(item => {
-              const isMine = identity?.username === item.authorUsername;
+              const isMine = identity != null && identity.staffAccountId === item.authorId;
               return (
                 <div
                   key={item.id}

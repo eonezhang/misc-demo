@@ -5,6 +5,8 @@
 # 连到仓库自有的 docker-compose.dev.yml：那边的宿主机端口刻意避开相邻项目占用的
 # 5432/6379。环境变量仍可覆盖（沿用默认档同一组变量名），未被 dev profile 激活时
 # 默认档的 localhost:5432/6379 不变（集成测试由 Testcontainers 随机端口注入）。
+server:
+  port: ${SERVER_PORT:38080}
 spring:
   datasource:
     url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/cms_dev}

@@ -5,6 +5,12 @@ import { PublicArticleDetail } from '../api/types';
 import { useSite } from '../components/SiteLayout';
 import { ArrowLeft, Eye, Lock, ShieldAlert, Sparkles } from 'lucide-react';
 
+const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
 export const ArticleDetailPage: React.FC = () => {
   const { siteCode, config } = useSite();
   const { slug } = useParams<{ slug: string }>();
@@ -13,8 +19,14 @@ export const ArticleDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // 1. 数据请求 Effect：仅随 siteCode 和 slug 变化，不受 config.siteName 异步到达干扰
   useEffect(() => {
-    if (!slug) return;
+    if (!slug) {
+      setLoading(false);
+      setError('未指定文章标识');
+      return;
+    }
+
     let active = true;
     setLoading(true);
     setError(null);
@@ -22,28 +34,34 @@ export const ArticleDetailPage: React.FC = () => {
     publicApi
       .getArticleDetail(siteCode, slug)
       .then(res => {
-        if (active) {
-          setArticle(res);
-          setLoading(false);
-          // 动态设置浏览器标题
-          if (res.effectiveSeo?.title) {
-            document.title = res.effectiveSeo.title;
-          } else {
-            document.title = `${res.title} — ${config.siteName || siteCode}`;
-          }
-        }
+        if (!active) return;
+        setArticle(res);
+        setLoading(false);
       })
       .catch(err => {
-        if (active) {
-          setError(err.message || '文章不存在或已被撤回');
-          setLoading(false);
-        }
+        if (!active) return;
+        setError(err.message || '文章不存在或已被撤回');
+        setLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [siteCode, slug, config.siteName]);
+  }, [siteCode, slug]);
+
+  // 2. 标题同步 Effect：拆分独立，并在组件卸载时恢复原网页标题
+  useEffect(() => {
+    if (!article) return;
+    const originalTitle = document.title;
+    if (article.effectiveSeo?.title) {
+      document.title = article.effectiveSeo.title;
+    } else {
+      document.title = `${article.title} — ${config.siteName || siteCode}`;
+    }
+    return () => {
+      document.title = originalTitle;
+    };
+  }, [article, config.siteName, siteCode]);
 
   if (loading) {
     return (
@@ -75,11 +93,7 @@ export const ArticleDetailPage: React.FC = () => {
   const isSubscribedOnly = article.accessPolicy === 'SUBSCRIBED';
   const hasFullContent = Boolean(article.bodyHtml);
   const formattedDate = article.publishedAt
-    ? new Date(article.publishedAt).toLocaleDateString('zh-CN', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
+    ? dateFormatter.format(new Date(article.publishedAt))
     : '';
 
   return (
@@ -121,11 +135,11 @@ export const ArticleDetailPage: React.FC = () => {
           <div className="flex items-center gap-2 flex-wrap pt-2">
             {article.tags.map(tag => (
               <Link
-                key={tag}
-                to={`/articles?tag=${encodeURIComponent(tag)}`}
+                key={tag.id}
+                to={`/articles?tag=${encodeURIComponent(tag.name)}`}
                 className="text-xs bg-forest-soft hover:bg-forest-light text-[#4a6b50] px-3 py-1 rounded-full transition-colors"
               >
-                #{tag}
+                #{tag.name}
               </Link>
             ))}
           </div>
@@ -138,6 +152,8 @@ export const ArticleDetailPage: React.FC = () => {
           <img
             src={article.coverMediaUrl}
             alt={article.title}
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover"
           />
         </div>
@@ -161,7 +177,7 @@ export const ArticleDetailPage: React.FC = () => {
         />
       ) : (
         /* 受保护订阅文章：正文遮蔽与订阅引导墙 (Paywall) */
-        <div className="mt-8 relative rounded-2xl border border-[#e5d4cb] bg-gradient-to-b from-[#faf6f3] to-[#fbf0ea] p-8 sm:p-12 text-center shadow-lg space-y-6 overflow-hidden">
+        <div className="mt-8 relative rounded-2xl border border-[#e5d4cb] bg-linear-to-b from-[#faf6f3] to-[#fbf0ea] p-8 sm:p-12 text-center shadow-lg space-y-6 overflow-hidden">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-terracotta text-white shadow-md mx-auto">
             <Lock className="w-6 h-6" />
           </div>

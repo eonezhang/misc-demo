@@ -1,4 +1,4 @@
-import React, { useEffect, useState, createContext, useContext } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, createContext, useContext } from 'react';
 import { Outlet, useSearchParams } from 'react-router-dom';
 import { publicApi } from '../api/client';
 import { NavigationNode, PublicSiteConfig, SiteInfo } from '../api/types';
@@ -29,7 +29,7 @@ export const SiteLayout: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSite = searchParams.get('site');
   const [siteCode, setSiteCodeState] = useState<string>(
-    urlSite || localStorage.getItem('cms_public_site_code') || 'huatian'
+    () => urlSite || localStorage.getItem('cms_public_site_code') || 'huatian'
   );
 
   const [siteInfo, setSiteInfo] = useState<SiteInfo | null>(null);
@@ -37,13 +37,23 @@ export const SiteLayout: React.FC = () => {
   const [navigation, setNavigation] = useState<NavigationNode[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const changeSite = (code: string) => {
+  // 当外部/浏览器前进后退修改了 ?site 参数时，同步 siteCode 状态
+  useEffect(() => {
+    if (urlSite && urlSite !== siteCode) {
+      setSiteCodeState(urlSite);
+      localStorage.setItem('cms_public_site_code', urlSite);
+    }
+  }, [urlSite, siteCode]);
+
+  const changeSite = useCallback((code: string) => {
     setSiteCodeState(code);
     localStorage.setItem('cms_public_site_code', code);
-    const newParams = new URLSearchParams(searchParams);
-    newParams.set('site', code);
-    setSearchParams(newParams);
-  };
+    setSearchParams(prev => {
+      const newParams = new URLSearchParams(prev);
+      newParams.set('site', code);
+      return newParams;
+    });
+  }, [setSearchParams]);
 
   useEffect(() => {
     let active = true;
@@ -66,17 +76,17 @@ export const SiteLayout: React.FC = () => {
     };
   }, [siteCode]);
 
+  const contextValue = useMemo<SiteContextType>(() => ({
+    siteCode,
+    setSiteCode: changeSite,
+    config,
+    navigation,
+    siteInfo,
+    loading,
+  }), [siteCode, changeSite, config, navigation, siteInfo, loading]);
+
   return (
-    <SiteContext.Provider
-      value={{
-        siteCode,
-        setSiteCode: changeSite,
-        config,
-        navigation,
-        siteInfo,
-        loading,
-      }}
-    >
+    <SiteContext.Provider value={contextValue}>
       <div className="min-h-screen flex flex-col bg-[#faf9f4] text-ink font-sans selection:bg-forest-light selection:text-forest-dark">
         <Navbar
           siteCode={siteCode}

@@ -51,6 +51,12 @@ export function normalizeHtmlMediaUrls(html: string | null | undefined): string 
   return html.replaceAll('https://localhost:8081/uploads/', '/uploads/');
 }
 
+function normalizeArticleMedia(article: AdminArticle): AdminArticle {
+  article.coverMediaUrl = normalizeMediaUrl(article.coverMediaUrl);
+  article.bodyHtml = normalizeHtmlMediaUrls(article.bodyHtml) || '';
+  return article;
+}
+
 async function request<T>(
   url: string,
   options: RequestInit = {}
@@ -99,6 +105,46 @@ async function request<T>(
   }
 
   return response.text() as unknown as T;
+}
+
+interface ColumnTreeNode {
+  id: number;
+  code: string;
+  name: string;
+  sortOrder: number;
+  enabled: boolean;
+  version: number;
+  children: ColumnTreeNode[];
+}
+
+// Backend returns a nested tree; the UI consumes a flat list with parent fields.
+function flattenColumnTree(nodes: ColumnTreeNode[], parent: ColumnTreeNode | null = null): ColumnItem[] {
+  return nodes.flatMap(node => [
+    {
+      id: node.id,
+      code: node.code,
+      name: node.name,
+      parentId: parent?.id ?? null,
+      parentCode: parent?.code ?? null,
+      sortOrder: node.sortOrder,
+      enabled: node.enabled,
+      version: node.version,
+    },
+    ...flattenColumnTree(node.children, node),
+  ]);
+}
+
+interface TagResponse {
+  id: number;
+  name: string;
+  enabled: boolean;
+  version: number;
+  referenceCount: number;
+}
+
+interface TagVocabularyResponse {
+  items: TagResponse[];
+  maxTagsPerArticle: number;
 }
 
 export const adminApi = {
@@ -158,9 +204,7 @@ export const adminApi = {
     const data = await request<AdminArticle>(
       `/api/admin/sites/${siteCode}/articles/${articleId}`
     );
-    data.coverMediaUrl = normalizeMediaUrl(data.coverMediaUrl);
-    data.bodyHtml = normalizeHtmlMediaUrls(data.bodyHtml) || '';
-    return data;
+    return normalizeArticleMedia(data);
   },
 
   createArticle(siteCode: string, payload: {
@@ -169,7 +213,7 @@ export const adminApi = {
     summary?: string;
     bodyMarkdown?: string;
     columnId?: number;
-    tags?: string[];
+    tagNames?: string[];
     coverMediaId?: number;
     accessPolicy?: 'FREE' | 'SUBSCRIBED';
     seo?: {
@@ -182,7 +226,7 @@ export const adminApi = {
     return request<AdminArticle>(`/api/admin/sites/${siteCode}/articles`, {
       method: 'POST',
       body: JSON.stringify(payload),
-    });
+    }).then(normalizeArticleMedia);
   },
 
   updateArticle(
@@ -195,7 +239,7 @@ export const adminApi = {
       summary?: string;
       bodyMarkdown?: string;
       columnId?: number;
-      tags?: string[];
+      tagNames?: string[];
       coverMediaId?: number;
       accessPolicy?: 'FREE' | 'SUBSCRIBED';
       seo?: {
@@ -340,8 +384,9 @@ export const adminApi = {
   },
 
   // 栏目管理
-  getColumns(siteCode: string): Promise<ColumnItem[]> {
-    return request<ColumnItem[]>(`/api/admin/sites/${siteCode}/columns`);
+  async getColumns(siteCode: string): Promise<ColumnItem[]> {
+    const data = await request<{ items: ColumnTreeNode[] }>(`/api/admin/sites/${siteCode}/columns`);
+    return flattenColumnTree(data.items);
   },
 
   createColumn(siteCode: string, payload: {
@@ -358,6 +403,7 @@ export const adminApi = {
   },
 
   updateColumn(siteCode: string, columnId: number, payload: {
+    expectedVersion: number;
     code: string;
     name: string;
     parentCode?: string;
@@ -378,8 +424,17 @@ export const adminApi = {
   },
 
   // 标签管理
-  getTags(siteCode: string): Promise<TagItem[]> {
-    return request<TagItem[]>(`/api/admin/sites/${siteCode}/tags`);
+  async getTags(siteCode: string): Promise<TagItem[]> {
+    const data = await request<TagVocabularyResponse>(`/api/admin/sites/${siteCode}/tags`);
+    return data.items.map(tag => ({
+      id: tag.id,
+      name: tag.name,
+      // Mirrors Tag.normalized() on the backend; the API does not return it.
+      normalizedName: tag.name.trim().toLowerCase(),
+      active: tag.enabled,
+      referencedCount: tag.referenceCount,
+      version: tag.version,
+    }));
   },
 
   createTag(siteCode: string, name: string): Promise<TagItem> {
@@ -389,24 +444,24 @@ export const adminApi = {
     });
   },
 
-  renameTag(siteCode: string, tagId: number, name: string): Promise<TagItem> {
+  renameTag(siteCode: string, tagId: number, name: string, expectedVersion: number): Promise<TagItem> {
     return request<TagItem>(`/api/admin/sites/${siteCode}/tags/${tagId}`, {
       method: 'PUT',
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, expectedVersion }),
     });
   },
 
-  mergeTag(siteCode: string, tagId: number, targetTagId: number): Promise<void> {
+  mergeTag(siteCode: string, tagId: number, targetTagId: number, expectedVersion: number): Promise<void> {
     return request<void>(`/api/admin/sites/${siteCode}/tags/${tagId}/merge`, {
       method: 'POST',
-      body: JSON.stringify({ targetTagId }),
+      body: JSON.stringify({ targetTagId, expectedVersion }),
     });
   },
 
-  deactivateTag(siteCode: string, tagId: number): Promise<void> {
+  deactivateTag(siteCode: string, tagId: number, expectedVersion: number): Promise<void> {
     return request<void>(`/api/admin/sites/${siteCode}/tags/${tagId}/deactivate`, {
       method: 'POST',
-      body: JSON.stringify({}),
+      body: JSON.stringify({ expectedVersion }),
     });
   },
 

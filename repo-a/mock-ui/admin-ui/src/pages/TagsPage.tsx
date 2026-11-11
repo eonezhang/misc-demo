@@ -67,7 +67,7 @@ export const TagsPage: React.FC = () => {
     if (!renameModal || !tagName.trim()) return;
     setSubmitting(true);
     try {
-      await adminApi.renameTag(currentSite, renameModal.id, tagName.trim());
+      await adminApi.renameTag(currentSite, renameModal.id, tagName.trim(), renameModal.version);
       addToast('success', `标签已重命名为 #${tagName}，所有挂载文章已同步更新`);
       setRenameModal(null);
       setTagName('');
@@ -85,7 +85,7 @@ export const TagsPage: React.FC = () => {
     if (!mergeModal || !targetTagId) return;
     setSubmitting(true);
     try {
-      await adminApi.mergeTag(currentSite, mergeModal.id, targetTagId);
+      await adminApi.mergeTag(currentSite, mergeModal.id, targetTagId, mergeModal.version);
       addToast('success', `已将 #${mergeModal.name} 的全部文章引用转移至目标标签，原标签已停用`);
       setMergeModal(null);
       fetchTags();
@@ -100,7 +100,7 @@ export const TagsPage: React.FC = () => {
   const handleDeactivate = async (item: TagItem) => {
     if (!window.confirm(`确定要停用标签 #${item.name} 吗？停用后作者不可再选该标签，历史文章仍保留。`)) return;
     try {
-      await adminApi.deactivateTag(currentSite, item.id);
+      await adminApi.deactivateTag(currentSite, item.id, item.version);
       addToast('success', `标签 #${item.name} 已停用`);
       fetchTags();
     } catch (err: unknown) {

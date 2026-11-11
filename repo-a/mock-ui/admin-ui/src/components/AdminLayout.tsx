@@ -35,6 +35,7 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [siteMenuOpen, setSiteMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -72,39 +73,56 @@ export const AdminLayout: React.FC = () => {
 
         <div className="flex items-center gap-3">
           {/* 站点切换器 */}
-          <div className="relative group">
-            <button className="flex items-center gap-2 bg-[#f0f4ec] hover:bg-[#e4ebde] text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#d8e2d4] text-ink transition-colors">
+          <div
+            className="relative"
+            onMouseEnter={() => setSiteMenuOpen(true)}
+            onMouseLeave={() => setSiteMenuOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setSiteMenuOpen(open => !open)}
+              aria-expanded={siteMenuOpen}
+              className="cursor-pointer flex items-center gap-2 bg-[#f0f4ec] hover:bg-[#e4ebde] text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#d8e2d4] text-ink transition-colors"
+            >
               <Globe2 className="w-3.5 h-3.5 text-forest" />
               <span>站点: <strong className="text-forest-dark">{siteName}</strong></span>
               <ChevronDown className="w-3 h-3 text-[#778a7a]" />
             </button>
 
-            <div className="absolute right-0 top-full mt-1 w-56 bg-white shadow-xl rounded-xl border border-[#dfe7dc] py-1.5 hidden group-hover:block z-50">
-              <div className="px-3 py-1 text-[10px] font-bold text-[#8ba08e] uppercase">切换管理站点</div>
-              {userSites.map(m => (
-                <button
-                  key={m.siteCode}
-                  type="button"
-                  onClick={() => setCurrentSite(m.siteCode)}
-                  className={`w-full text-left px-3 py-1.5 text-xs flex items-center justify-between hover:bg-forest-soft ${
-                    currentSite === m.siteCode ? 'font-bold text-forest bg-forest-soft/60' : 'text-ink'
-                  }`}
-                >
-                  <span>{m.siteName || m.siteCode}</span>
-                  <span className="text-[10px] bg-[#eef4ec] px-1.5 py-0.5 rounded text-[#58735b]">{m.role}</span>
-                </button>
-              ))}
-              {isSuperAdmin && (
-                <div className="border-t border-[#edf2ea] mt-1 pt-1">
-                  <Link
-                    to="/platform/sites"
-                    className="block px-3 py-1.5 text-xs text-terracotta hover:bg-[#fbf4f0] font-medium"
-                  >
-                    + 管理全部站点与新建
-                  </Link>
+            {siteMenuOpen && (
+              <div className="absolute right-0 top-full w-56 pt-1 z-50">
+                <div className="bg-white shadow-xl rounded-xl border border-[#dfe7dc] py-1.5">
+                  <div className="px-3 py-1 text-[10px] font-bold text-[#8ba08e] uppercase">切换管理站点</div>
+                  {userSites.map(m => (
+                    <button
+                      key={m.siteCode}
+                      type="button"
+                      onClick={() => {
+                        setCurrentSite(m.siteCode);
+                        setSiteMenuOpen(false);
+                      }}
+                      className={`cursor-pointer w-full text-left px-3 py-1.5 text-xs flex items-center justify-between hover:bg-forest-soft ${
+                        currentSite === m.siteCode ? 'font-bold text-forest bg-forest-soft/60' : 'text-ink'
+                      }`}
+                    >
+                      <span>{m.siteName || m.siteCode}</span>
+                      <span className="text-[10px] bg-[#eef4ec] px-1.5 py-0.5 rounded text-[#58735b]">{m.role}</span>
+                    </button>
+                  ))}
+                  {isSuperAdmin && (
+                    <div className="border-t border-[#edf2ea] mt-1 pt-1">
+                      <Link
+                        to="/platform/sites"
+                        onClick={() => setSiteMenuOpen(false)}
+                        className="cursor-pointer block px-3 py-1.5 text-xs text-terracotta hover:bg-[#fbf4f0] font-medium"
+                      >
+                        + 管理全部站点与新建
+                      </Link>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* 前台预览快捷入口 */}

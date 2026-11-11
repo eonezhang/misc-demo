@@ -32,11 +32,15 @@ export const SiteSwitcher: React.FC<SiteSwitcherProps> = ({ currentSite, onSelec
   };
 
   return (
-    <div className="relative inline-block text-left text-xs z-30">
+    <div
+      className="relative inline-block text-left text-xs z-50"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
       <button
         type="button"
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 bg-[#f0f3eb] hover:bg-[#e4ebd9] text-forest-deep px-3 py-1.5 rounded-full font-medium transition-colors border border-[#d8e3d3]"
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-2 bg-[#f0f3eb] hover:bg-[#e4ebd9] text-forest-deep px-3 py-1.5 rounded-full font-medium transition-colors border border-[#d8e3d3] cursor-pointer"
       >
         <Globe className="w-3.5 h-3.5 text-forest" />
         <span>当前站点: <strong className="font-semibold text-forest-dark">{currentInfo.name}</strong> ({currentInfo.code})</span>
@@ -44,47 +48,49 @@ export const SiteSwitcher: React.FC<SiteSwitcherProps> = ({ currentSite, onSelec
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-72 rounded-xl bg-white shadow-xl border border-forest-light py-2 px-1 focus:outline-none z-50">
-          <div className="px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#8da08e] uppercase">
-            多站点体验切换
-          </div>
-          <div className="space-y-1">
-            {PRESET_SITES.map(site => (
-              <button
-                key={site.code}
-                onClick={() => {
-                  onSelectSite(site.code);
-                  setOpen(false);
-                }}
-                className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors ${
-                  currentSite === site.code ? 'bg-forest-light text-forest-dark font-semibold' : 'hover:bg-forest-soft text-ink'
-                }`}
-              >
-                <div>
-                  <div className="font-medium text-sm">{site.name}</div>
-                  <div className="text-[11px] text-[#718572]">{site.desc}</div>
-                </div>
-                {currentSite === site.code && <Check className="w-4 h-4 text-forest" />}
-              </button>
-            ))}
-          </div>
+        <div className="absolute right-0 top-full pt-2 w-72 z-50">
+          <div className="rounded-xl bg-white shadow-xl border border-forest-light py-2 px-1 focus:outline-none">
+            <div className="px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#8da08e] uppercase">
+              多站点体验切换
+            </div>
+            <div className="space-y-1">
+              {PRESET_SITES.map(site => (
+                <button
+                  key={site.code}
+                  onClick={() => {
+                    onSelectSite(site.code);
+                    setOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                    currentSite === site.code ? 'bg-forest-light text-forest-dark font-semibold' : 'hover:bg-forest-soft text-ink'
+                  }`}
+                >
+                  <div>
+                    <div className="font-medium text-sm">{site.name}</div>
+                    <div className="text-[11px] text-[#718572]">{site.desc}</div>
+                  </div>
+                  {currentSite === site.code && <Check className="w-4 h-4 text-forest" />}
+                </button>
+              ))}
+            </div>
 
-          <div className="border-t border-[#edf1ea] mt-2 pt-2 px-3">
-            <form onSubmit={handleCustomSubmit} className="flex gap-1.5 items-center">
-              <input
-                type="text"
-                placeholder="输入站点标识码..."
-                value={customInput}
-                onChange={e => setCustomInput(e.target.value)}
-                className="w-full text-xs px-2.5 py-1.5 rounded-md border border-[#d8e0d4] outline-none focus:border-forest"
-              />
-              <button
-                type="submit"
-                className="bg-forest text-white px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-forest-dark"
-              >
-                进入
-              </button>
-            </form>
+            <div className="border-t border-[#edf1ea] mt-2 pt-2 px-3">
+              <form onSubmit={handleCustomSubmit} className="flex gap-1.5 items-center">
+                <input
+                  type="text"
+                  placeholder="输入站点标识码..."
+                  value={customInput}
+                  onChange={e => setCustomInput(e.target.value)}
+                  className="w-full text-xs px-2.5 py-1.5 rounded-md border border-[#d8e0d4] outline-none focus:border-forest"
+                />
+                <button
+                  type="submit"
+                  className="bg-forest text-white px-2.5 py-1.5 rounded-md text-xs font-medium hover:bg-forest-dark cursor-pointer"
+                >
+                  进入
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}

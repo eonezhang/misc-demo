@@ -222,7 +222,7 @@ export const ArticlesPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#edf3eb]">
                 {data.items.map(article => {
-                  const isAuthor = identity?.username === article.authorUsername;
+                  const isAuthor = identity != null && identity.staffAccountId === article.authorId;
                   const canEdit = isAuthor && (article.reviewState === 'DRAFT' || article.reviewState === 'REJECTED');
                   const canSubmit = isAuthor && (article.reviewState === 'DRAFT' || article.reviewState === 'REJECTED');
                   const canWithdrawSubmission = isAuthor && article.reviewState === 'IN_REVIEW';
@@ -272,7 +272,7 @@ export const ArticlesPage: React.FC = () => {
                       <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-2">
                         {/* 详情与查看 */}
                         <Link
-                          to={`/articles/${article.id}`}
+                          to={`/articles/${article.id}/edit`}
                           className="text-forest font-semibold hover:underline"
                         >
                           {canEdit ? '编辑' : '查看'}

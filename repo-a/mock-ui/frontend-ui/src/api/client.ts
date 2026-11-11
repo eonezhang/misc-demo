@@ -22,8 +22,8 @@ export function normalizeHtmlMediaUrls(html: string | null | undefined): string 
   return html.replaceAll('https://localhost:8081/uploads/', '/uploads/');
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`HTTP Error ${response.status}: ${response.statusText}`);
   }
@@ -32,30 +32,38 @@ async function fetchJson<T>(url: string): Promise<T> {
 
 export const publicApi = {
   // 站点信息
-  getSite(siteCode: string): Promise<SiteInfo> {
-    return fetchJson<SiteInfo>(`/api/public/sites/${siteCode}`);
+  getSite(siteCode: string, signal?: AbortSignal): Promise<SiteInfo> {
+    return fetchJson<SiteInfo>(`/api/public/sites/${siteCode}`, signal);
   },
 
   // 站点公开配置
-  getConfig(siteCode: string): Promise<PublicSiteConfig> {
-    return fetchJson<PublicSiteConfig>(`/api/public/sites/${siteCode}/config`);
+  getConfig(siteCode: string, signal?: AbortSignal): Promise<PublicSiteConfig> {
+    return fetchJson<PublicSiteConfig>(`/api/public/sites/${siteCode}/config`, signal);
   },
 
   // 导航栏目树
-  getNavigation(siteCode: string): Promise<NavigationNode[]> {
-    return fetchJson<NavigationNode[]>(`/api/public/sites/${siteCode}/navigation`);
+  getNavigation(siteCode: string, signal?: AbortSignal): Promise<NavigationNode[]> {
+    return fetchJson<NavigationNode[]>(`/api/public/sites/${siteCode}/navigation`, signal);
   },
 
   // 首页版式
-  async getHomepage(siteCode: string): Promise<PublicHomepage> {
-    const data = await fetchJson<PublicHomepage>(`/api/public/sites/${siteCode}/homepage`);
-    // 媒体地址规范化
-    data.modules.forEach(mod => {
-      mod.articles.forEach(art => {
-        art.coverMediaUrl = normalizeMediaUrl(art.coverMediaUrl);
-      });
-    });
-    return data;
+  async getHomepage(siteCode: string, signal?: AbortSignal): Promise<PublicHomepage> {
+    const data = await fetchJson<PublicHomepage>(`/api/public/sites/${siteCode}/homepage`, signal);
+    return {
+      ...data,
+      modules: (data.modules || []).map(mod => {
+        const rawArticles = mod.items || mod.articles || [];
+        const normalized = rawArticles.map(art => ({
+          ...art,
+          coverMediaUrl: normalizeMediaUrl(art.coverMediaUrl),
+        }));
+        return {
+          ...mod,
+          items: normalized,
+          articles: normalized,
+        };
+      }),
+    };
   },
 
   // 文章列表（支持多维度检索）
@@ -68,7 +76,8 @@ export const publicApi = {
       sort?: string;
       page?: number;
       size?: number;
-    } = {}
+    } = {},
+    signal?: AbortSignal
   ): Promise<PageResponse<PublicArticleSummary>> {
     const sp = new URLSearchParams();
     if (params.columnCode) sp.set('columnCode', params.columnCode);
@@ -83,20 +92,26 @@ export const publicApi = {
       path = `/api/public/sites/${siteCode}/tags/${encodeURIComponent(params.tagSlug)}/articles`;
     }
 
-    const data = await fetchJson<PageResponse<PublicArticleSummary>>(`${path}?${sp.toString()}`);
-    data.items.forEach(item => {
-      item.coverMediaUrl = normalizeMediaUrl(item.coverMediaUrl);
-    });
-    return data;
+    const data = await fetchJson<PageResponse<PublicArticleSummary>>(`${path}?${sp.toString()}`, signal);
+    return {
+      ...data,
+      items: data.items.map(item => ({
+        ...item,
+        coverMediaUrl: normalizeMediaUrl(item.coverMediaUrl),
+      })),
+    };
   },
 
   // 文章详情
-  async getArticleDetail(siteCode: string, slug: string): Promise<PublicArticleDetail> {
+  async getArticleDetail(siteCode: string, slug: string, signal?: AbortSignal): Promise<PublicArticleDetail> {
     const data = await fetchJson<PublicArticleDetail>(
-      `/api/public/sites/${siteCode}/articles/${encodeURIComponent(slug)}`
+      `/api/public/sites/${siteCode}/articles/${encodeURIComponent(slug)}`,
+      signal
     );
-    data.coverMediaUrl = normalizeMediaUrl(data.coverMediaUrl);
-    data.bodyHtml = normalizeHtmlMediaUrls(data.bodyHtml);
-    return data;
+    return {
+      ...data,
+      coverMediaUrl: normalizeMediaUrl(data.coverMediaUrl),
+      bodyHtml: normalizeHtmlMediaUrls(data.bodyHtml),
+    };
   },
 };

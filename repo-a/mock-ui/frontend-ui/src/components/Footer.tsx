@@ -6,7 +6,7 @@ interface FooterProps {
   config: PublicSiteConfig;
 }
 
-export const Footer: React.FC<FooterProps> = ({ config }) => {
+export const Footer: React.FC<FooterProps> = React.memo(({ config }) => {
   const currentYear = new Date().getFullYear();
   const siteName = config.siteName || '内容管理平台';
   const footerText = config.footerText || `© ${currentYear} ${siteName} · 珍惜生活中的每一刻`;
@@ -66,4 +66,4 @@ export const Footer: React.FC<FooterProps> = ({ config }) => {
       </div>
     </footer>
   );
-};
+});
