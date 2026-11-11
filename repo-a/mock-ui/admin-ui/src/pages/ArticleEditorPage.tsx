@@ -2,7 +2,8 @@ import React, { memo, useCallback, useDeferredValue, useEffect, useRef, useState
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { adminApi, AdminApiError } from '../api/client';
-import { ColumnItem, TagItem, MediaItem, AdminArticle } from '../api/types';
+import { ColumnItem, TagItem, MediaItem, AdminArticle, ArticleDiff } from '../api/types';
+import { ArticleDiffPanel } from '../components/ArticleDiffPanel';
 import { MediaPickerModal } from '../components/MediaPickerModal';
 import { StatusBadge } from '../components/StatusBadge';
 import { ToastContainer, ToastMessage } from '../components/Toast';
@@ -116,6 +117,10 @@ export const ArticleEditorPage: React.FC = () => {
 
   // 视图与全屏
   const [previewOpen, setPreviewOpen] = useState(true);
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [articleDiff, setArticleDiff] = useState<ArticleDiff | null>(null);
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const skipLoadForIdRef = useRef<number | null>(null);
   const deferredTitle = useDeferredValue(title);
@@ -339,13 +344,36 @@ export const ArticleEditorPage: React.FC = () => {
     }
   };
 
+  const handleOpenDiff = async () => {
+    if (isNew || !article) return;
+    setDiffOpen(true);
+    setDiffLoading(true);
+    setDiffError(null);
+    try {
+      setArticleDiff(await adminApi.getArticleDiff(currentSite, article.id));
+    } catch (err: unknown) {
+      setArticleDiff(null);
+      setDiffError((err as Error).message || '当前没有可查看的版本差异');
+    } finally {
+      setDiffLoading(false);
+    }
+  };
+
   if (loading) {
     return <div className="py-20 text-center text-xs text-[#718573]">正在加载草稿数据...</div>;
   }
 
   const isAuthor = isNew || (identity != null && identity.staffAccountId === article?.authorId);
-  const isEditable = isNew || (article?.reviewState === 'DRAFT' || article?.reviewState === 'REJECTED');
-
+  const isPublishedArticle = article?.publicationState === 'PUBLISHED' || Boolean(article?.publishedVersion);
+  const isSlugImmutable = Boolean(article?.slugImmutable || isPublishedArticle);
+  const isEditable = isNew
+    || article?.reviewState === 'DRAFT'
+    || article?.reviewState === 'REJECTED'
+    || (isPublishedArticle && !article?.activeRevision);
+  const canSubmitReview = !isNew
+    && isAuthor
+    && isEditable
+    && (article?.publicationState !== 'PUBLISHED' || Boolean(article.activeRevision));
   return (
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={toastId => setToasts(t => t.filter(x => x.id !== toastId))} />
@@ -362,13 +390,16 @@ export const ArticleEditorPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-serif font-bold text-xl sm:text-2xl text-ink">
-                {isNew ? '撰写新文章草稿' : `编辑草稿: ${article?.title}`}
+                {isNew ? '撰写新文章草稿' : isPublishedArticle ? '编辑线上文章的下一版' : `编辑草稿: ${article?.title}`}
               </h1>
               {article && (
                 <StatusBadge
                   publicationState={article.publicationState}
                   reviewState={article.reviewState}
                   publishAt={article.publishAt}
+                  pendingPublishAt={article.pendingPublishAt}
+                  pendingRevisionReviewState={article.pendingRevisionReviewState}
+                  hasUnpublishedChanges={article.hasUnpublishedChanges}
                 />
               )}
             </div>
@@ -376,6 +407,12 @@ export const ArticleEditorPage: React.FC = () => {
               <p className="text-[11px] text-[#788e7b] mt-0.5 font-mono">
                 ID: #{article.id} · 版本: v{expectedVersion} · 作者: {article.authorUsername}
               </p>
+            )}
+            {article?.hasUnpublishedChanges && (
+              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                当前线上版本保持不变，正在编辑的是下一版 Revision
+                {article.pendingPublishAt ? `，预约生效时间：${new Date(article.pendingPublishAt).toLocaleString()}` : ''}。
+              </div>
             )}
           </div>
         </div>
@@ -391,6 +428,15 @@ export const ArticleEditorPage: React.FC = () => {
             <span>{previewOpen ? '隐藏预览' : '分栏预览'}</span>
           </button>
 
+          {article && !isNew && (
+            <button
+              type="button"
+              onClick={handleOpenDiff}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#d8e2d4] bg-white text-xs font-semibold hover:bg-forest-soft text-[#536b56]"
+            >
+              查看版本差异
+            </button>
+          )}
           {isAuthor && isEditable && (
             <>
               <button
@@ -403,7 +449,7 @@ export const ArticleEditorPage: React.FC = () => {
                 <span>{saving ? '保存中...' : '保存草稿'}</span>
               </button>
 
-              {!isNew && (
+              {canSubmitReview && (
                 <button
                   type="button"
                   disabled={saving}
@@ -418,6 +464,40 @@ export const ArticleEditorPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {article && !isNew && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-[#e2e9df] bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between text-xs font-bold text-ink">
+              <span>当前线上版本 (PublishedVersion)</span>
+              <span className="font-mono text-[#718573]">
+                {article.publishedVersion ? `v${article.publishedVersion.version}` : '未上线'}
+              </span>
+            </div>
+            <div className="mt-2 space-y-1 text-[11px] text-[#657968]">
+              <div className="font-semibold text-ink line-clamp-2">
+                {article.publishedVersion?.title || '当前没有对外可见内容'}
+              </div>
+              <div>线上状态：{article.publicationState === 'PUBLISHED' ? '已发布' : article.publicationState === 'WITHDRAWN' ? '已撤回' : '未上线'}</div>
+              {article.publishedVersion?.lastModifiedBy && <div>最后修改人：{article.publishedVersion.lastModifiedBy}</div>}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#d9eadb] bg-[#f7fbf7] p-4 shadow-sm">
+            <div className="flex items-center justify-between text-xs font-bold text-forest-dark">
+              <span>编辑中的下一版 (Active Revision)</span>
+              <span className="font-mono">{article.activeRevision ? `v${article.activeRevision.version}` : '尚未创建'}</span>
+            </div>
+            <div className="mt-2 space-y-1 text-[11px] text-[#55705a]">
+              <div className="font-semibold text-ink line-clamp-2">
+                {article.activeRevision?.title || '保存后将从当前线上版本创建下一版'}
+              </div>
+              <div>审核状态：{article.activeRevision?.reviewState || '尚未创建'}</div>
+              {article.activeRevision?.lastModifiedByUsername && <div>最后修改人：{article.activeRevision.lastModifiedByUsername}</div>}
+              {article.pendingPublishAt && <div>预约生效：{new Date(article.pendingPublishAt).toLocaleString()}</div>}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 提审检查警告展示 */}
       {article?.submissionWarnings && article.submissionWarnings.length > 0 && (
@@ -463,14 +543,14 @@ export const ArticleEditorPage: React.FC = () => {
               </label>
               <input
                 type="text"
-                disabled={!isEditable}
+                disabled={!isEditable || isSlugImmutable}
                 placeholder="例如: spring-walk-notes"
                 value={slug}
                 onChange={e => setSlug(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#d6e0d3] bg-white text-xs font-mono text-ink outline-none focus:border-forest"
               />
               <span className="text-[10px] text-[#869988] mt-1 block">
-                只允许小写英文字母、数字和连字符，如: my-article-slug
+                {isSlugImmutable ? '文章首次发布后 Slug 固定，不可修改' : '只允许小写英文字母、数字和连字符，如: my-article-slug'}
               </span>
             </div>
 
@@ -737,6 +817,31 @@ export const ArticleEditorPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* 差异查看弹窗 */}
+      {diffOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#dce5d8] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#e5ebe0] bg-[#f8faf6] p-5">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-terracotta">Version Diff / 版本差异</div>
+                <h2 className="mt-1 font-serif text-lg font-bold text-ink">{article?.title || '文章版本差异'}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDiffOpen(false)}
+                className="rounded-lg p-1.5 text-[#718573] hover:bg-forest-soft"
+                aria-label="关闭版本差异"
+              >
+                ×
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <ArticleDiffPanel diff={articleDiff} loading={diffLoading} error={diffError} />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 媒体选择弹窗 */}
       <MediaPickerModal

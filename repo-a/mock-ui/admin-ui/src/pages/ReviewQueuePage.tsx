@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { adminApi, AdminApiError } from '../api/client';
-import { AdminArticle, ReviewRecord } from '../api/types';
+import { AdminArticle, ArticleDiff, ReviewRecord } from '../api/types';
+import { ArticleDiffPanel } from '../components/ArticleDiffPanel';
 import { ToastContainer, ToastMessage } from '../components/Toast';
 import {
   CheckCircle2,
@@ -20,6 +21,9 @@ export const ReviewQueuePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedArticle, setSelectedArticle] = useState<AdminArticle | null>(null);
   const [reviewRecords, setReviewRecords] = useState<ReviewRecord[]>([]);
+  const [articleDiff, setArticleDiff] = useState<ArticleDiff | null>(null);
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
 
   // 裁决表单
   const [decision, setDecision] = useState<'APPROVE' | 'REJECT'>('APPROVE');
@@ -65,12 +69,18 @@ export const ReviewQueuePage: React.FC = () => {
     setRejectReason('');
     setScheduleMode('NOW');
     setPublishAtDate('');
-    try {
-      const records = await adminApi.getReviewRecords(currentSite, art.id);
-      setReviewRecords(records);
-    } catch {
-      setReviewRecords([]);
-    }
+    setArticleDiff(null);
+    setDiffError(null);
+    setDiffLoading(true);
+    const recordsPromise = adminApi.getReviewRecords(currentSite, art.id);
+    const diffPromise = adminApi.getArticleDiff(currentSite, art.id);
+    recordsPromise
+      .then(records => setReviewRecords(records))
+      .catch(() => setReviewRecords([]));
+    diffPromise
+      .then(diff => setArticleDiff(diff))
+      .catch((err: unknown) => setDiffError((err as Error).message || '当前无法加载版本差异'))
+      .finally(() => setDiffLoading(false));
   };
 
   // 提交审核裁决
@@ -178,6 +188,11 @@ export const ReviewQueuePage: React.FC = () => {
                       <span className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold border border-blue-200">
                         待审 ◷
                       </span>
+                      {item.publicationType && (
+                        <span className="text-[10px] bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full font-bold border border-purple-200">
+                          {item.publicationType === 'INITIAL_PUBLICATION' ? '首次发布' : item.publicationType === 'CONTENT_UPDATE' ? '线上内容更新' : '重新发布'}
+                        </span>
+                      )}
                       {isMine && (
                         <span className="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-bold border border-amber-200">
                           本人提交 (禁止自审)
@@ -270,6 +285,47 @@ export const ReviewQueuePage: React.FC = () => {
                 </div>
               </div>
 
+              {/* 线上版本与活动 Revision */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[#e2e9df] bg-white p-4">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-ink">
+                    <span>当前线上版本</span>
+                    <span className="font-mono text-[#718573]">
+                      {selectedArticle.publishedVersion ? `v${selectedArticle.publishedVersion.version}` : '无线上基准'}
+                    </span>
+                  </div>
+                  {selectedArticle.publishedVersion ? (
+                    <div className="mt-2 space-y-1 text-[11px] text-[#657968]">
+                      <div className="font-semibold text-ink line-clamp-2">{selectedArticle.publishedVersion.title}</div>
+                      <div>发布状态：线上可见</div>
+                      <div>最后修改：{selectedArticle.publishedVersion.lastModifiedBy || '—'}</div>
+                    </div>
+                  ) : (
+                    <div className="mt-2 text-[11px] text-[#829385]">首次发布，所有内容均为新增。</div>
+                  )}
+                </div>
+                <div className="rounded-xl border border-[#d9eadb] bg-[#f7fbf7] p-4">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-forest-dark">
+                    <span>待审核 Revision</span>
+                    <span className="font-mono">{selectedArticle.activeRevision ? `v${selectedArticle.activeRevision.version}` : `v${selectedArticle.version}`}</span>
+                  </div>
+                  <div className="mt-2 space-y-1 text-[11px] text-[#55705a]">
+                    <div className="font-semibold text-ink line-clamp-2">{selectedArticle.activeRevision?.title || selectedArticle.title}</div>
+                    <div>审核状态：{selectedArticle.activeRevision?.reviewState || selectedArticle.reviewState}</div>
+                    <div>最后修改：{selectedArticle.activeRevision?.lastModifiedByUsername || selectedArticle.lastModifiedBy || '—'}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 结构化版本差异 */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between border-b border-[#e5ece1] pb-2 text-xs font-semibold text-ink">
+                  <span>线上版本与待审 Revision 的结构化差异</span>
+                  <span className="text-[10px] text-[#869988]">字段 / 标签 / Markdown 行</span>
+                </div>
+                <ArticleDiffPanel diff={articleDiff} loading={diffLoading} error={diffError} compact />
+              </div>
+
               {/* 摘要导语 */}
               {selectedArticle.summary && (
                 <div className="p-4 bg-white rounded-xl border border-[#e1ebd9] text-xs space-y-1">
@@ -280,16 +336,28 @@ export const ReviewQueuePage: React.FC = () => {
                 </div>
               )}
 
-              {/* 冻结渲染的正文预览 */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-ink border-b border-[#e5ece1] pb-2">
-                  <span>冻结渲染正文 (所审即所发)</span>
-                  <span className="text-[10px] text-[#869988] font-mono">HTML Preview</span>
+              {/* 线上版本与待审版本正文 */}
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between border-b border-[#e5ece1] pb-2 text-xs font-semibold text-ink">
+                    <span>当前线上正文</span>
+                    <span className="text-[10px] text-[#869988] font-mono">PublishedVersion</span>
+                  </div>
+                  <div
+                    className="article-prose bg-[#fafcf9] p-5 rounded-xl border border-[#e2e9df] text-xs leading-relaxed max-h-80 overflow-y-auto"
+                    dangerouslySetInnerHTML={{ __html: selectedArticle.publishedVersion?.bodyHtml || '<p class="text-gray-400">暂无线上正文</p>' }}
+                  />
                 </div>
-                <div
-                  className="article-prose bg-white p-6 rounded-xl border border-[#e2e9df] text-xs leading-relaxed max-h-96 overflow-y-auto"
-                  dangerouslySetInnerHTML={{ __html: selectedArticle.bodyHtml || '<p class="text-gray-400">正文无内容</p>' }}
-                />
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between border-b border-[#e5ece1] pb-2 text-xs font-semibold text-ink">
+                    <span>待审 Revision 正文</span>
+                    <span className="text-[10px] text-forest font-mono">Active Revision</span>
+                  </div>
+                  <div
+                    className="article-prose bg-[#f7fbf7] p-5 rounded-xl border border-[#d9eadb] text-xs leading-relaxed max-h-80 overflow-y-auto"
+                    dangerouslySetInnerHTML={{ __html: selectedArticle.activeRevision?.bodyHtml || selectedArticle.bodyHtml || '<p class="text-gray-400">正文无内容</p>' }}
+                  />
+                </div>
               </div>
 
               {/* 历史审核留痕时间线 */}
@@ -312,6 +380,8 @@ export const ReviewQueuePage: React.FC = () => {
                         </div>
                         <div className="text-[11px] text-[#6d8270]">
                           审核人: {rec.reviewerUsername}
+                          {rec.revisionVersion != null ? ` · Revision v${rec.revisionVersion}` : ''}
+                          {rec.publicationType ? ` · ${rec.publicationType === 'INITIAL_PUBLICATION' ? '首次发布' : rec.publicationType === 'CONTENT_UPDATE' ? '线上内容更新' : '重新发布'}` : ''}
                         </div>
                         {rec.reason && (
                           <div className="text-[11px] text-[#8f4747] font-medium">

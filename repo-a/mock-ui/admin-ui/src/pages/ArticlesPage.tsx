@@ -111,7 +111,7 @@ export const ArticlesPage: React.FC = () => {
   const handleVoidSchedule = async (article: AdminArticle) => {
     if (!window.confirm(`确定要作废《${article.title}》的未来排期发布计划吗？`)) return;
     try {
-      await adminApi.voidScheduledPublication(currentSite, article.id, {
+      await adminApi.cancelScheduledPublication(currentSite, article.id, {
         expectedVersion: article.version,
       });
       addToast('success', '已作废该文章的未来排期发布计划');
@@ -223,11 +223,17 @@ export const ArticlesPage: React.FC = () => {
               <tbody className="divide-y divide-[#edf3eb]">
                 {data.items.map(article => {
                   const isAuthor = identity != null && identity.staffAccountId === article.authorId;
-                  const canEdit = isAuthor && (article.reviewState === 'DRAFT' || article.reviewState === 'REJECTED');
+                  const canEdit = isAuthor && (
+                    article.reviewState === 'DRAFT'
+                    || article.reviewState === 'REJECTED'
+                    || (article.publicationState === 'PUBLISHED' && !article.activeRevision)
+                  );
                   const canSubmit = isAuthor && (article.reviewState === 'DRAFT' || article.reviewState === 'REJECTED');
                   const canWithdrawSubmission = isAuthor && article.reviewState === 'IN_REVIEW';
                   const canWithdrawLive = article.publicationState === 'PUBLISHED' && hasPermission('article:withdraw');
-                  const canVoidScheduled = article.reviewState === 'APPROVED' && Boolean(article.publishAt);
+                  const canVoidScheduled = article.pendingRevisionReviewState === 'APPROVED'
+                    && Boolean(article.pendingPublishAt ?? article.publishAt)
+                    && hasPermission('article:cancelScheduledPublication');
                   const canDelete = article.publicationState !== 'PUBLISHED' && article.reviewState !== 'APPROVED' && hasPermission('article:delete');
 
                   return (
@@ -237,6 +243,12 @@ export const ArticlesPage: React.FC = () => {
                         <div className="text-[11px] text-[#869989] font-mono mt-0.5 truncate">
                           /{article.slug}
                         </div>
+                        {article.hasUnpublishedChanges && (
+                          <div className="mt-1 text-[10px] font-semibold text-amber-700">
+                            当前线上版本保持不变，存在待生效 Revision
+                            {article.pendingPublishAt ? ` · 预约 ${new Date(article.pendingPublishAt).toLocaleString()}` : ''}
+                          </div>
+                        )}
                         {article.submissionWarnings && article.submissionWarnings.length > 0 && (
                           <div className="flex items-center gap-1 text-[10px] text-amber-700 mt-1">
                             <AlertTriangle className="w-3 h-3 shrink-0" />
@@ -252,8 +264,11 @@ export const ArticlesPage: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <StatusBadge
                           publicationState={article.publicationState}
-                          reviewState={article.reviewState}
-                          publishAt={article.publishAt}
+                          reviewState={article.pendingRevisionReviewState ?? article.reviewState}
+                          publishAt={article.pendingPublishAt ?? article.publishAt}
+                          pendingPublishAt={article.pendingPublishAt}
+                          pendingRevisionReviewState={article.pendingRevisionReviewState}
+                          hasUnpublishedChanges={article.hasUnpublishedChanges}
                         />
                       </td>
 
