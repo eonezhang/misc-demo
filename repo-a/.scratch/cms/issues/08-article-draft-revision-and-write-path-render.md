@@ -10,7 +10,7 @@
 - [x] EDITOR 只能修改自己创建的草稿；改他人草稿被拒（他可经由 `article:readAny` 看到标题但不能改）
 - [x] 每篇文章同时最多一份 Revision：不存在两份并行编辑中的内容
 - [x] 更新携带 `expectedVersion`，被他人改过时返回 409 且响应含对方版本号与最后修改人；无自动合并
-- [x] slug 由人工填写，4–80 字符且必须匹配"小写字母数字与连字符"的规则，站点内唯一，DELETED 文章释放的 slug 可复用
+- [x] slug 由人工填写，4–80 字符且必须匹配“小写字母数字与连字符”的规则，站点内唯一；首次发布后不可修改，DELETED 文章释放的 slug 可复用
 - [x] 标题 ≤200、正文 Markdown ≤100000、摘要长度上限读自站点配置（默认 500），Summary 为纯文本
 - [x] 正文保存时渲染并净化，Markdown 与 HTML 两个字段同时入库；净化产物允许 video/audio/source/img，剥离 script/style/on* 事件属性，禁 iframe
 - [x] 图片语法 `![alt](media://<id>)` 与音视频指令块渲染后仍在 HTML 里保持 `media://` 占位形式，不含任何绝对地址

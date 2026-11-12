@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.article.interfaces;
 
 import cn.tripcrm.cms.server.article.application.ArticleConflictException;
+import cn.tripcrm.cms.server.article.application.ArticleDiffNotAvailableException;
 import cn.tripcrm.cms.server.article.application.ArticleSubmissionRejectedException;
 import cn.tripcrm.cms.server.article.application.InvalidPublicArticleQueryException;
 import cn.tripcrm.cms.server.article.application.SubmissionProblem;
@@ -23,7 +24,9 @@ public class ArticleProblemAdvice {
 	public ResponseEntity<ProblemDetail> handleArticleDomain(ArticleDomainException ex) {
 		return switch (ex) {
 			case ArticleDomainException.InvalidData invalid -> {
-				ProblemDetail problem = ApiErrorCode.INVALID_ARTICLE_REQUEST.problem();
+				ProblemDetail problem = "PUBLISHED_ARTICLE_SLUG_IMMUTABLE".equals(invalid.reason())
+						? ApiErrorCode.PUBLISHED_ARTICLE_SLUG_IMMUTABLE.problem()
+						: ApiErrorCode.INVALID_ARTICLE_REQUEST.problem();
 				problem.setProperty("errors", Map.of(invalid.field(), invalid.reason()));
 				yield ProblemResponses.of(problem);
 			}
@@ -90,6 +93,11 @@ public class ArticleProblemAdvice {
 		problem.setProperty("currentVersion", conflict.currentVersion());
 		problem.setProperty("lastModifiedBy", conflict.lastModifiedBy());
 		return ProblemResponses.of(problem);
+	}
+
+	@ExceptionHandler(ArticleDiffNotAvailableException.class)
+	public ResponseEntity<ProblemDetail> diffNotAvailable(ArticleDiffNotAvailableException unavailable) {
+		return ProblemResponses.of(ApiErrorCode.ARTICLE_DIFF_NOT_AVAILABLE);
 	}
 
 	@ExceptionHandler(InvalidArticleReviewRequestException.class)

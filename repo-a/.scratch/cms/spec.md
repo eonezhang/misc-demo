@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-来源：`docs/cms-req.md`（原始需求）+ 七轮设计拷问的收敛结果。词汇以根目录 `GLOSSARY.md` 为准；架构约束见 CLAUDE.md 与 `docs/adr/0001..0006`。
+来源：`docs/cms-req.md`（原始需求）+ 设计讨论的收敛结果。词汇以根目录 `GLOSSARY.md` 为准；架构约束见 CLAUDE.md 与 `docs/adr/0001..0015`。
 
 ## Problem Statement
 
@@ -56,7 +56,7 @@ Status: ready-for-agent
 23. 作为 EDITOR，我想用 Markdown 写正文并可插入图片、视频、音频，以便不必手写 HTML。
 24. 作为 EDITOR，我想在正文里用媒体标识引用已上传的媒体，以便换 CDN 或改文件名时正文不用重写。
 25. 作为 EDITOR，我想给文章指定一张封面图且可以不指定，以便列表页与分享卡片有图可用、缺图时前台自行降级。
-26. 作为 EDITOR，我想手工填写文章的短链接标识（slug）并保证本站唯一，以便前台 URL 可读且可控。
+26. 作为 EDITOR，我想手工填写文章的短链接标识（slug）并保证本站唯一；首次发布后该 slug 不可修改，以便前台 URL 稳定且可控。
 27. 作为 EDITOR，我想把文章归到唯一一个栏目下，以便站点信息架构保持一棵干净的树而不是多重归属。
 28. 作为 EDITOR，我想给文章贴 0 到上限个标签，以便简单稿子不被强制打标签、长稿子也不会挂十个标签当垃圾场。
 29. 作为 EDITOR，我想在挂标签时直接新建一个尚不存在的标签而不用先找人申请，以便写作流程不被词表审批打断。
@@ -64,7 +64,7 @@ Status: ready-for-agent
 31. 作为 EDITOR，我想给文章选择"免费可读"或"需订阅可读"，默认前者，以便少数深度内容预先标好可见性意图。
 32. 作为 EDITOR，我想为文章填可选的 SEO 标题、描述、关键词与分享图，以便搜索引擎与社交卡片不用拿正文凑。
 33. 作为 EDITOR，我想留空 SEO 字段而由系统按固定规则兜底，以便不必每篇都手写一遍站点名后缀。
-34. 作为 EDITOR，我想修改自己草稿的内容而不影响已上线的版本，以便"正在改下一篇"与"读者看到的这一篇"互不干扰。
+34. 作为 EDITOR，我想修改自己草稿或已发布文章的下一版，而不影响当前已上线版本，以便读者在新版本通过审核前持续看到原内容。
 35. 作为 EDITOR，我想看到别人在本站的草稿标题（但不能改），以便协作时知道谁在写什么。
 36. 作为 EDITOR，我想在提审之后无法再改动这份内容，以便审核人看到的和最终上线的是同一份。
 37. 作为 EDITOR，我想在提审后、被审前主动撤回提交，以便发现错字时不用等审核人打回。
@@ -79,24 +79,24 @@ Status: ready-for-agent
 43. 作为 EDITOR，我想把草稿提交进审核队列并附一句说明，以便审核人知道改动重点。
 44. 作为 AUDITOR，我想列出本站所有待审内容并最新提交的排前面，以便知道自己在队列里的位置。
 45. 作为 AUDITOR，我想看到送审内容的完整正文与媒体呈现效果，以便审的就是将上线的那一份。
-46. 作为 AUDITOR，我想认可一篇内容并选择"立即上线"或"指定一个未来时间上线"，以便一次审核动作同时决定发布计划。
+46. 作为 AUDITOR，我想认可一篇内容并选择“立即上线”或“指定一个未来时间上线”，以便一次审核动作同时决定发布计划。
 47. 作为 AUDITOR，我想打回一篇内容且必须写理由，以便作者知道要改什么而不是反复猜。
 48. 作为 AUDITOR，我想在打回后由作者继续修改并重新提审，以便被打回的稿子不会死在一个特殊状态里。
 49. 作为 AUDITOR，我想拒绝审核自己提交的内容，以便系统层面的自审自批禁令在我身上同样生效。
 50. 作为 AUDITOR，我想撤回一篇已上线的文章且必须写理由，以便线上出现错误内容时我能立刻止血且事后能解释为什么消失。
 51. 作为 AUDITOR，我想在两人同时审核同一篇内容时后一人得到失败提示，以便不会出现两次审核结论互相覆盖。
 52. 作为 ADMIN，我想在紧急情况下撤回文章（即使不是我审的），以便审核人下班时线上事故仍有人能处理。
-53. 作为任何人，我想通过审核历史看到每篇内容谁在何时认可以或打回了什么、理由是什么，以便"审核即发布"这件事可追责。
+53. 作为任何人，我想通过审核历史看到每篇内容谁在何时认可以或打回了什么、理由是什么，以便“审核即发布”这件事可追责。
 54. 作为 EDITOR，我想在文章被撤回后继续编辑它，以便修订后重新走审核再上线，而不是另建一篇丢掉历史。
-55. 作为 AUDITOR，我想撤回过的内容必须重新过审才能再上线，以便"曾经通过"不会变成永久通行证。
-56. 作为 AUDITOR，我想对尚未上线的已通过内容只能"作废预约"而不是"撤回"，以便撤回这个词严格表示"线上内容消失"。
+55. 作为 AUDITOR，我想撤回过的内容必须重新过审才能再上线，以便“曾经通过”不会变成永久通行证。
+56. 作为 AUDITOR，我想对尚未上线的已通过内容只能“作废预约”而不是“撤回”，以便撤回这个词严格表示“线上内容消失”。
 57. 作为 ADMIN，我想删除一篇文章（软删），以便彻底废弃的稿子不再出现在任何列表里，同时数据仍可追溯。
-58. 作为 ADMIN，我想在文章仍处于上线或已通过状态时被拒绝删除并被告知要先撤回，以便"删除"不会造成线上内容凭空消失。
+58. 作为 ADMIN，我想在文章仍处于上线或已通过状态时被拒绝删除并被告知要先撤回，以便“删除”不会造成线上内容凭空消失。
 
 ### 预约发布
 
 59. 作为 AUDITOR，我想把一次认可排到未来某个时刻生效，以便节假日稿件可以提前定稿。
-60. 作为 AUDITOR，我想把预约限制在"两分钟后到九十天内"，以便不会误设一个已过去的时间导致行为不确定。
+60. 作为 AUDITOR，我想把预约限制在“两分钟后到九十天内”，以便不会误设一个已过去的时间导致行为不确定。
 61. 作为运维者，我想让应用停机两小时后错过的预约在恢复时立刻补发，以便预约不会因为重启而丢失。
 62. 作为运维者，我想保证多个实例同时扫到同一批到期内容时只上线一次，以便不会重复发布或重复生成留痕。
 63. 作为 AUDITOR，我想在到期时目标站点已被停用的情况下预约被自动作废并留下记录，以便不必人工去清理一串无效计划。
@@ -151,6 +151,11 @@ Status: ready-for-agent
 103. 作为 ADMIN，我想在精选模块里手工挑选具体文章并标记横幅位，以便重点内容有确定的展示位置。
 104. 作为 SUPER_ADMIN，我想查看配置变更留痕（旧值、新值、谁、何时），以便一处文案变了能查到是谁改的。
 105. 作为 SUPER_ADMIN，我想查看跨站点的审计日志，以便平台级排查不受单站点视角限制。
+106. 作为 EDITOR，我想从当前线上版本开始编辑已发布文章的下一版，保存修改后仍让读者看到旧版本，直到审核通过。
+107. 作为 EDITOR，我想在更新中修改正文及文章属性，但这些变化都在审核通过前保持未公开。
+108. 作为 AUDITOR，我想同时查看当前线上版本、待审核 Revision 和结构化差异，以便基于具体改动作出审核决定。
+109. 作为 AUDITOR，我想预约已发布文章更新的生效时间，且到期前读者持续看到旧版本，到期后整篇切换到新版本。
+110. 作为 AUDITOR，我想作废尚未生效的预约更新，并保留 Revision 内容供作者继续修改和重新提审。
 
 ## Implementation Decisions
 
@@ -175,31 +180,37 @@ Status: ready-for-agent
 ### RBAC
 
 - 权限点以枚举形式在代码中定义（避免字符串拼写漂移），角色到权限的映射存库、全局唯一、仅 SUPER_ADMIN 可编辑；三个内置角色不可删除。
-- 权限点全集：`article:create` `article:update` `article:submit` `article:withdrawSubmission` `article:approve` `article:reject` `article:withdraw` `article:delete` `article:readAny` `revision:readHistory` `tag:attach` `tag:rename` `tag:merge` `tag:deactivate` `tag:delete` `column:manage` `siteConfig:manage` `staffAccount:manage` `media:upload` `media:delete` `media:readAny` `reviewRecord:read`，加上超管专属的 `site:create` `site:disable` `siteMembership:manage`。
-- 种子映射：EDITOR = create/update/submit/withdrawSubmission/`article:readAny`（可看不可改他人内容）/`tag:attach`/`media:upload`/`media:readAny`/`revision:readHistory`/`reviewRecord:read`；AUDITOR = `article:readAny`/approve/reject/withdraw/media:readAny/`revision:readHistory`/`reviewRecord:read`（**无 create/update，因此自审自批在权限与不变式两层都被挡住**）；ADMIN = withdraw/`article:delete`/`article:readAny`/`column:manage`/`siteConfig:manage`/`staffAccount:manage`/`tag:rename`/`tag:merge`/`tag:deactivate`/`tag:delete`/`media:delete`/`media:upload`/`reviewRecord:read`（**无 approve/reject**）。
+- 权限点全集：`article:create` `article:update` `article:submit` `article:withdrawSubmission` `article:approve` `article:reject` `article:withdraw` `article:cancelScheduledPublication` `article:delete` `article:readAny` `revision:readHistory` `tag:attach` `tag:rename` `tag:merge` `tag:deactivate` `tag:delete` `column:manage` `siteConfig:manage` `staffAccount:manage` `media:upload` `media:delete` `media:readAny` `reviewRecord:read`，加上超管专属的 `site:create` `site:disable` `siteMembership:manage`。
+- 种子映射：EDITOR = create/update/submit/withdrawSubmission/`article:readAny`（可看不可改他人内容）/`tag:attach`/`media:upload`/`media:readAny`/`revision:readHistory`/`reviewRecord:read`；AUDITOR = `article:readAny`/approve/reject/withdraw/`article:cancelScheduledPublication`/media:readAny/`revision:readHistory`/`reviewRecord:read`（**无 create/update，因此自审自批在权限与不变式两层都被挡住**）；ADMIN = withdraw/`article:delete`/`article:readAny`/`column:manage`/`siteConfig:manage`/`staffAccount:manage`/`tag:rename`/`tag:merge`/`tag:deactivate`/`tag:delete`/`media:delete`/`media:upload`/`revision:readHistory`/`reviewRecord:read`（**无 approve/reject，也无 cancelScheduledPublication**）。
 - "管理者不参与审核"是种子约定而非安全边界：映射可编辑意味着 SUPER_ADMIN 可自我扩权（见 ADR-0002 后果段）。审计日志是这条的补偿控制。
 - 判定只看 Permission，不看 Role 名。
 
 ### 内容模型与两份状态（核心）
 
 - `Article` 聚合根持有 **`PublicationState`（NOT_PUBLISHED / PUBLISHED / WITHDRAWN）**——描述线上事实，不因编辑动作改变。
-- 每份 `Revision` 持有 **`ReviewState`（DRAFT / IN_REVIEW / REJECTED / APPROVED）**——描述这一份内容的审核阶段。不存在"文章的单一状态字段"。
-- 一篇文章同时**最多一份** Revision（编辑中的内容唯一）。`PublishedVersion` 是当前对前台生效的那份内容，由审核通过时从对应 Revision 冻结产生，并保留**一份**历史版本快照（不做全量版本列表）。
+- 每份 `Revision` 持有 **`ReviewState`（DRAFT / IN_REVIEW / REJECTED / APPROVED）**——描述该份内容的审核阶段。活动 DRAFT/REJECTED Revision 可编辑并以版本号区分变化；提审后锁定，审核通过后不可再编辑。一篇文章可以有多份历史 Revision，但同一时间最多一份活动 Revision。
+- `PublishedVersion` 是当前对前台生效的那份内容，由审核通过或预约到期时从 Revision 冻结产生。替换时旧线上快照只保留一份历史快照；完整 PublishedVersion 历史、回滚和任意历史版本比较不在范围内。
+- 文章首次发布或已发布文章更新时，编辑接口在没有活动 Revision 时从当前 PublishedVersion 创建活动 Revision；已有 DRAFT/REJECTED 活动 Revision 时继续编辑它；IN_REVIEW/APPROVED 活动 Revision 不可编辑。更新中的 Revision 包含标题、摘要、正文 Markdown/HTML、封面、栏目、标签、访问策略和 SEO 字段，审核前这些字段都不改变线上 PublishedVersion。
 - 迁移与不变式（线上侧）：NOT_PUBLISHED →(approve) PUBLISHED；PUBLISHED →(withdraw，必填理由) WITHDRAWN；WITHDRAWN →(重新 approve) PUBLISHED。**WITHDRAWN 再上线必须重新过审**，"曾经通过"不构成永久通行证。
-- 迁移与不变式（内容侧）：DRAFT →(submit) IN_REVIEW；IN_REVIEW →(approve) APPROVED →冻结为线上版本；IN_REVIEW →(reject，必填理由) REJECTED →(编辑) DRAFT；IN_REVIEW →(作者撤回提交) DRAFT。**IN_REVIEW 期间该 Revision 锁定不可编辑**。
-- `APPROVED` 但未到预约时间的内容**不提供 withdraw**（它尚未公开），只提供"作废预约"（清空预约时间、状态仍为 APPROVED），作废动作落审核留痕。
-- `DELETED` 为软删终态：仅持 `article:delete` 者可执行；PUBLISHED / APPROVED 状态禁止直接删，必须先撤回；删除后不出现在任何列表与前台。
-- 预约时间挂在**被通过的那份 Revision** 上，与首次发布和再发布语义一致。
-- `AccessPolicy` = FREE（默认）/ SUBSCRIBED，挂在 Article 上。
+- 迁移与不变式（内容侧）：DRAFT →(submit) IN_REVIEW；IN_REVIEW →(approve) APPROVED；IN_REVIEW →(reject，必填理由) REJECTED →(编辑) DRAFT；IN_REVIEW →(作者撤回提交) DRAFT。**IN_REVIEW 期间该 Revision 锁定不可编辑**。首次发布的 APPROVED Revision 立即或预约成为 PublishedVersion；已发布文章更新的 APPROVED Revision 在生效前仍是活动 Revision，读者继续看到旧 PublishedVersion。
+- 新 Revision 审核通过并生效后保留为不可变历史 Revision，并清除活动 Revision 引用；下一轮编辑创建新的活动 Revision。已发布文章的 `slug` 首次发布后不可修改，领域层和接口层均返回 `PUBLISHED_ARTICLE_SLUG_IMMUTABLE`。
+- 已发布文章存在 DRAFT、REJECTED、IN_REVIEW 或 APPROVED 活动 Revision 时，公开接口始终只读取当前 PublishedVersion，不暴露未发布修改。后台详情同时返回线上版本、活动 Revision、两者差异及两套状态。
+- 撤回线上文章时保留活动 Revision 的完整修改内容；无论其处于 DRAFT、REJECTED、IN_REVIEW 还是已预约的 APPROVED，均清除提交信息与预约时间并回到 DRAFT。撤回后重新上线必须重新提审和审核。
+- 已通过但尚未到预约时间的活动 Revision 不允许用 `article:withdraw` 单独撤回；使用 `article:cancelScheduledPublication` 作废预约，保留修改内容、清除预约和提交资格并回到 DRAFT。若 Article 当前仍为 PUBLISHED，`article:withdraw` 可撤回现有线上版本，同时按上一条使活动 Revision 失效并回到 DRAFT。
+- `DELETED` 为软删终态：仅持 `article:delete` 者可执行；PUBLISHED 或有已预约 APPROVED 活动 Revision 时禁止直接删，必须先撤回或作废预约。已撤回文章允许 ADMIN 直接软删，未完成活动 Revision 随文章失效；历史 Revision、PublishedVersion 快照和 ReviewRecord 保留但不再可读。删除后不出现在任何列表与前台，slug 立即释放可复用。
+- 预约时间挂在被通过的那份 Revision 上，与首次发布和再发布语义一致。
+- `AccessPolicy` = FREE（默认）/ SUBSCRIBED，挂在 Revision 快照上；生效后的 PublishedVersion 同步保存它。
 - 字段上限：标题 ≤200，正文 Markdown ≤100000，摘要 ≤500（走站点配置），slug 4–80 且必须匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`，栏目名 ≤50，标签名 1–30，URL 与邮箱类 ≤254，SEO 标题 ≤70、描述 ≤170、关键词最多 10 个且每个 ≤30。
 - `CoverImage`（`coverMediaId`）可空、不强制，提审不因其缺失而拒绝；为空时前台列表不显示图。
 
 ### 审核即发布与预约发布
 
-- Approve 直接触发发布（ADR-0002）：预约时间为空即立即上线，非空则写入 UTC 瞬时并进入待发布。系统内不存在独立的人工"发布"动作。
-- 触发机制（ADR-0006）：每 30 秒一轮数据库轮询，`FOR UPDATE SKIP LOCKED` 取到期项，保证多实例幂等且只发一次；停机错过的预约在下一轮立即补发（判据是 `预约时间 <= now`）。
-- 预约合法区间：当前时间 +2 分钟 至 +90 天（下限避免与轮询周期赛跑）。
-- 到期时若文章已撤回或其站点已停用：作废该预约、清空时间、在审核留痕记一条"预约发布作废"，不报错、不重试。
+- Approve 直接触发发布（ADR-0002）：预约时间为空即立即上线，非空则写入 UTC 瞬时并进入待生效。系统内不存在独立的人工“发布”动作。
+- 对首次发布，预约生效前公开详情仍不可见；对已发布文章更新，预约生效前文章继续公开但只返回旧 PublishedVersion。预约到期时以同一事务将预约 Revision 替换为当前 PublishedVersion，旧线上快照只保留一份历史快照，并追加发布留痕。
+- 触发机制（ADR-0006）：每 30 秒一轮数据库轮询，`FOR UPDATE SKIP LOCKED` 取到期项，保证多实例幂等且只替换一次；停机错过的预约在下一轮立即补发（判据是 `预约时间 <= now`）。
+- 预约合法区间：当前时间 +2 分钟至 +90 天（下限避免与轮询周期赛跑）。
+- AUDITOR 可通过 `article:cancelScheduledPublication` 作废已通过但尚未生效的预约更新。作废保留 Revision 内容，清除预约和提交资格，Revision 回到 DRAFT，并在 ReviewRecord 中记为 `SCHEDULE_VOIDED`；读者继续看到旧 PublishedVersion。
+- 撤回线上文章时，保留未发布 Revision 内容，但清除其 `publishAt`、提交信息和审核资格，统一回到 DRAFT；这一步与撤回在同一事务中完成。已软删文章同样不应保留可发布的活动预约。若轮询因并发竞态仍读取到已撤回或已软删文章的残留到期预约，则作废该预约、清空时间并留下 `SCHEDULE_VOIDED` 留痕，作为兜底而非常规撤回路径；站点停用时预约可保留至到期，再由轮询作废。以上业务作废不报错、不重试；基础设施故障不写业务作废记录并允许重试。
 - `publishAt` 一律存 UTC 瞬时；站点 `timezone` 只影响录入与展示，改时区**绝不改变已存预约的实际触发时刻**。
 
 ### 可见性与订阅
@@ -224,7 +235,7 @@ Status: ready-for-agent
 - 正文内嵌媒体语法：图片用 `![alt](media://<id>)`；视频与音频用显式指令块 `:::video{id}:::` / `:::audio{id}:::`（可带封面媒体 id）。
 - **HTML 内不写死媒体绝对地址**，只保留 `media://` 占位；读取时由服务端做纯字符串替换注入"站点配置前缀 + 相对地址"（ADR-0005）。渲染与净化仍在写路径，读时只拼地址。
 - 净化白名单或媒体语法变更需运行 `--rerender-all` 启动参数触发的一次性全库重写任务（不暴露 HTTP 接口，避免误触发全库重写）。该任务是本决策的必要组成部分。
-- 永久链接：slug 由 EDITOR/ADMIN 手工填、站内唯一、**发布后允许修改**；旧 slug **直接 404**，本期不做 301、不建 slug 历史（改 slug 会断链作为运维须知写入文档）。
+- 永久链接：slug 由 EDITOR/ADMIN 手工填、站内唯一、首次发布前可修改；**文章首次发布后不可修改**，接口与领域层均返回 `PUBLISHED_ARTICLE_SLUG_IMMUTABLE`。不做 slug 历史；已发布后不存在改 slug 导致旧链接 404 的迁移流程。
 - 前台路由形态为 `/articles/{slug}`（由外部前端固定，**不含栏目**），因此换栏目不影响已发布文章的链接。
 
 ### 媒体与存储
@@ -267,6 +278,14 @@ Status: ready-for-agent
 - 错误统一 RFC 9457 `application/problem+json`，额外带机器可读 `code` 字段供前端本地化；冲突用 409，跨站越权与目标不存在统一 404。
 - 分页统一：`page`（0 基）、`size`（前台 ≤50、后台 ≤100）、`sort`（白名单）；响应结构 `{items,total,page,size,totalPages}`。
 - 后台列表筛选：文章支持 `status`（多选，指线上与审核两侧）、`columnId`、`tagId`、`accessPolicy`、`authorId`、`q`（标题模糊）、`updatedFrom/To`、`sort ∈ {updatedAt,createdAt,title,status}`（默认 `-updatedAt`）；媒体支持 `type`、`q`（原始文件名）、`uploaderId`、`createdFrom/To`；审核队列支持 `status`（默认 IN_REVIEW）、`sort` 含 `submittedAt`；审计日志支持站点/人员/类型/时间过滤。
+- 后台文章详情分别提供当前 PublishedVersion（若有）和活动 Revision（若有），并返回 `publicationState`、活动 `reviewState`、`hasUnpublishedChanges`、`pendingPublishAt`、Revision 版本号及最后修改人；已发布文章的审核队列项同时提供线上版本、待审核 Revision 和场景类型。
+- 后台列表支持现有筛选，并在每项返回 `publicationState`、`pendingRevisionReviewState`、`hasUnpublishedChanges`、`pendingPublishAt`；不将线上状态与审核状态压成单一枚举。
+- 审核队列继续使用现有接口，队列项按 Revision 标识并带 `publicationType ∈ {INITIAL_PUBLICATION, CONTENT_UPDATE, REPUBLISH}`。
+- 增加 `GET /api/admin/sites/{siteCode}/articles/{articleId}/diff`：返回当前 PublishedVersion 与活动 Revision 的结构化差异及双方版本号。首次发布且有 Revision 时 `baseline: null`，所有字段作为新增；无活动 Revision 时返回 409 `ARTICLE_DIFF_NOT_AVAILABLE`。DRAFT、REJECTED、IN_REVIEW 和已批准待预约的 Revision 均可查看差异。
+- 差异接口仅限文章作者、拥有 `article:readAny` 的本站工作人员及可访问对应待审队列项的 AUDITOR；跨站访问统一 404。
+- 新增 `POST /api/admin/sites/{siteCode}/articles/{articleId}/scheduled-publication/cancellation`，要求 `article:cancelScheduledPublication`；只作废已通过且尚未生效的预约，保留修改内容并回到 DRAFT。
+- 已完成的历史 Revision 与历史 PublishedVersion 快照不出现在公开响应和普通列表中；历史内容读取受 `revision:readHistory` 限制，不提供完整历史版本列表或回滚接口。
+- 公开文章列表与详情的所有可见内容字段（标题、摘要、正文、封面、栏目、标签、访问策略与 SEO）均从当前 PublishedVersion 读取；公开接口不暴露活动 Revision、差异、审核状态或预约信息。
 - 前台列表**不接受 `status` 参数**（只看得见已上线内容是线上不变式，不是可选过滤项），可筛 `columnCode`、`tagSlug`、`q`，可排 `publishedAt`、`views`。
 - 前台列表每项字段：`slug`、`title`、`summary`、`columnCode`、`tags[]`、`publishedAt`、`views`、`accessPolicy`、`coverMediaUrl`。
 - 登录：`POST /api/admin/login` 收 JSON（非 form-urlencoded）并下发 SESSION cookie；`POST` 登出；`GET /api/admin/me` 返回该账号在所有站点上的 `[{siteCode, role, permissions[]}]`，前端据此隐藏入口与按钮。
@@ -275,15 +294,16 @@ Status: ready-for-agent
 
 ### 并发、留痕与安全
 
-- 乐观锁（版本号）覆盖五类可编辑聚合：`Article` 及其 Revision、`Column`、`Tag`、`SiteConfig` 项、`StaffAccount`。纯计数（阅读数、点赞已出范围）不加锁、走原子自增。**审核动作同样受乐观锁保护**：两人同时审同一篇，后者失败并被告知已被审核。
-- 三类留痕，只增不改：配置变更留痕、审核历史（`ReviewRecord`：谁/何时/结论/理由，含撤回理由与预约作废）、账号与登录事件（登录成功与失败、账号创建与停用、密码重置）。
-- 提审并发：同一 Revision 只有一份，冲突由乐观锁表达，不做自动合并。
+- 乐观锁（版本号）覆盖五类可编辑聚合：`Article` 及其活动 Revision、`Column`、`Tag`、`SiteConfig` 项、`StaffAccount`。纯计数（阅读数、点赞已出范围）不加锁、走原子自增。**审核动作、预约生效、预约作废和撤回同样受乐观锁保护**：两人同时审、编辑与审核并发、轮询与人工撤回并发时，后者失败并被告知版本已因他人动作前进。
+- 三类留痕，只增不改：配置变更留痕、审核历史（`ReviewRecord`：谁/何时/结论/理由，含 Revision 标识与版本、发布场景、撤回理由、预约生效和预约作废；不保存差异文本）、账号与登录事件（登录成功与失败、账号创建与停用、密码重置）。`ReviewRecord.conclusion` 至少支持 `APPROVE`、`REJECT`、`WITHDRAW`、`PUBLISH`、`SCHEDULE_VOIDED`；`publicationType` 支持 `INITIAL_PUBLICATION`、`CONTENT_UPDATE`、`REPUBLISH`，非发布动作为空。
+- 提审并发：同一文章同时最多一份活动 Revision，已通过或已完成的 Revision 不可编辑；同一 Revision 的多次提交由版本号与审核记录区分，不做自动合并。
 - 生产 profile 关闭 SQL 语句与参数绑定日志；日志严禁输出正文、密码、签名类机密。
 - Actuator 只暴露 `health`（details 不对公网），`metrics/env/configprops` 一律关闭。
 
 ### 运行时、基础设施与数据模型
 
-- 表结构权威为 Flyway 迁移，`spring.jpa.hibernate.ddl-auto=none`（禁 update 与 validate）。新仓库引入 Flyway。
+- 表结构权威为 Flyway 迁移，`spring.jpa.hibernate.ddl-auto=none`（禁 update 与 validate）。本次多 Revision 变更以新的 Flyway 迁移实施，不修改已发布的迁移。
+- 历史数据迁移：保留现有 Revision ID；当前 PublishedVersion 与内容相同的 Revision 直接关联为历史 Revision；若两者内容不同，保留现有 Revision 作为活动编辑版本，并为 PublishedVersion 建立/关联对应历史快照；没有 PublishedVersion 的文章保留草稿 Revision。迁移不伪造历史审核记录或差异快照。
 - 业务表全部带站点外键（除 `Site`、`StaffAccount`、`Role`、角色到权限映射、以及超管级审计之外的平台级表）。隔离由仓储层强制（查询必须带站点谓词），不依赖调用方自觉。
 - 会话存储：Spring Session **Redis**，移除 `session-jdbc`（两者共存时存储由谁胜出不确定）。前台完全无会话。
 - 缓存：Caffeine 进程内、TTL 60 秒、写时本地失效；只缓存"读多写少"的配置类数据（站点配置、栏目树、标签、首页版式），**缓存 key 必须含站点标识**；文章详情响应不做服务端缓存（正文读一次即一次，且需要计数）。接受多实例下最长 60 秒的配置陈旧，不把内容缓存挤进 Redis。
@@ -308,18 +328,21 @@ Status: ready-for-agent
 
 只断言外部行为：状态码、响应体字段是否**存在或缺失**、以及业务上可观察的后果；不断言私有方法调用、不断言 SQL、不断言日志内容（除"前缀缺失时保留占位"这类规则确实以日志为交付的一部分外）。每条测试应能用一句业务语言说出它在保护哪条不变式，且当对应 ADR 被推翻时该测试应随之删除而不是被"修好"。
 
-### 必须覆盖的验收清单（十条）
+### 必须覆盖的验收清单（十三条）
 
 1. 状态迁移的合法性与非法性：线上侧与内容侧各自的全部合法迁移通过、跨侧的非法组合被拒（含 IN_REVIEW 锁定编辑、WITHDRAWN 必须重新过审、未上线 APPROVED 无 withdraw、软删需先撤、REJECTED 编辑回 DRAFT）。
 2. 自审自批被硬拒（同一账号既是提交者又是审核者）。
 3. Approve 即发布，且带预约时间时不立即发布；`publishAt <= now` 在恢复后补发；**并发调用轮询入口时只发布一次**（用两个并行调用在同一上下文内断言，不依赖多进程）。
-4. 到期时站点已停用或内容已撤回 → 预约作废且留痕存在。
+4. 到期时站点已停用 → 预约作废且留痕存在；若撤回或软删与轮询并发造成残留预约被轮询观察到，也必须作废且留痕；正常撤回本身在同一事务中清除预约。
 5. 可见性遮蔽：SUBSCRIBED 文章对匿名者响应中**不含正文任何形态**（HTML 与 Markdown 都不得出现），且该访问不增加阅读数；FREE 文章返回正文且阅读数 +1。
 6. 媒体：上传生成缩略图（真图 fixture）、伪装成 mp4 的文件被文件头校验拒绝、超上限中止且无半成品残留、被引用的媒体禁止删除、前缀未配置时正文保留 `media://` 占位。
 7. 跨站点隔离：A 站点的 slug/标签/栏目/文章在 B 站点视角下不可见，越权访问返回 404 而非 403；缓存 key 含站点（两个站点配置互不串）。
-8. 乐观锁 409：两人改同一文章、两人同时审同一文章，后者失败且响应带对方版本与修改人。
+8. 乐观锁 409：两人改同一 Revision、两人同时审同一 Revision、编辑与审核并发、撤回与预约生效并发时，后者失败或产生确定性业务结果并带版本信息。
 9. 标签：大小写与空白归一后复用同一实体、超上限报错且不截断、有引用禁止物理删除、合并后引用全部转移。
-10. Flyway：在全新空库上从零可重复执行；`ddl-auto=none` 下应用不建表。
+10. 已发布文章无感更新：保存已发布文章的下一版后，前台继续返回旧的全部字段；审核队列同时返回旧 PublishedVersion、新 Revision 和发布场景；审核立即通过后一次性替换全部线上字段。
+11. 更新差异与预约：差异接口返回首次发布的新增字段、正文 LF 行级差异、字段级差异、标签增删和双方版本号；已发布文章更新预约期间前台只见旧版本，作废预约保留内容并回到 DRAFT，到期只替换一次。
+12. 已发布文章首次上线后修改 slug 返回 `PUBLISHED_ARTICLE_SLUG_IMMUTABLE`；撤回更新保留未发布内容但清除审核资格；删除规则、历史 Revision 权限、跨站点访问和匿名前台访问符合规格。
+13. Flyway：在全新空库上从零可重复执行；`ddl-auto=none` 下应用不建表。
 
 额外两条由本轮新增（应作为同等强度的验收）：配置变更留痕与审核留痕的**只增不改**；`SUPER_ADMIN` bootstrap 缺失环境变量时应用**拒绝启动**。
 
@@ -331,7 +354,7 @@ Status: ready-for-agent
 
 读者侧：读者账号与注册登录、订阅关系与支付、订阅判定真实实现（端口存在但恒返回无权利）、评论与回复、点赞、读者个人主页与作者署名页、防刷与访客标识（cookie/IP 指纹均不做）。
 
-内容侧：全文搜索（只做栏目/标签/状态/标题模糊的分页列表）、多语言与国际化、定时周期发布（cron 语义）与日历视图、正文版本全量历史与版本对比/diff、草稿自动保存与离线编辑、并发编辑自动合并、`301` 与 slug 历史、内容回收站视图、RSS 与 sitemap。
+内容侧：全文搜索（只做栏目/标签/状态/标题模糊的分页列表）、多语言与国际化、定时周期发布（cron 语义）与日历视图、完整 Revision/PublishedVersion 历史浏览、任意历史版本对比与回滚、差异永久快照、草稿自动保存与离线编辑、并发编辑自动合并、`301` 与 slug 历史、内容回收站视图、RSS 与 sitemap。
 
 站点侧：主题样式（颜色/字体/间距）、页面模板与自定义页面（首页之外的页面由前端固定路由）、菜单独立实体（导航由栏目生成）、多套页面版式、站点数量配额、站点物理删除、媒体内容哈希去重、孤儿文件清理、站点媒体配额、对象存储实现与 presigned 直传、媒体访问签名与鉴权、图片转码/水印/EXIF 处理、音频与视频的缩略图或首帧。
 
@@ -339,8 +362,9 @@ Status: ready-for-agent
 
 ## Further Notes
 
-- 相关 ADR：`docs/adr/0001`（同库多站点）、`0002`（审核通过即发布，含超管可自我扩权的后果）、`0003`（Markdown 与 HTML 双存，含全库重渲染任务）、`0004`（平台超管独立于站点）、`0005`（媒体由 nginx 直出 + 前缀拼接 + 占位替换）、`0006`（预约发布用 UTC 瞬时 + 轮询 + 错过补发）。
-- 三条**刻意的运维风险**，不是缺陷，别在后续被"顺手修掉"：媒体文件对所有知道 URL 的人永久可取（含未发布与已撤回内容的配图）；修改 slug 会让旧链接直接 404；站点未配置媒体访问前缀时前台会出现裂图而非报错或被裁内容。
+- 相关 ADR：`docs/adr/0001`（同库多站点）、`0002`（审核通过即发布，含超管可自我扩权的后果）、`0003`（Markdown 与 HTML 双存，含全库重渲染任务）、`0004`（平台超管独立于站点）、`0005`（媒体由 nginx 直出 + 前缀拼接 + 占位替换）、`0006`（预约发布用 UTC 瞬时 + 轮询 + 错过补发）、`0015`（已发布文章通过 Revision 无感更新）。
+- 新增工单 `.scratch/cms/issues/16-published-article-revision-updates.md`，承载多 Revision、已发布文章编辑、结构化差异、预约更新、slug 固定和迁移验收。
+- 三条**刻意的运维风险**，不是缺陷，别在后续被“顺手修掉”：媒体文件对所有知道 URL 的人永久可取（含未发布与已撤回内容的配图）；未配置前缀时前台保留媒体占位并可能显示裂图；已发布文章 slug 不可变更。
 - 一处需求原文的矛盾已被设计消解：需求写"site manager 可以发布文章"，而流程里发布由审核通过触发，因此 ADMIN 不持 approve/reject、只持 withdraw 作为应急手段；这条依赖"审核即发布"的 ADR-0002。
 - 实现顺序建议（非承诺）：Flyway 与 Site/StaffAccount/Membership/RBAC 骨架 → 登录与会话 → 站点配置与栏目 → 文章与 Revision 及两份状态 → 审核与发布（含 Approve 触发）→ 预约轮询与 Clock → 公开接口与遮蔽 → 媒体与 nginx 协作 → 首页版式与缓存。每步都以"能在 HTTP 接缝上验收"为完成判据。
 - 两个环境前置由用户处理：占 5432 的 `cms-pg-test`（零表）与占 6379 的 `spring-authorization-server-71-redis-1` 需先停止，端口交给本仓库的 dev compose。另外 `spring-boot-starter-flyway:4.1.2` 与 Thumbnailator 不在本地 Gradle 缓存中，首次构建需联网（Maven Central 已验证可达）。

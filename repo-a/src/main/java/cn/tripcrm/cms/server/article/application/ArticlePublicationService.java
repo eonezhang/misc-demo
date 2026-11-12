@@ -90,7 +90,7 @@ public class ArticlePublicationService {
 	@Transactional
 	public ArticleSnapshot voidSchedule(String siteCode, long actorId, long articleId, Long expectedVersion) {
 		long expected = requireExpectedVersion(expectedVersion);
-		Site site = access.requireReviewPermission(siteCode, actorId, Permission.ARTICLE_APPROVE);
+		Site site = access.requirePermission(siteCode, actorId, Permission.ARTICLE_CANCEL_SCHEDULED_PUBLICATION);
 		LoadedArticle loaded = requireArticle(site, articleId);
 		if (loaded.revision().reviewState() != ReviewState.APPROVED) {
 			throw new ArticleDomainException.ScheduledPublicationNotPending(loaded.revision().reviewState(),

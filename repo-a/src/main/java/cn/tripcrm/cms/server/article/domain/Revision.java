@@ -3,13 +3,7 @@ package cn.tripcrm.cms.server.article.domain;
 import java.time.Instant;
 import java.util.Objects;
 
-/**
- * 一篇文章正在被编辑的那份内容（GLOSSARY: Revision）。一篇文章同时最多一份，
- * 它是否上线与线上内容互不影响。提审把这份内容交进审核队列并冻结编辑；撤回提交让它回到草稿。
- *
- * <p>被认可时若带了预约时间，这个 UTC 瞬时挂在这份 Revision 上（{@link #publishAt()}）；
- * 到期由轮询推进为已上线，预约被反悔时清空时间而审核阶段仍是已通过。不可变，且不含任何框架类型。
- */
+/** A revision is an immutable content snapshot; only the active revision is editable. */
 public final class Revision {
 
 	private final Long id;
@@ -25,10 +19,11 @@ public final class Revision {
 	private final Instant createdAt;
 	private final Instant updatedAt;
 	private final long updatedBy;
+	private final boolean active;
 
 	private Revision(Long id, Long siteId, Long articleId, ArticleContent content, ReviewState reviewState,
 			Instant submittedAt, Long submittedBy, String submissionNote, Instant publishAt, long version,
-			Instant createdAt, Instant updatedAt, long updatedBy) {
+			Instant createdAt, Instant updatedAt, long updatedBy, boolean active) {
 		this.id = id;
 		this.siteId = siteId;
 		this.articleId = articleId;
@@ -42,133 +37,122 @@ public final class Revision {
 		this.createdAt = createdAt;
 		this.updatedAt = updatedAt;
 		this.updatedBy = updatedBy;
+		this.active = active;
 	}
 
-	/** articleId 在插入文章之前还不知道；适配器落库后回填。 */
 	public static Revision create(Long siteId, ArticleContent content, long authorId, Instant createdAt) {
-		return new Revision(null, Objects.requireNonNull(siteId, "siteId"), null,
-				Objects.requireNonNull(content, "content"), ReviewState.DRAFT, null, null, null, null, 1,
-				Objects.requireNonNull(createdAt, "createdAt"), createdAt, authorId);
+		return new Revision(null, Objects.requireNonNull(siteId, "siteId"), null, content, ReviewState.DRAFT,
+				null, null, null, null, 1, Objects.requireNonNull(createdAt), createdAt, authorId, true);
 	}
 
+	/**
+	 * 已发布文章开始下一版：新 Revision 与推进后的 Article 携带同一版本号，内容就是本次编辑结果。
+	 * 版本号由调用方从 Article 派生，两份版本号因此不可能脱钩。
+	 */
+	public static Revision startFromPublished(Long siteId, Long articleId, ArticleContent content, long editorId,
+			Instant createdAt, long version) {
+		return new Revision(null, siteId, articleId, content, ReviewState.DRAFT, null, null, null, null, version,
+				Objects.requireNonNull(createdAt), createdAt, editorId, true);
+	}
 	public static Revision stored(Long id, Long siteId, Long articleId, ArticleContent content,
 			ReviewState reviewState, Instant submittedAt, Long submittedBy, String submissionNote,
 			Instant publishAt, long version, Instant createdAt, Instant updatedAt, long updatedBy) {
-		return new Revision(Objects.requireNonNull(id, "id"), siteId, articleId, content, reviewState,
-				submittedAt, submittedBy, submissionNote, publishAt, version, createdAt, updatedAt, updatedBy);
+		return stored(id, siteId, articleId, content, reviewState, submittedAt, submittedBy, submissionNote,
+				publishAt, version, createdAt, updatedAt, updatedBy, true);
 	}
-
-	/**
-	 * 保存一次编辑：待审与已通过的内容锁定，只有草稿与被打回的内容可写；
-	 * 被打回的内容一旦编辑就回到草稿（重新提审前仍是草稿），上一次提交的说明随之作废。
-	 */
-	public Revision revise(ArticleContent newContent, long expectedVersion, long editorId,
-			Instant editedAt) {
+	public static Revision stored(Long id, Long siteId, Long articleId, ArticleContent content,
+			ReviewState reviewState, Instant submittedAt, Long submittedBy, String submissionNote,
+			Instant publishAt, long version, Instant createdAt, Instant updatedAt, long updatedBy, boolean active) {
+		return new Revision(Objects.requireNonNull(id), siteId, articleId, content, reviewState, submittedAt,
+				submittedBy, submissionNote, publishAt, version, createdAt, updatedAt, updatedBy, active);
+	}
+	public Revision revise(ArticleContent newContent, long expectedVersion, long editorId, Instant editedAt) {
 		requireVersion(expectedVersion);
-		if (!reviewState.editable()) {
+		if (!active || !reviewState.editable()) {
 			throw new ArticleDomainException.NotEditable(reviewState);
 		}
-		ReviewState nextState = reviewState == ReviewState.REJECTED ? ReviewState.DRAFT : reviewState;
-		return new Revision(id, siteId, articleId, Objects.requireNonNull(newContent, "content"), nextState,
-				null, null, null, null, version + 1, createdAt, Objects.requireNonNull(editedAt, "editedAt"),
-				editorId);
+		ReviewState next = reviewState == ReviewState.REJECTED ? ReviewState.DRAFT : reviewState;
+		return copy(newContent, next, null, null, null, version + 1, editorId, editedAt, true);
 	}
 
-	/**
-	 * 已上线文章再次编辑：被认可的内容解锁回草稿并接受新内容。线上那份已冻结成
-	 * {@link PublishedVersion}，所以这次解锁不改变读者看到的内容，直到它再次过审。
-	 */
-	public Revision reopenForEditing(ArticleContent newContent, long expectedVersion, long editorId,
-			Instant editedAt) {
+	public Revision reopenForEditing(ArticleContent newContent, long expectedVersion, long editorId, Instant editedAt) {
 		requireVersion(expectedVersion);
-		if (reviewState != ReviewState.APPROVED) {
+		if (!active || reviewState != ReviewState.APPROVED) {
 			throw new ArticleDomainException.ReviewTransitionNotAllowed("reopen for editing", reviewState);
 		}
-		return new Revision(id, siteId, articleId, Objects.requireNonNull(newContent, "content"),
-				ReviewState.DRAFT, null, null, null, null, version + 1, createdAt,
-				Objects.requireNonNull(editedAt, "editedAt"), editorId);
+		return copy(newContent, ReviewState.DRAFT, null, null, null, version + 1, editorId, editedAt, true);
 	}
 
-	/**
-	 * 文章被撤回：这份内容回到草稿、上一次提审作废，重新上线必须再次走提审与认可。
-	 * 未执行的预约保留到它自己的到期时刻，由轮询统一作废并留痕（ADR-0006）——这样"到期时文章已撤回"
-	 * 有确定的观察点，而不是在撤回动作里顺手抹掉。
-	 */
 	public Revision reopenAfterWithdrawal(long expectedVersion, long actorId, Instant reopenedAt) {
 		requireVersion(expectedVersion);
-		return new Revision(id, siteId, articleId, content, ReviewState.DRAFT, null, null, null, publishAt,
-				version + 1, createdAt, Objects.requireNonNull(reopenedAt, "reopenedAt"), actorId);
+		return copy(content, ReviewState.DRAFT, null, null, null, version + 1, actorId, reopenedAt, true);
 	}
 
-	/** 提审：进入待审并冻结编辑，同时记下提交人、提交时刻与一句说明；旧的预约随之作废。 */
 	public Revision submit(String note, long expectedVersion, long submitterId, Instant submittedAt) {
 		requireVersion(expectedVersion);
-		if (!reviewState.editable()) {
+		if (!active || !reviewState.editable()) {
 			throw new ArticleDomainException.ReviewTransitionNotAllowed("submit", reviewState);
 		}
-		return new Revision(id, siteId, articleId, content, ReviewState.IN_REVIEW, submittedAt, submitterId,
-				validatedNote(note), null, version + 1, createdAt, submittedAt, submitterId);
+		return copy(content, ReviewState.IN_REVIEW, submittedAt, submitterId, validatedNote(note), version + 1,
+				submitterId, submittedAt, true);
 	}
 
-	/** 撤回提交：只作用于待审内容，回到草稿并可继续编辑；没有留下任何审核结论。 */
 	public Revision withdrawSubmission(long expectedVersion, long actorId, Instant withdrawnAt) {
 		requireVersion(expectedVersion);
 		if (!reviewState.underReview()) {
 			throw new ArticleDomainException.ReviewTransitionNotAllowed("withdraw submission", reviewState);
 		}
-		return new Revision(id, siteId, articleId, content, ReviewState.DRAFT, null, null, null, null,
-				version + 1, createdAt, withdrawnAt, actorId);
+		return copy(content, ReviewState.DRAFT, null, null, null, version + 1, actorId, withdrawnAt, true);
 	}
 
-	/**
-	 * 认可：推进审核阶段。publishAt 为空表示立即上线；非空表示把这份内容挂到该 UTC 瞬时上，
-	 * 到期由轮询发布（ADR-0002 / ADR-0006）。
-	 */
 	public Revision approve(Instant publishAt, long expectedVersion, long reviewerId, Instant reviewedAt) {
-		return decide(ReviewState.APPROVED, "approve", publishAt, expectedVersion, reviewerId, reviewedAt);
+		return decide(ReviewState.APPROVED, publishAt, expectedVersion, reviewerId, reviewedAt);
 	}
 
-	/** 打回：理由必填，作者改完回到草稿后需要重新提审。 */
 	public Revision reject(ReviewReason reason, long expectedVersion, long reviewerId, Instant reviewedAt) {
-		return decide(ReviewState.REJECTED, "reject", null, expectedVersion, reviewerId, reviewedAt);
+		return decide(ReviewState.REJECTED, null, expectedVersion, reviewerId, reviewedAt);
 	}
 
-	/**
-	 * 预约到点：清空预约时间，审核阶段仍是已通过（内容已在线上），版本继续推进。
-	 * 真正的线上事实由文章聚合在同一次迁移里推进。
-	 */
-	public Revision markPublished(long expectedVersion, long actorId, Instant publishedAt) {
+	private Revision decide(ReviewState next, Instant scheduledAt, long expectedVersion, long actorId, Instant at) {
+		requireVersion(expectedVersion);
+		if (!active || !reviewState.underReview()) {
+			throw new ArticleDomainException.ReviewTransitionNotAllowed("review", reviewState);
+		}
+		return copy(content, next, submittedAt, submittedBy, submissionNote, version + 1, actorId, at, true,
+				scheduledAt);
+	}
+
+	public Revision markPublished(long expectedVersion, long actorId, Instant at) {
 		requireVersion(expectedVersion);
 		if (reviewState != ReviewState.APPROVED || publishAt == null) {
 			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, publishAt != null);
 		}
-		return new Revision(id, siteId, articleId, content, ReviewState.APPROVED, submittedAt, submittedBy,
-				submissionNote, null, version + 1, createdAt,
-				Objects.requireNonNull(publishedAt, "publishedAt"), actorId);
+		return copy(content, ReviewState.APPROVED, submittedAt, submittedBy, submissionNote, version + 1,
+			actorId, at, false, null);
 	}
 
-	/**
-	 * 作废预约：清空时间，状态仍为已通过。到期时文章已撤回、站点已停用，或审核人主动反悔都走这里；
-	 * 不报错、不重试，只留下一条审核留痕。
-	 */
-	public Revision voidSchedule(long expectedVersion, long actorId, Instant voidedAt) {
+	public Revision voidSchedule(long expectedVersion, long actorId, Instant at) {
 		requireVersion(expectedVersion);
 		if (publishAt == null) {
 			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, false);
 		}
-		return new Revision(id, siteId, articleId, content, reviewState, submittedAt, submittedBy,
-				submissionNote, null, version + 1, createdAt,
-				Objects.requireNonNull(voidedAt, "voidedAt"), actorId);
+		return copy(content, ReviewState.DRAFT, null, null, null, version + 1, actorId, at, true, null);
 	}
 
-	private Revision decide(ReviewState nextState, String action, Instant scheduledAt, long expectedVersion,
-			long reviewerId, Instant reviewedAt) {
-		requireVersion(expectedVersion);
-		if (!reviewState.underReview()) {
-			throw new ArticleDomainException.ReviewTransitionNotAllowed(action, reviewState);
-		}
-		return new Revision(id, siteId, articleId, content, nextState, submittedAt, submittedBy,
-				submissionNote, scheduledAt, version + 1, createdAt, reviewedAt, reviewerId);
+	public Revision completed() {
+		return copy(content, ReviewState.APPROVED, submittedAt, submittedBy, submissionNote, version, updatedBy,
+			updatedAt, false, null);
+	}
+
+	private Revision copy(ArticleContent content, ReviewState state, Instant submittedAt, Long submittedBy,
+			String note, long version, long actorId, Instant at, boolean active) {
+		return copy(content, state, submittedAt, submittedBy, note, version, actorId, at, active, publishAt);
+	}
+
+	private Revision copy(ArticleContent content, ReviewState state, Instant submittedAt, Long submittedBy,
+			String note, long version, long actorId, Instant at, boolean active, Instant scheduledAt) {
+		return new Revision(id, siteId, articleId, content, state, submittedAt, submittedBy, note, scheduledAt,
+				version, createdAt, Objects.requireNonNull(at), actorId, active);
 	}
 
 	private void requireVersion(long expectedVersion) {
@@ -178,62 +162,21 @@ public final class Revision {
 	}
 
 	private static String validatedNote(String note) {
-		if (note == null || note.isBlank()) {
-			return null;
-		}
-		return note.strip();
+		return note == null || note.isBlank() ? null : note.strip();
 	}
 
-	public Long id() {
-		return id;
-	}
-
-	public Long siteId() {
-		return siteId;
-	}
-
-	public Long articleId() {
-		return articleId;
-	}
-
-	public ArticleContent content() {
-		return content;
-	}
-
-	public ReviewState reviewState() {
-		return reviewState;
-	}
-
-	public Instant submittedAt() {
-		return submittedAt;
-	}
-
-	public Long submittedBy() {
-		return submittedBy;
-	}
-
-	public String submissionNote() {
-		return submissionNote;
-	}
-
-	/** 未到期的预约时间；为空表示没有待执行的预约。 */
-	public Instant publishAt() {
-		return publishAt;
-	}
-
-	public long version() {
-		return version;
-	}
-
-	public Instant createdAt() {
-		return createdAt;
-	}
-
-	public Instant updatedAt() {
-		return updatedAt;
-	}
-
-	public long updatedBy() {
-		return updatedBy;
-	}
+	public Long id() { return id; }
+	public Long siteId() { return siteId; }
+	public Long articleId() { return articleId; }
+	public ArticleContent content() { return content; }
+	public ReviewState reviewState() { return reviewState; }
+	public Instant submittedAt() { return submittedAt; }
+	public Long submittedBy() { return submittedBy; }
+	public String submissionNote() { return submissionNote; }
+	public Instant publishAt() { return publishAt; }
+	public long version() { return version; }
+	public Instant createdAt() { return createdAt; }
+	public Instant updatedAt() { return updatedAt; }
+	public long updatedBy() { return updatedBy; }
+	public boolean active() { return active; }
 }

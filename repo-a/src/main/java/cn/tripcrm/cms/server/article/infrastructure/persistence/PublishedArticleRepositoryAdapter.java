@@ -9,6 +9,7 @@ import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
 import cn.tripcrm.cms.server.article.domain.PublishedArticleSort;
 import cn.tripcrm.cms.server.article.domain.PublishedArticleSummary;
 import cn.tripcrm.cms.server.article.domain.PublishedVersion;
+import cn.tripcrm.cms.server.article.domain.PublishedVersionSnapshot;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -75,15 +77,66 @@ public class PublishedArticleRepositoryAdapter implements PublishedArticleReposi
 	}
 
 	@Override
+	public Optional<PublishedArticle> findCurrentByArticleId(Long siteId, Long articleId) {
+		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
+				.map(ArticleEntity::toDomain)
+				.filter(article -> article.publicationState() == PublicationState.PUBLISHED
+						|| article.publicationState() == PublicationState.WITHDRAWN)
+				.flatMap(article -> versions.findBySiteIdAndArticleIdAndSupersededAtIsNull(siteId, articleId)
+						.map(version -> new PublishedArticle(article, version.toDomain(codec))));
+	}
+	@Override
+	public Optional<PublishedVersionSnapshot> findCurrentSnapshot(Long siteId, Long articleId) {
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("siteId", siteId)
+				.addValue("articleId", articleId);
+		List<Map<String, Object>> rows = jdbc.queryForList("""
+				select pv.id as id, pv.column_id as frozen_column_id,
+				       coalesce(pv.column_id, a.column_id) as column_id,
+				       coalesce(r.version, 0) as source_revision_version
+				  from published_version pv
+				  join article a on a.id = pv.article_id and a.site_id = pv.site_id
+				  left join article_revision r on r.id = pv.revision_id and r.site_id = pv.site_id
+				 where pv.site_id = :siteId
+				   and pv.article_id = :articleId
+				   and pv.superseded_at is null
+				""", params);
+		if (rows.isEmpty()) {
+			return Optional.empty();
+		}
+		Map<String, Object> row = rows.get(0);
+		Long frozenColumnId = (Long) row.get("frozen_column_id");
+		Long columnId = (Long) row.get("column_id");
+		long sourceRevisionVersion = ((Number) row.get("source_revision_version")).longValue();
+		long publishedVersionId = ((Number) row.get("id")).longValue();
+		List<Long> tagIds = jdbc.queryForList("""
+				select tag_id from published_version_tag
+				 where site_id = :siteId and published_version_id = :publishedVersionId
+				 order by tag_id
+				""", new MapSqlParameterSource()
+						.addValue("siteId", siteId)
+						.addValue("publishedVersionId", publishedVersionId), Long.class);
+		if (tagIds.isEmpty() && frozenColumnId == null) {
+			// 发布时还没有标签镜像的旧线上版本：退回文章当前的标签关联，
+			// 也就是前台/public 接口此刻仍然对外展示的那一份，避免空基准把所有草稿标签误报为新增。
+			// 新发布路径总会写入 frozen_column_id，因此「上线时零标签」不会被误判成缺快照。
+			tagIds = jdbc.queryForList("""
+					select tag_id from article_tag
+					 where site_id = :siteId and article_id = :articleId
+					 order by tag_id
+					""", params, Long.class);
+		}
+		return Optional.of(new PublishedVersionSnapshot(columnId, tagIds, sourceRevisionVersion));
+	}
+
+	@Override
 	public Optional<PublishedArticle> findCurrentBySlug(Long siteId, String slug) {
 		return articles.findBySiteIdAndSlugAndDeletedAtIsNull(siteId, slug)
 				.map(ArticleEntity::toDomain)
 				.filter(article -> article.publicationState() == PublicationState.PUBLISHED)
-				.flatMap(article -> versions
-						.findBySiteIdAndArticleIdAndSupersededAtIsNull(siteId, article.id())
+				.flatMap(article -> versions.findBySiteIdAndArticleIdAndSupersededAtIsNull(siteId, article.id())
 						.map(version -> new PublishedArticle(article, version.toDomain(codec))));
 	}
-
 	@Override
 	public PublishedArticleList findPublished(Long siteId, PublishedArticleFilter filter) {
 		MapSqlParameterSource params = filterParameters(siteId, filter);
@@ -113,8 +166,28 @@ public class PublishedArticleRepositoryAdapter implements PublishedArticleReposi
 	@Override
 	public PublishedVersion publish(PublishedVersion version) {
 		versions.supersede(version.articleId(), version.publishedAt());
+		versions.pruneHistoryTags(version.articleId());
 		versions.pruneHistory(version.articleId());
-		return versions.saveAndFlush(PublishedVersionEntity.from(version, codec)).toDomain(codec);
+		PublishedVersionEntity saved = versions.saveAndFlush(PublishedVersionEntity.from(version, codec));
+		// 冻结这一刻的结构属性：下一版编辑会改写 article 的栏目与标签，线上快照必须留住发布时的值。
+		MapSqlParameterSource params = new MapSqlParameterSource()
+				.addValue("publishedVersionId", saved.id())
+				.addValue("siteId", version.siteId())
+				.addValue("articleId", version.articleId());
+		jdbc.update("""
+				update published_version pv
+				   set column_id = a.column_id
+				  from article a
+				 where pv.id = :publishedVersionId
+				   and a.id = pv.article_id and a.site_id = pv.site_id
+				""", params);
+		jdbc.update("""
+				insert into published_version_tag(site_id, published_version_id, tag_id)
+				select at.site_id, :publishedVersionId, at.tag_id
+				  from article_tag at
+				 where at.site_id = :siteId and at.article_id = :articleId
+				""", params);
+		return saved.toDomain(codec);
 	}
 
 	private static MapSqlParameterSource filterParameters(Long siteId, PublishedArticleFilter filter) {

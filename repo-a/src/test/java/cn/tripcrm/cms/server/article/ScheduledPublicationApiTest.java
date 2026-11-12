@@ -235,6 +235,47 @@ class ScheduledPublicationApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void afterAScheduledPublicationGoesLiveTheArticleStaysReadableAndEditable() throws Exception {
+		Instant scheduled = clock.instant().plus(Duration.ofHours(1));
+		createSite();
+		long columnId = createColumn();
+		long articleId = draftArticle("live-then-edit", columnId);
+		submitAndApproveImmediately(articleId);
+
+		login(EDITOR);
+		assertThat(putJson(articlePath(articleId),
+				updateJson(3, "Second version", "live-then-edit", columnId, "Second body")).statusCode())
+				.isEqualTo(200);
+		submit(articleId, 4);
+		assertThat(approve(articleId, 5, scheduled.toString()).statusCode()).isEqualTo(200);
+
+		advanceTo(scheduled);
+		assertThat(scheduledPublications.publishDue()).isEqualTo(1);
+
+		login(EDITOR);
+		assertThat(get(articlePath(articleId)).statusCode()).as("预约内容上线后后台详情仍可读").isEqualTo(200);
+		HttpResponse<String> edited = putJson(articlePath(articleId),
+				updateJson(7, "Edited after going live", "live-then-edit", columnId, "Body after going live"));
+		assertThat(edited.statusCode()).isEqualTo(200);
+		assertThat(jsonOf(edited)).containsEntry("version", 8).containsEntry("reviewState", "DRAFT")
+				.containsEntry("publicationState", "PUBLISHED");
+
+		HttpResponse<String> editedAgain = putJson(articlePath(articleId),
+				updateJson(8, "Edited twice after going live", "live-then-edit", columnId, "Second edit body"));
+		assertThat(editedAgain.statusCode()).as("上线后的连续编辑不再版本冲突").isEqualTo(200);
+		assertThat(jsonOf(editedAgain)).containsEntry("version", 9);
+
+		Map<String, Object> versions = jdbc.queryForMap("select a.version as article_version,"
+				+ " r.version as revision_version from article a"
+				+ " join article_revision r on r.article_id = a.id and r.active where a.id = ?", articleId);
+		assertThat(versions).as("文章版本与活动 Revision 版本始终保持同步")
+				.containsEntry("article_version", 9L).containsEntry("revision_version", 9L);
+		assertThat((String) jsonOf(publicArticle("live-then-edit")).get("bodyHtml"))
+				.as("编辑下一版不改变线上内容").contains("Second body")
+				.doesNotContain("Body after going live");
+	}
+
+	@Test
 	void aWithdrawnArticleCanBeScheduledForReapprovalAndGoesLiveAtDue() throws Exception {
 		Instant scheduled = clock.instant().plus(Duration.ofHours(1));
 		createSite();
@@ -326,14 +367,16 @@ class ScheduledPublicationApiTest extends HttpApiSeamTest {
 		assertThat(withdraw.statusCode()).as("未上线的已通过内容不提供撤回").isEqualTo(409);
 		assertThat(jsonOf(withdraw)).containsEntry("code", "ARTICLE_PUBLICATION_STATE_CONFLICT");
 
-		HttpResponse<String> voided = postJson(articlePath(articleId) + "/scheduled-publication/void",
+		HttpResponse<String> voided = postJson(articlePath(articleId) + "/scheduled-publication/cancellation",
 				json(Map.of("expectedVersion", 3)));
 		assertThat(voided.statusCode()).isEqualTo(200);
 		Map<String, Object> body = jsonOf(voided);
-		assertThat(body).containsEntry("reviewState", "APPROVED")
+		assertThat(body).as("作废预约后保留内容、清除提交资格并回到草稿")
+				.containsEntry("reviewState", "DRAFT")
 				.containsEntry("publicationState", "NOT_PUBLISHED")
 				.containsEntry("version", 4);
 		assertThat(body.get("publishAt")).isNull();
+		assertThat(body.get("submission")).isNull();
 
 		List<Map<String, Object>> records = jsonArrayOf(get(reviewPath(articleId)));
 		assertThat(records).extracting(record -> record.get("conclusion"))
@@ -346,7 +389,7 @@ class ScheduledPublicationApiTest extends HttpApiSeamTest {
 		assertThat(publishedVersionCount(articleId)).isZero();
 
 		login(AUDITOR);
-		HttpResponse<String> nothingPending = postJson(articlePath(articleId) + "/scheduled-publication/void",
+		HttpResponse<String> nothingPending = postJson(articlePath(articleId) + "/scheduled-publication/cancellation",
 				json(Map.of("expectedVersion", 4)));
 		assertThat(nothingPending.statusCode()).as("没有待作废的预约时拒绝").isEqualTo(409);
 		assertThat(jsonOf(nothingPending)).containsEntry("code", "ARTICLE_SCHEDULE_CONFLICT");

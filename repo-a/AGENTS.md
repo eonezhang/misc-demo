@@ -1,5 +1,7 @@
 # AGENTS.md — cms-server
 
+Take Chinese(中文) as the primary language for the interactions to the AI agent.
+
 ## Project
 `cms-server`: multi-site headless CMS.
 - Group `cn.tripcrm.cms`; root package `cn.tripcrm.cms.server`
@@ -16,42 +18,21 @@ Do not change dependency versions, container images, build settings, or connecti
 ## Commands
 Docker must be running before `./gradlew test`.
 ```bash
-./gradlew build
+./gradlew build          # runs `check`, which also runs `mediaHeapUploadTest` in a separate 320m-heap JVM
 ./gradlew test
 ./gradlew test --tests "cn.tripcrm.cms.server.<ClassName>"
 ./gradlew test --tests "cn.tripcrm.cms.server.<ClassName>.<methodName>"
-./gradlew bootRun
-./gradlew bootRun --args='--spring.profiles.active=dev'
 ./gradlew bootJar
 
-# Mock UI - Reader Portal (mock-ui/frontend-ui, port 5173)
-cd mock-ui/frontend-ui && pnpm install && pnpm dev
-cd mock-ui/frontend-ui && pnpm build
-
-# Mock UI - Admin Console (mock-ui/admin-ui, port 5174)
-cd mock-ui/admin-ui && pnpm install && pnpm dev
-cd mock-ui/admin-ui && pnpm build
+# Local dev: Postgres :5433, Redis :6380, Nginx media :8081
+docker compose -f docker-compose.dev.yml up -d
+POSTGRES_URL=jdbc:postgresql://localhost:5433/cms_dev REDIS_PORT=6380 \
+  ./gradlew bootRun --args='--spring.profiles.active=dev'   # serves on :38080
 ```
+The `dev` profile defaults to Postgres 5432 / Redis 6379; override them as above when using `docker-compose.dev.yml`. The `dev` profile also seeds demo data (`common/seed`).
 
 ## Mock UI (Frontends)
-The repository includes two Vite SPA frontends under `mock-ui/`:
-- `mock-ui/frontend-ui` (Port 5173): Reader-facing content portal (home page layout modules, article browsing, paywall/subscription gate, multi-site switcher).
-- `mock-ui/admin-ui` (Port 5174): Staff and platform governance console (multi-role demo login, draft editor with Markdown preview, review queue, media library with upload, column tree, tags, homepage layout builder, site config, members, platform sites, staff accounts, RBAC matrix, audit logs).
-
-### Technical & Architectural Conventions
-- **Stack**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide React icons, pnpm v12.
-- **Proxy**: Vite proxies `/api` -> `http://localhost:8080`, and `/uploads` -> `http://localhost:8081` (rewriting `/uploads/` to `/` for the dev Nginx static media server).
-- **Authentication & Security**:
-  - Direct connection to `cms-server` with Redis cookie session (`SESSION` cookie, credentials included).
-  - CSRF protection: Reads `XSRF-TOKEN` cookie and passes `X-XSRF-TOKEN` header on mutation requests (`POST /api/admin/login` is exempt).
-  - Local CORS whitelist for dev servers (`http://localhost:5173`, `http://localhost:5174`, `http://127.0.0.1:*`) configured in `application-dev.yml` (`cms.security.cors.allowed-origins`).
-- **Dependencies**: Uses `pnpm` with `.npmrc` enforcing `only-built-dependencies=esbuild`.
-- **Dev Showcase Data**: When launched with `--spring.profiles.active=dev`, `DevShowcaseDataSeeder` automatically populates the `huatian` (花田日和) showcase site with 14 articles across all 7 lifecycle states, column hierarchies, media assets, and tags.
-- **Demo Accounts**:
-  - Platform Super Admin: `superadmin` / `DevSuperAdmin123`
-  - Site Admin: `demo-admin` / `DevDemoPassword123`
-  - Editor / Auditor: `demo-auditor` / `DevDemoPassword123`
-  - Author / Creator: `demo-editor` / `DevDemoPassword123`
+Before working under `mock-ui/`, read `mock-ui/AGENTS.md`: commands, proxy/ports, auth/CSRF wiring, demo accounts.
 
 ## Database
 - Every schema change MUST be a Flyway migration.
@@ -68,6 +49,8 @@ HTTP seam tests (`src/test/java/.../support/HttpApiSeamTest.java`) use:
 - Real Spring application context
 - Testcontainers `postgres:17` and `redis:7-alpine`
 - Real `java.net.http.HttpClient`
+
+Tests run concurrently (`src/test/resources/junit-platform.properties`). `MethodLevelIsolationExtension` gives each test method its own Flyway-migrated schema and Redis key prefix, so tests stay independent; use `uniqueSiteCode(...)` for site codes.
 
 Rules:
 - Test end-to-end HTTP behavior through the HTTP seam; do not replace it with mocked controller/repository tests.
@@ -147,8 +130,6 @@ Use the default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-
 This repo uses single-context domain docs in root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Execution Rules
-- Before editing, read relevant issues, specs, code, tests, glossary entries, and ADRs.
-- Follow existing conventions; avoid parallel implementations.
 - Make only task-required changes.
 - Do not guess business, security, persistence, tenancy, or compatibility rules.
 - Ask before any undefined decision affecting domain model, schema, security, public API, or compatibility.

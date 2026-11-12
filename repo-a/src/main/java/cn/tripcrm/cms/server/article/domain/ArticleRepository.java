@@ -23,7 +23,10 @@ public interface ArticleRepository {
 	 */
 	LoadedArticle transition(Article article, Revision revision, long expectedVersion);
 
-	/** 审核队列：只含未软删的文章，按给定白名单字段排序；站点谓词由适配器强制。 */
+	/** Persist a new active revision while retaining completed historical revisions. */
+	LoadedArticle insertRevision(Article article, Revision revision, long expectedArticleVersion);
+
+
 	ReviewQueuePage findReviewQueue(Long siteId, ReviewQueueCriteria criteria, int page, int size);
 
 	/** 软删终态：只写领域对象已算好的 deleted_at 与推进后的版本；版本过期即 409。 */

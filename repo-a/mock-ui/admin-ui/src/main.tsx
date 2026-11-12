@@ -1,16 +1,17 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { AuthProvider } from './context/AuthContext';
-import { App } from './App';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import './index.css';
+import { Provider } from 'react-redux';
+import { App } from './app/App';
+import { store } from './app/store';
+import { ErrorBoundary } from './shared/ui';
+import './app/styles/index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <AuthProvider>
+      <Provider store={store}>
         <App />
-      </AuthProvider>
+      </Provider>
     </ErrorBoundary>
   </React.StrictMode>
 );

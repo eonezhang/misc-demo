@@ -36,6 +36,9 @@ public class ArticleSnapshotAssembler {
 		ArticleContent content = revision.content();
 		SeoMetadata seo = content.seo();
 		EffectiveSeo effective = seo.effective(content.title(), policies.siteName(site), content.summary());
+		String authorUsername = accounts.findById(article.authorId())
+				.map(StaffAccount::username)
+				.orElse(null);
 		String lastModifiedBy = accounts.findById(article.updatedBy())
 				.map(StaffAccount::username)
 				.orElse(null);
@@ -49,7 +52,7 @@ public class ArticleSnapshotAssembler {
 				new ArticleSnapshot.SeoView(seo.title(), seo.description(), seo.keywords(),
 						seo.shareImageMediaId(), effective.title(), effective.description()),
 				article.publicationState().name(), revision.reviewState().name(), revision.publishAt(),
-				article.version(), article.authorId(), lastModifiedBy, article.createdAt(), article.updatedAt(),
+				article.version(), article.authorId(), authorUsername, lastModifiedBy, article.createdAt(), article.updatedAt(),
 				submission,
 				warnings);
 	}

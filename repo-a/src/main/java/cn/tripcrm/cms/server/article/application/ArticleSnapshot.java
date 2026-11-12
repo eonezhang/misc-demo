@@ -7,7 +7,7 @@ import java.util.List;
 public record ArticleSnapshot(long id, String slug, String title, String summary, String bodyMarkdown,
 		String bodyHtml, Long coverMediaId, String accessPolicy, Long columnId, List<TagView> tags,
 		SeoView seo, String publicationState, String reviewState, Instant publishAt, long version,
-		long authorId, String lastModifiedBy, Instant createdAt, Instant updatedAt,
+		long authorId, String authorUsername, String lastModifiedBy, Instant createdAt, Instant updatedAt,
 		SubmissionView submission, List<Warning> warnings) {
 
 	public record TagView(Long id, String name) {

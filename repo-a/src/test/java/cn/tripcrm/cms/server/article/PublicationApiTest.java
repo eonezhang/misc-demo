@@ -181,13 +181,80 @@ class PublicationApiTest extends HttpApiSeamTest {
 		assertThat((String) stillOld.get("bodyHtml")).as("再次过审前读者读到的仍是旧内容")
 				.contains("Alpha body").doesNotContain("Alpha revised body");
 
-		submitAndApprove(articleId, 7);
+		HttpResponse<String> editedAgain = putJson(articlePath(articleId), updateJson(7, "Alpha revised again",
+				"alpha-post", columnId, "Alpha revised again body"));
+		assertThat(editedAgain.statusCode()).as("已发布文章的活动 Revision 可以连续保存").isEqualTo(200);
+		assertThat(jsonOf(editedAgain)).containsEntry("version", 8)
+				.containsEntry("reviewState", "DRAFT");
 		assertThat((String) jsonOf(publicArticle("alpha-post")).get("bodyHtml"))
-				.contains("Alpha revised body");
+				.as("连续保存期间前台仍只看到旧线上版本")
+				.contains("Alpha body").doesNotContain("Alpha revised again body");
+
+		submitAndApprove(articleId, 8);
+		assertThat((String) jsonOf(publicArticle("alpha-post")).get("bodyHtml"))
+				.contains("Alpha revised again body");
 		assertThat(jdbc.queryForObject("select count(*) from published_version where article_id = ?",
 				Integer.class, articleId)).as("只保留当前版本与一份历史快照").isEqualTo(2);
 		assertThat(jdbc.queryForObject("select count(*) from published_version"
 				+ " where article_id = ? and superseded_at is null", Integer.class, articleId)).isEqualTo(1);
+	}
+
+	@Test
+	void pruningAnOldPublishedVersionCleansItsVestigialTagRows() throws Exception {
+		createSite(NEWS, "Publication Site");
+		addMember(NEWS, ADMIN, "ADMIN");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, AUDITOR, "AUDITOR");
+		long columnId = createColumn(NEWS, "news", "News");
+
+		Map<String, Object> draft = draft("Tagged", "tagged-post", "Tagged summary", columnId,
+				"Tagged body");
+		draft.put("tagNames", List.of("Travel"));
+		long articleId = createDraft(EDITOR, draft);
+
+		submitAndApprove(articleId);
+		login(EDITOR);
+		assertThat(putJson(articlePath(articleId),
+				updateJson(3, "Tagged", "tagged-post", columnId, "Tagged body 2")).statusCode()).isEqualTo(200);
+		submitAndApprove(articleId, 4);
+
+		Long supersededId = jdbc.queryForObject(
+				"select id from published_version where article_id = ? and superseded_at is not null",
+				Long.class, articleId);
+		Long currentId = jdbc.queryForObject(
+				"select id from published_version where article_id = ? and superseded_at is null",
+				Long.class, articleId);
+
+		// 方法级 schema 由 LIKE ... INCLUDING ALL 克隆，不带外键；按生产语义重建 NO ACTION 约束。
+		jdbc.execute("alter table published_version_tag drop constraint if exists fk_published_version_tag_version");
+		jdbc.execute("alter table published_version_tag add constraint fk_published_version_tag_version"
+				+ " foreign key (published_version_id) references published_version (id)");
+
+		// 每次发布都会为线上版本冻结一份标签镜像：两次发布后两份版本各有一行。
+		assertThat(jdbc.queryForObject("select count(*) from published_version_tag", Integer.class))
+				.isEqualTo(2);
+
+		// 第三次发布：裁剪最旧的历史版本，子行必须先于父行删除。
+		login(EDITOR);
+		assertThat(putJson(articlePath(articleId),
+				updateJson(6, "Tagged", "tagged-post", columnId, "Tagged body 3")).statusCode()).isEqualTo(200);
+		assertThat(postJson(articlePath(articleId) + "/submission",
+				json(Map.of("expectedVersion", 7))).statusCode()).isEqualTo(200);
+		login(AUDITOR);
+		HttpResponse<String> thirdApproval = postJson(reviewPath(articleId),
+				json(Map.of("expectedVersion", 8, "decision", "APPROVE")));
+		assertThat(thirdApproval.statusCode()).as("裁剪历史版本不得触发 FK 冲突").isEqualTo(200);
+
+		assertThat(jdbc.queryForObject("select count(*) from published_version where article_id = ?",
+				Integer.class, articleId)).as("只保留当前版本与一份历史快照").isEqualTo(2);
+		assertThat(jdbc.queryForObject("select count(*) from published_version"
+				+ " where article_id = ? and superseded_at is null", Integer.class, articleId)).isEqualTo(1);
+		assertThat(jdbc.queryForObject(
+				"select count(*) from published_version_tag where published_version_id = ?",
+				Integer.class, supersededId)).as("被裁剪版本的遗留子行应被清理").isZero();
+		assertThat(jdbc.queryForObject(
+				"select count(*) from published_version_tag where published_version_id = ?",
+				Integer.class, currentId)).as("保留版本的子行不应被误删").isEqualTo(1);
 	}
 
 	@Test

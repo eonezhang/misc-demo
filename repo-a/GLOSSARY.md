@@ -45,7 +45,7 @@ _Avoid_: member, VIP, reader
 _Avoid_: settings, options, preferences
 
 **Article**:
-一篇文章的聚合根，含摘要、正文、标签、封面、访问策略、所属栏目，以及两份彼此独立的状态：线上的与审核中的。
+一篇文章的聚合根，拥有稳定身份与永久链接，并区分线上事实与编辑审核中的版本。其对外可见内容来自当前 `PublishedVersion`，待审修改由独立 `Revision` 承载。
 _Avoid_: post, news, document, content
 
 **CoverImage**:
@@ -64,7 +64,7 @@ _Avoid_: content, main text, detail
 未获得访问权利的读者能看到的那部分文章。
 
 **AccessPolicy**:
-文章的可见性策略：FREE（正文对所有人开放）或 SUBSCRIBED（正文仅 Subscriber 开放）。
+文章 Revision 的可见性策略：FREE（正文对所有人开放）或 SUBSCRIBED（正文仅 Subscriber 开放）；审核生效后随 PublishedVersion 一起切换。
 _Avoid_: paywall, premium, visibility
 
 **Tag**:
@@ -114,11 +114,15 @@ _Avoid_: auto publish, timer, cron
 _Avoid_: unpublish, delete, offline
 
 **Revision**:
-一篇文章正在被编辑的那份内容；它是否上线与线上内容互不影响。
-_Avoid_: draft copy, working copy
+一篇文章某一次编辑任务的内容记录，包含待审核的标题、摘要、正文、栏目、标签、封面、访问策略与 SEO 字段；草稿或被打回后可继续修改，提审后锁定，通过后不可修改。文章可保留多份历史 Revision，但同一时间最多一份活动 Revision。
+_Avoid_: draft copy, working copy, version history
+
+**Active Revision**:
+一篇文章当前正在编辑、审核或等待预约生效的那一份 Revision；每篇文章同时最多只有一份。它未成为 PublishedVersion 前，所有修改都不会进入公开内容。
+_Avoid_: pending version, draft status
 
 **PublishedVersion**:
-当前对站点前台生效的那一份文章内容；一次审核通过会用它替换旧的那一份。
+当前对站点前台生效的那一份文章内容；一次审核通过或预约生效会用它替换旧的那一份。
 _Avoid_: live copy, current content
 
 **Review Queue**:
@@ -126,7 +130,7 @@ _Avoid_: live copy, current content
 _Avoid_: inbox, worklist, pending list
 
 **ReviewRecord**:
-一次审核动作的留痕：谁审的、何时、结论（认可、打回、撤回、预约到点上线或预约作废）、理由，以及被审那次提交的说明快照。只增不改。
+一次审核或发布流程动作的留痕：关联哪一份 Revision、谁在何时操作、结论（认可、打回、撤回、发布、预约作废）、理由、发布场景，以及被审那次提交的说明快照。只增不改；不保证永久保存当时的差异展示。
 _Avoid_: comment, note, log
 
 **SiteConfigChange**:

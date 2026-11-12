@@ -29,7 +29,8 @@ class RolePermissionApiTest extends HttpApiSeamTest {
 			"revision:readHistory", "reviewRecord:read");
 	private static final List<String> AUDITOR_SEED = List.of(
 			"article:readAny", "article:approve", "article:reject", "article:withdraw",
-			"media:readAny", "revision:readHistory", "reviewRecord:read");
+			"article:cancelScheduledPublication", "media:readAny", "revision:readHistory",
+			"reviewRecord:read");
 	private static final List<String> ADMIN_SEED = List.of(
 			"article:withdraw", "article:delete", "article:readAny", "column:manage",
 			"siteConfig:manage", "staffAccount:manage", "tag:rename", "tag:merge",

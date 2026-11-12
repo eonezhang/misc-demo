@@ -9,8 +9,16 @@ import java.util.Optional;
  */
 public interface PublishedArticleRepository {
 
-	/** 按站点 + slug 读取当前生效的线上版本；未上线、已撤回、已软删的文章视为不存在。 */
+	/** 按站点 + slug 读取当前生效的线上版本。 */
 	Optional<PublishedArticle> findCurrentBySlug(Long siteId, String slug);
+
+	/** 按站点 + article id 读取线上快照，用于创建下一份 Revision。 */
+	Optional<PublishedArticle> findCurrentByArticleId(Long siteId, Long articleId);
+
+	/** 当前线上版本冻结时的结构属性，供后台结构化差异读取；没有生效版本时为空。 */
+	Optional<PublishedVersionSnapshot> findCurrentSnapshot(Long siteId, Long articleId);
+
+
 
 	/**
 	 * 前台公开列表：只含已上线且未软删的文章，可按栏目集合、标签与标题片段筛选。

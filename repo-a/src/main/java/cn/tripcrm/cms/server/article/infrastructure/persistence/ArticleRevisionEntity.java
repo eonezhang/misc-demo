@@ -77,6 +77,9 @@ public class ArticleRevisionEntity {
 	@Column(nullable = false)
 	private long version;
 
+	@Column(nullable = false)
+	private boolean active;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -111,6 +114,7 @@ public class ArticleRevisionEntity {
 		entity.submissionNote = revision.submissionNote();
 		entity.publishAt = revision.publishAt();
 		entity.version = revision.version();
+		entity.active = revision.active();
 		entity.createdAt = revision.createdAt();
 		entity.updatedAt = revision.updatedAt();
 		entity.updatedBy = revision.updatedBy();
@@ -126,6 +130,6 @@ public class ArticleRevisionEntity {
 		ArticleContent content = new ArticleContent(title, summary, bodyMarkdown, bodyHtml, coverMediaId,
 				AccessPolicy.valueOf(accessPolicy), seo);
 		return Revision.stored(id, siteId, articleId, content, ReviewState.valueOf(reviewState),
-				submittedAt, submittedBy, submissionNote, publishAt, version, createdAt, updatedAt, updatedBy);
+				submittedAt, submittedBy, submissionNote, publishAt, version, createdAt, updatedAt, updatedBy, active);
 	}
 }

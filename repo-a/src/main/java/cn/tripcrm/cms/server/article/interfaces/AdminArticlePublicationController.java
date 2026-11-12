@@ -55,7 +55,7 @@ public class AdminArticlePublicationController {
 	@Operation(summary = "作废预约发布", description = "取消已通过审核文章的预约排期时间，保留审核通过状态并记录作废留痕。需要本站 article:review 权限。状态变更需携带 CSRF Token。")
 	@SecurityRequirement(name = "SessionAuth")
 	@SecurityRequirement(name = "CsrfToken")
-	@PostMapping("/api/admin/sites/{siteCode}/articles/{articleId}/scheduled-publication/void")
+	@PostMapping("/api/admin/sites/{siteCode}/articles/{articleId}/scheduled-publication/cancellation")
 	public ArticleResponse voidSchedule(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,

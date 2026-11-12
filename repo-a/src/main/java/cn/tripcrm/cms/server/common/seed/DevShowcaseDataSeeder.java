@@ -349,6 +349,9 @@ public class DevShowcaseDataSeeder {
 				""".formatted(img5),
 				img5, "FREE", null));
 
+		// 已发布文章下一版演示：草稿、待审核与预约更新分别可在后台查看。
+		seedPublishedRevisionScenarios(site, editor, auditor, cols, images, art2, art3, art4, now);
+
 		// 6. 已上线【受保护需订阅】文章 1 (Paywall 验证)
 		publishArticle(site, editor, auditor, new ArticleCommand(null,
 				"【会员专享】手冲咖啡的隐秘风味与慢享美学", "special-hand-drip-coffee", cols.get("table").id(),
@@ -491,12 +494,43 @@ public class DevShowcaseDataSeeder {
 		homepageLayouts.update(site.siteCode(), admin.id(), layoutCmd);
 	}
 
+	private void seedPublishedRevisionScenarios(Site site, StaffAccount editor, StaffAccount auditor,
+			Map<String, Column> cols, List<MediaAsset> images, ArticleSnapshot draftArticle,
+			ArticleSnapshot reviewArticle, ArticleSnapshot scheduledArticle, Instant now) {
+		ArticleSnapshot draftUpdate = articleAdministration.update(site.siteCode(), editor.id(), draftArticle.id(),
+				new ArticleCommand(draftArticle.version(), "慢下来的美好，是给自己的礼物（编辑中）",
+						draftArticle.slug(), cols.get("mindful").id(), List.of("慢生活", "静心时刻"),
+					"这是已发布文章的下一版摘要，读者暂时仍看到旧版本。",
+					"# 慢下来的美好\n\n这是尚未提审的更新版本。\n\n![花束与晨光](media://%d)".formatted(images.get(1).id()),
+					images.get(1).id(), "FREE", null));
+		log.debug("Seeded published article draft update {} at revision version {}", draftUpdate.id(),
+				draftUpdate.version());
+
+		ArticleSnapshot reviewUpdate = articleAdministration.update(site.siteCode(), editor.id(), reviewArticle.id(),
+				new ArticleCommand(reviewArticle.version(), "从一顿春日早餐开始，慢慢醒来（待审核修订）",
+					reviewArticle.slug(), cols.get("morning").id(), List.of("美食与餐桌", "慢生活"),
+					"已发布文章的待审核修订，线上内容保持不变。",
+					"# 春日早餐修订\n\n新增季节食材搭配说明。\n\n![春日早餐](media://%d)".formatted(images.get(2).id()),
+					images.get(2).id(), "FREE", null));
+		articleSubmission.submit(site.siteCode(), editor.id(), reviewUpdate.id(), reviewUpdate.version(),
+				"补充季节食材搭配与早餐流程");
+
+		ArticleSnapshot scheduledUpdate = articleAdministration.update(site.siteCode(), editor.id(), scheduledArticle.id(),
+				new ArticleCommand(scheduledArticle.version(), "去有花的地方，赴一场春日之约（预约更新）",
+					scheduledArticle.slug(), cols.get("wander").id(), List.of("漫游之地", "春日特刊"),
+					"已审核但尚未生效的预约更新，便于演示取消预约。",
+					"# 春日之约更新\n\n这份内容将在预约时间到达后整体替换线上版本。\n\n![山间晨雾](media://%d)".formatted(images.get(3).id()),
+					images.get(3).id(), "FREE", null));
+		ArticleSnapshot scheduledSubmission = articleSubmission.submit(site.siteCode(), editor.id(), scheduledUpdate.id(),
+				scheduledUpdate.version(), "更新路线细节并预约发布");
+		articleReview.approve(site.siteCode(), auditor.id(), scheduledSubmission.id(), scheduledSubmission.version(),
+				now.plus(Duration.ofDays(7)));
+	}
 	private ArticleSnapshot publishArticle(Site site, StaffAccount editor, StaffAccount auditor, ArticleCommand cmd) {
 		ArticleSnapshot draft = articleAdministration.create(site.siteCode(), editor.id(), cmd);
 		ArticleSnapshot submitted = articleSubmission.submit(site.siteCode(), editor.id(), draft.id(), draft.version(), "演示种子内容");
 		return articleReview.approve(site.siteCode(), auditor.id(), submitted.id(), submitted.version(), null);
 	}
-
 	private void seedLayoutForExistingDemoSites(Long adminId) {
 		sites.findByCode("demo-news").ifPresent(site -> {
 			try {

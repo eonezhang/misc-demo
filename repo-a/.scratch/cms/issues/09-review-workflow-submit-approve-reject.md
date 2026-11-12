@@ -1,6 +1,6 @@
 # 09: 审核流程 — 提审、队列、认可与打回
 
-**What to build:** EDITOR 把 `Revision` 提交进本站审核队列，AUDITOR 在队列里看到**与将来上线完全一致的那一份冻结内容**，认可或打回。打回必须写理由，作者改后回到草稿重新提审。每一次审核都留下只增不改的 `ReviewRecord`。"审核即发布"（ADR-0002）的触发在本工单先落到状态与留痕，实际线上可见由工单 10 完成。
+**What to build:** EDITOR 把活动 `Revision` 提交进本站审核队列，AUDITOR 在队列里同时看到当前 PublishedVersion（若存在）、待审 Revision 和结构化差异，认可或打回。打回必须写理由，作者改后回到草稿重新提审。每一次审核都留下只增不改的 `ReviewRecord`。审核通过即获得立即或预约生效资格；线上更新在工单 10/11 完成替换。
 
 **Blocked by:** 08 文章草稿与两份状态 + 写路径渲染
 
@@ -10,7 +10,7 @@
 - [x] 提审时硬校验：正文引用的媒体必须存在、属于本站且未停用；`Column` 必须已指定；标签数不超上限。任一不满足则提审被拒并逐项说明
 - [x] 撤回提交需 `article:withdrawSubmission`，只作用于待审内容，撤回后回到草稿并可继续编辑
 - [x] 审核队列接口列出本站待审内容，默认按提交时间倒序，排序字段走白名单
-- [x] 队列项与送审详情返回的是渲染后的 HTML 与完整正文，供审核人核对；此读取不计入 `ViewCount`
+- [x] 审核队列项与送审详情返回待审 Revision 的完整正文与媒体呈现效果；若文章已有 PublishedVersion，同时返回当前线上内容、发布场景和结构化差异；此读取不计入 `ViewCount`
 - [x] 认可需 `article:approve`、打回需 `article:reject`，EDITOR 无这两项权限时调用被拒
 - [x] **同一账号既提交又审核自己那份内容时被硬拒**，错误信息指向自审自批禁令；即便映射被编辑为 EDITOR 持有 approve，该不变式仍然生效
 - [x] 打回必须写理由，打回后 `ReviewState` 为被打回，作者编辑后回到草稿
@@ -21,7 +21,7 @@
 
 ## Comments
 
-实现落点（`./gradlew test` 全套件全绿，需 docker 在跑）：
+工单 16 和 ADR-0015 将本工单的审核对象明确为不可变 Revision：已发布文章更新时，审核队列同时显示旧 PublishedVersion、待审 Revision、发布场景和即时结构化差异。`ReviewRecord` 关联 Revision ID 与审核时版本，并增加 `publicationType`；差异文本不复制进留痕。
 
 - **表**（`V10__article_submission_and_review_record.sql`）：`article_revision` 增加 `submitted_at` / `submitted_by` / `submission_note`，并建 `(site_id, review_state, submitted_at desc, id desc)` 索引；`review_record` 存站点、文章、Revision、审核人、结论（APPROVE/REJECT）、理由、**提交说明快照**与时间。提交说明做快照而不是联查，因为 Revision 上的下一次提交会覆盖它。
 - **版本**：审核类动作（提审/撤回/认可/打回）让 `Article` 与 `Revision` 的版本一起前进，前端只需要一个 `expectedVersion`。条件更新同时覆盖两行；后到者影响 0 行即 409 `ARTICLE_VERSION_CONFLICT`，带 `currentVersion` 与 `lastModifiedBy`（两人同时审核的后者因此被告知版本已因他人审核前进）。

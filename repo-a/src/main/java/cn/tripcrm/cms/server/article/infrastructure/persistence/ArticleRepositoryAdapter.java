@@ -41,8 +41,14 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 	@Override
 	public Optional<LoadedArticle> findInSite(Long siteId, Long articleId) {
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
-				.flatMap(article -> revisions.findBySiteIdAndArticleId(siteId, articleId)
+				.flatMap(article -> currentRevision(siteId, articleId)
 						.map(revision -> new LoadedArticle(article.toDomain(), revision.toDomain(codec))));
+	}
+
+	/** 活动 Revision 优先；线上版本生效后没有活动 Revision 时回退到最近一份，避免已上线文章凭空 404。 */
+	private Optional<ArticleRevisionEntity> currentRevision(Long siteId, Long articleId) {
+		return revisions.findBySiteIdAndArticleIdAndActiveTrue(siteId, articleId)
+				.or(() -> revisions.findFirstBySiteIdAndArticleIdOrderByIdDesc(siteId, articleId));
 	}
 
 	@Override
@@ -60,6 +66,24 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		}
 	}
 
+	@Override
+	public LoadedArticle insertRevision(Article article, Revision revision, long expectedArticleVersion) {
+		try {
+			int updated = articles.revise(article.siteId(), article.id(), article.slug(), article.columnId(),
+					article.version(), article.updatedBy(), article.updatedAt(), expectedArticleVersion);
+			if (updated == 0) {
+				throw conflict(article.siteId(), article.id(), expectedArticleVersion);
+			}
+			revisions.deactivateActive(article.siteId(), article.id());
+			ArticleRevisionEntity stored = revisions.saveAndFlush(ArticleRevisionEntity.from(revision, article.id(), codec));
+			return new LoadedArticle(article, stored.toDomain(codec));
+		} catch (DataIntegrityViolationException violation) {
+			if (isSlugConflict(violation)) {
+				throw new ArticleDomainException.SlugConflict(article.slug());
+			}
+			throw violation;
+		}
+	}
 	@Override
 	public LoadedArticle revise(Article revised, Revision revision, long expectedVersion) {
 		try {
@@ -87,7 +111,7 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			throw conflict(article.siteId(), article.id(), expectedVersion);
 		}
 		int transitioned = revisions.transition(article.siteId(), article.id(), revision.reviewState().name(),
-				revision.submittedAt(), revision.submittedBy(), revision.submissionNote(),
+				revision.submittedAt(), revision.active(), revision.submittedBy(), revision.submissionNote(),
 				revision.publishAt(), revision.version(), revision.updatedBy(), revision.updatedAt(),
 				expectedVersion);
 		if (transitioned == 0) {

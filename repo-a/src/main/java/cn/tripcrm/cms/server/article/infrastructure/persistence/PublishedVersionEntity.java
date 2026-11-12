@@ -31,6 +31,10 @@ public class PublishedVersionEntity {
 	@Column(name = "revision_id", nullable = false)
 	private Long revisionId;
 
+	@Column(name = "column_id")
+	private Long columnId;
+
+
 	@Column(nullable = false, length = 200)
 	private String title;
 
@@ -67,7 +71,11 @@ public class PublishedVersionEntity {
 	@Column(name = "superseded_at")
 	private Instant supersededAt;
 
-	protected PublishedVersionEntity() {
+	public PublishedVersionEntity() {
+	}
+
+	Long id() {
+		return id;
 	}
 
 	static PublishedVersionEntity from(PublishedVersion version, SeoKeywordsCodec codec) {
@@ -76,6 +84,7 @@ public class PublishedVersionEntity {
 		entity.siteId = version.siteId();
 		entity.articleId = version.articleId();
 		entity.revisionId = version.revisionId();
+		entity.columnId = null;
 		ArticleContent content = version.content();
 		entity.title = content.title();
 		entity.summary = content.summary();

@@ -41,6 +41,8 @@ public record ArticleResponse(
 		long version,
 		@Schema(description = "作者员工账号 ID", example = "1001")
 		long authorId,
+		@Schema(description = "作者用户名", example = "author_zhang")
+		String authorUsername,
 		@Schema(description = "最后修改人用户名", example = "author_zhang")
 		String lastModifiedBy,
 		@Schema(description = "创建时间 (UTC)")
@@ -105,7 +107,7 @@ public record ArticleResponse(
 						snapshot.seo().keywords(), snapshot.seo().shareImageMediaId(),
 						snapshot.seo().effectiveTitle(), snapshot.seo().effectiveDescription()),
 				snapshot.publicationState(), snapshot.reviewState(), snapshot.publishAt(),
-				snapshot.version(), snapshot.authorId(), snapshot.lastModifiedBy(), snapshot.createdAt(),
+				snapshot.version(), snapshot.authorId(), snapshot.authorUsername(), snapshot.lastModifiedBy(), snapshot.createdAt(),
 				snapshot.updatedAt(), submissionView(snapshot.submission()),
 				snapshot.warnings().stream().map(w -> new WarningView(w.code(), w.mediaId())).toList());
 	}

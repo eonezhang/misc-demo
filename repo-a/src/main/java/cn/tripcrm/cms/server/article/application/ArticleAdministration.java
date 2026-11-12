@@ -8,6 +8,7 @@ import cn.tripcrm.cms.server.article.domain.Article;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
 import cn.tripcrm.cms.server.article.domain.Revision;
+import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.tag.domain.Tag;
@@ -39,13 +40,14 @@ public class ArticleAdministration {
 	private final ArticleContentPreparer preparer;
 	private final ArticleReferenceValidator references;
 	private final ArticleSnapshotAssembler snapshots;
+	private final PublishedArticleRepository publishedArticles;
 	private final StaffUsernameResolver usernameResolver;
 	private final Clock clock;
 
 	public ArticleAdministration(ArticleSiteAccess access, ArticleRepository articles, TagRepository tags,
 			TagAdministration tagAdministration, SiteArticlePolicies policies,
 			ArticleContentPreparer preparer, ArticleReferenceValidator references,
-			ArticleSnapshotAssembler snapshots, StaffUsernameResolver usernameResolver, Clock clock) {
+			ArticleSnapshotAssembler snapshots, StaffUsernameResolver usernameResolver, PublishedArticleRepository publishedArticles, Clock clock) {
 		this.access = access;
 		this.articles = articles;
 		this.tags = tags;
@@ -55,6 +57,7 @@ public class ArticleAdministration {
 		this.references = references;
 		this.snapshots = snapshots;
 		this.usernameResolver = usernameResolver;
+		this.publishedArticles = publishedArticles;
 		this.clock = clock;
 	}
 
@@ -83,7 +86,29 @@ public class ArticleAdministration {
 		if (!loaded.article().ownedBy(actorId)) {
 			throw new ArticleAccessDeniedException();
 		}
-
+		if (loaded.article().publicationState() == cn.tripcrm.cms.server.article.domain.PublicationState.PUBLISHED
+				&& loaded.revision().reviewState() == cn.tripcrm.cms.server.article.domain.ReviewState.APPROVED) {
+			publishedArticles.findCurrentByArticleId(site.id(), articleId)
+					.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
+			if (command.slug() != null && !command.slug().equals(loaded.article().slug())) {
+				throw new ArticleDomainException.InvalidData("slug", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
+			}
+			PreparedContent prepared = preparer.prepare(site, command);
+			references.validate(site, command);
+			Instant now = Instant.now(clock);
+			Article revisedArticle = loaded.article().revise(loaded.article().slug(), command.columnId(), expectedVersion,
+					actorId, now);
+			// 新 Revision 直接沿用 Article 推进后的版本，避免两份版本号各自计算后脱钩。
+			Revision draft = Revision.startFromPublished(site.id(), articleId, prepared.content(), actorId, now,
+					revisedArticle.version());
+			LoadedArticle saved = articles.insertRevision(revisedArticle, draft, expectedVersion);
+			List<Tag> attached = command.tagNames() == null ? tags.findArticleTags(site.id(), articleId)
+					: resolveTags(site, siteCode, actorId, command.tagNames());
+			if (command.tagNames() != null) {
+				tags.replaceArticleTags(site.id(), articleId, tagIds(attached));
+			}
+			return snapshots.assemble(site, saved, attached, prepared.warnings());
+		}
 		PreparedContent prepared = preparer.prepare(site, command);
 		references.validate(site, command);
 

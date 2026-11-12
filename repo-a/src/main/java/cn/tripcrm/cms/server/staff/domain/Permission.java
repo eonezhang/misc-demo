@@ -18,6 +18,7 @@ public enum Permission {
 	ARTICLE_APPROVE("article:approve"),
 	ARTICLE_REJECT("article:reject"),
 	ARTICLE_WITHDRAW("article:withdraw"),
+	ARTICLE_CANCEL_SCHEDULED_PUBLICATION("article:cancelScheduledPublication"),
 	ARTICLE_DELETE("article:delete"),
 	ARTICLE_READ_ANY("article:readAny"),
 	REVISION_READ_HISTORY("revision:readHistory"),

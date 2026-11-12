@@ -101,6 +101,9 @@ public enum ApiErrorCode {
 			"The requested article does not exist in this site."),
 	ARTICLE_SLUG_CONFLICT(HttpStatus.CONFLICT, "Article slug already exists",
 			"Article slugs are unique within a site."),
+	PUBLISHED_ARTICLE_SLUG_IMMUTABLE(HttpStatus.CONFLICT, "Published article slug is immutable",
+			"A published article slug cannot be changed."),
+
 	ARTICLE_VERSION_CONFLICT(HttpStatus.CONFLICT, "Article was changed",
 			"Someone else changed this article; carry the current version."),
 	ARTICLE_NOT_EDITABLE(HttpStatus.CONFLICT, "Article is not editable",
@@ -123,6 +126,8 @@ public enum ApiErrorCode {
 			"This article has no pending scheduled publication that can be voided."),
 	ARTICLE_PUBLICATION_STATE_CONFLICT(HttpStatus.CONFLICT, "Article publication state conflict",
 			"This publication action is not allowed in the article's current publication state."),
+	ARTICLE_DIFF_NOT_AVAILABLE(HttpStatus.CONFLICT, "Article diff not available",
+			"The article has no active revision to compare with its published version."),
 	ARTICLE_DELETE_REQUIRES_WITHDRAWAL(HttpStatus.CONFLICT, "Article must be withdrawn before deletion",
 			"A published or approved article cannot be deleted; withdraw it first."),
 	COLUMN_HAS_ARTICLES(HttpStatus.CONFLICT, "Column still has articles",

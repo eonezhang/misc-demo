@@ -49,7 +49,8 @@ class ArticleApiTest extends HttpApiSeamTest {
 				.containsEntry("accessPolicy", "FREE")
 				.containsEntry("publicationState", "NOT_PUBLISHED")
 				.containsEntry("reviewState", "DRAFT")
-				.containsEntry("version", 1);
+				.containsEntry("version", 1)
+				.containsEntry("authorUsername", EDITOR);
 		assertThat(((Number) body.get("authorId")).longValue()).isEqualTo(accountId(EDITOR));
 		assertThat(body.get("slug")).as("草稿可以暂不填 slug").isNull();
 		assertThat(body.get("coverMediaId")).isNull();
