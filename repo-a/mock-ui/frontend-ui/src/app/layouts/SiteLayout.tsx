@@ -10,11 +10,11 @@ export const SiteLayout: React.FC = () => {
   const { pathname } = useLocation();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf9f4] text-ink font-sans selection:bg-forest-light selection:text-forest-dark">
+    <div className="min-h-screen flex flex-col bg-canvas text-fg font-sans">
       <SiteHeader />
-      <main className="flex-1 max-w-[1500px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-8">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <ErrorBoundary resetKey={pathname}>
-          <Suspense fallback={<LoadingState message="正在准备页面内容..." />}>
+          <Suspense fallback={<LoadingState message="加载中" />}>
             <Outlet />
           </Suspense>
         </ErrorBoundary>

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ExternalLink, Globe2, LogOut, Menu } from 'lucide-react';
+import { Check, ChevronDown, ExternalLink, LogOut, Menu } from 'lucide-react';
 import type { SiteRoleIdentity } from '../../../entities/session';
+import { ui } from '../../../shared/ui';
 
 interface AdminHeaderViewProps {
   username: string | undefined;
@@ -27,75 +28,101 @@ export const AdminHeaderView: React.FC<AdminHeaderViewProps> = ({
   onToggleSidebar,
 }) => {
   const [siteMenuOpen, setSiteMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // 点击外部或按 Esc 关闭站点菜单
+  useEffect(() => {
+    if (!siteMenuOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setSiteMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSiteMenuOpen(false);
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [siteMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 h-14 bg-white border-b border-[#e2e8df] px-4 sm:px-6 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 h-14 bg-surface border-b border-line px-4 sm:px-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-1.5 rounded-lg text-[#617366] hover:bg-forest-soft lg:hidden"
+          aria-label="展开导航"
+          className={`${ui.btnGhost} ${ui.icon} lg:hidden`}
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="w-[18px] h-[18px]" strokeWidth={1.5} />
         </button>
 
-        <Link to="/" className="flex items-center gap-2 font-bold text-base sm:text-lg tracking-tight">
-          <span className="w-7 h-7 rounded-lg bg-forest text-white grid place-items-center text-sm font-serif">✳</span>
-          <span className="font-serif font-bold text-ink hidden sm:inline">TripCRM CMS</span>
-          <span className="text-xs text-[#829385] font-normal pl-2 border-l border-[#dee5dc]">内容管理后台</span>
+        <Link to="/" className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="w-7 h-7 rounded-lg bg-forest text-white grid place-items-center font-serif text-sm font-semibold"
+          >
+            T
+          </span>
+          <span className="font-serif text-base font-semibold text-fg hidden sm:inline">TripCRM CMS</span>
+          <span className="text-meta text-fg-3 pl-2.5 border-l border-line">内容管理后台</span>
         </Link>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         {/* 站点切换器 */}
-        <div
-          className="relative"
-          onMouseEnter={() => setSiteMenuOpen(true)}
-          onMouseLeave={() => setSiteMenuOpen(false)}
-        >
+        <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setSiteMenuOpen(open => !open)}
             aria-expanded={siteMenuOpen}
-            className="cursor-pointer flex items-center gap-2 bg-[#f0f4ec] hover:bg-[#e4ebde] text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#d8e2d4] text-ink transition-colors"
+            aria-haspopup="menu"
+            className={`${ui.btnSecondary} ${ui.sm}`}
           >
-            <Globe2 className="w-3.5 h-3.5 text-forest" />
-            <span>站点: <strong className="text-forest-dark">{siteName}</strong></span>
-            <ChevronDown className="w-3 h-3 text-[#778a7a]" />
+            <span className="text-fg-3">站点</span>
+            <span className="text-fg">{siteName}</span>
+            <ChevronDown className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
           </button>
 
           {siteMenuOpen && (
-            <div className="absolute right-0 top-full w-56 pt-1 z-50">
-              <div className="bg-white shadow-xl rounded-xl border border-[#dfe7dc] py-1.5">
-                <div className="px-3 py-1 text-[10px] font-bold text-[#8ba08e] uppercase">切换管理站点</div>
-                {sites.map(m => (
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-1 w-64 z-50 rounded-xl bg-surface border border-line shadow-[0_8px_24px_rgba(0,0,0,0.08)] p-1 animate-[menu-in_180ms_var(--ease-out)]"
+            >
+              <div className="px-3 pt-2 pb-1 text-xs text-fg-3">切换站点</div>
+              {sites.map(m => {
+                const selected = currentSite === m.siteCode;
+                return (
                   <button
                     key={m.siteCode}
                     type="button"
+                    role="menuitemradio"
+                    aria-checked={selected}
                     onClick={() => {
                       onSelectSite(m.siteCode);
                       setSiteMenuOpen(false);
                     }}
-                    className={`cursor-pointer w-full text-left px-3 py-1.5 text-xs flex items-center justify-between hover:bg-forest-soft ${
-                      currentSite === m.siteCode ? 'font-bold text-forest bg-forest-soft/60' : 'text-ink'
+                    className={`w-full h-9 px-3 rounded-lg flex items-center gap-2 text-sm text-left transition-colors cursor-pointer hover:bg-raised ${
+                      selected ? 'text-fg' : 'text-fg-2'
                     }`}
                   >
-                    <span>{m.siteName || m.siteCode}</span>
-                    <span className="text-[10px] bg-[#eef4ec] px-1.5 py-0.5 rounded text-[#58735b]">{m.role}</span>
+                    <Check className={`w-4 h-4 shrink-0 ${selected ? 'text-forest' : 'invisible'}`} strokeWidth={1.5} />
+                    <span className="flex-1 truncate">{m.siteName || m.siteCode}</span>
+                    <span className={ui.mono}>{m.role}</span>
                   </button>
-                ))}
-                {isSuperAdmin && (
-                  <div className="border-t border-[#edf2ea] mt-1 pt-1">
-                    <Link
-                      to="/platform/sites"
-                      onClick={() => setSiteMenuOpen(false)}
-                      className="cursor-pointer block px-3 py-1.5 text-xs text-terracotta hover:bg-[#fbf4f0] font-medium"
-                    >
-                      + 管理全部站点与新建
-                    </Link>
-                  </div>
-                )}
-              </div>
+                );
+              })}
+              {isSuperAdmin && (
+                <div className="border-t border-line mt-1 pt-1">
+                  <Link
+                    to="/platform/sites"
+                    onClick={() => setSiteMenuOpen(false)}
+                    className="flex h-9 items-center px-3 pl-9 rounded-lg text-sm text-fg-2 hover:bg-raised hover:text-fg transition-colors"
+                  >
+                    管理全部站点
+                  </Link>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -105,27 +132,28 @@ export const AdminHeaderView: React.FC<AdminHeaderViewProps> = ({
           href={`http://localhost:5173/?site=${encodeURIComponent(currentSite)}`}
           target="_blank"
           rel="noreferrer"
-          className="hidden sm:inline-flex items-center gap-1 text-xs text-forest hover:text-forest-dark px-2.5 py-1.5 rounded-lg border border-[#dce6d8] bg-white hover:bg-forest-soft transition-colors"
-          title="新窗口打开前台预览"
+          className={`${ui.btnGhost} ${ui.sm} hidden sm:inline-flex`}
+          title="在新窗口打开前台"
         >
           <span>前台预览</span>
-          <ExternalLink className="w-3 h-3" />
+          <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
         </a>
 
         {/* 用户信息与登出 */}
-        <div className="flex items-center gap-2.5 pl-2 border-l border-[#e2e9df] text-xs">
-          <div className="text-right hidden sm:block">
-            <div className="font-semibold text-ink leading-tight">{username}</div>
-            <div className="text-[10px] text-terracotta font-bold">{roleLabel}</div>
+        <div className="flex items-center gap-3 pl-3 ml-1 border-l border-line">
+          <div className="text-right hidden sm:block leading-tight">
+            <div className="text-sm text-fg">{username}</div>
+            <div className="text-xs text-fg-3">{roleLabel}</div>
           </div>
 
           <button
             type="button"
             onClick={onLogout}
-            className="p-1.5 rounded-lg border border-[#dee6da] hover:bg-red-50 text-[#823232] transition-colors"
+            aria-label="退出登录"
             title="退出登录"
+            className={`${ui.btnGhost} ${ui.icon}`}
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-[18px] h-[18px]" strokeWidth={1.5} />
           </button>
         </div>
       </div>

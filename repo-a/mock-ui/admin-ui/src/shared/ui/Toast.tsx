@@ -39,11 +39,7 @@ export function useToasts() {
 }
 
 // 查询失败时弹出一次错误提示（错误对象变化才会再次提示）
-export function useErrorToast(
-  error: unknown,
-  fallback: string,
-  addToast: (type: ToastType, text: string) => void
-) {
+export function useErrorToast(error: unknown, fallback: string, addToast: (type: ToastType, text: string) => void) {
   useEffect(() => {
     if (error) addToast('error', errorMessage(error, fallback));
   }, [error, fallback, addToast]);
@@ -56,34 +52,30 @@ interface ToastProps {
 
 export const ToastContainer: React.FC<ToastProps> = ({ toasts, onDismiss }) => {
   return (
-    <div className="fixed top-5 right-5 z-50 space-y-2 max-w-sm w-full pointer-events-none">
+    <div className="fixed top-16 right-6 z-50 space-y-2 max-w-sm w-full pointer-events-none">
       {toasts.map(t => (
         <div
           key={t.id}
-          className={`pointer-events-auto p-3.5 rounded-xl shadow-xl border flex items-start gap-2.5 text-xs text-white transition-all transform translate-y-0 ${
-            t.type === 'success'
-              ? 'bg-[#294c36] border-[#396348]'
-              : t.type === 'warning'
-              ? 'bg-[#8c672b] border-[#a57b36]'
-              : 'bg-[#822b2b] border-[#9c3939]'
-          }`}
+          role="status"
+          className="pointer-events-auto p-3 rounded-xl bg-surface border border-line shadow-[0_8px_24px_rgba(0,0,0,0.08)] flex items-start gap-2.5 text-sm text-fg"
         >
           {t.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#8fe2a4] shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-forest shrink-0 mt-0.5" strokeWidth={1.5} />
           ) : t.type === 'warning' ? (
-            <AlertTriangle className="w-4 h-4 text-[#f7d58a] shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" strokeWidth={1.5} />
           ) : (
-            <XCircle className="w-4 h-4 text-[#f7a6a6] shrink-0 mt-0.5" />
+            <XCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" strokeWidth={1.5} />
           )}
 
-          <div className="flex-1 leading-relaxed">{t.text}</div>
+          <div className="flex-1 leading-5">{t.text}</div>
 
           <button
             type="button"
             onClick={() => onDismiss(t.id)}
-            className="text-white/60 hover:text-white shrink-0 ml-1"
+            aria-label="关闭提示"
+            className="text-fg-3 hover:text-fg shrink-0 transition-colors cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       ))}

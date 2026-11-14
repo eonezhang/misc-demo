@@ -86,22 +86,21 @@ public class ArticleAdministration {
 		if (!loaded.article().ownedBy(actorId)) {
 			throw new ArticleAccessDeniedException();
 		}
-		if (loaded.article().publicationState() == cn.tripcrm.cms.server.article.domain.PublicationState.PUBLISHED
-				&& loaded.revision().reviewState() == cn.tripcrm.cms.server.article.domain.ReviewState.APPROVED) {
+		if (loaded.article().liveFrozen(loaded.revision())) {
 			publishedArticles.findCurrentByArticleId(site.id(), articleId)
 					.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
-			if (command.slug() != null && !command.slug().equals(loaded.article().slug())) {
-				throw new ArticleDomainException.InvalidData("slug", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
-			}
+			loaded.article().requireSlugMutable(command.slug());
 			PreparedContent prepared = preparer.prepare(site, command);
 			references.validate(site, command);
 			Instant now = Instant.now(clock);
-			Article revisedArticle = loaded.article().revise(loaded.article().slug(), command.columnId(), expectedVersion,
-					actorId, now);
-			// 新 Revision 直接沿用 Article 推进后的版本，避免两份版本号各自计算后脱钩。
-			Revision draft = Revision.startFromPublished(site.id(), articleId, prepared.content(), actorId, now,
-					revisedArticle.version());
-			LoadedArticle saved = articles.insertRevision(revisedArticle, draft, expectedVersion);
+			Article.LiveEdit liveEdit = loaded.article().beginEditingWhileLive(command.columnId(),
+					prepared.content(), expectedVersion, actorId, now);
+			LoadedArticle saved;
+			try {
+				saved = articles.insertRevision(liveEdit.article(), liveEdit.revision(), expectedVersion);
+			} catch (ArticleDomainException.VersionConflict conflict) {
+				throw conflict(articleId, conflict);
+			}
 			List<Tag> attached = command.tagNames() == null ? tags.findArticleTags(site.id(), articleId)
 					: resolveTags(site, siteCode, actorId, command.tagNames());
 			if (command.tagNames() != null) {

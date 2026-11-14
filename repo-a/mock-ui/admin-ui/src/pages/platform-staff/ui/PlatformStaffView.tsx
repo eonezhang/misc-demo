@@ -1,16 +1,8 @@
 import React, { useState } from 'react';
 import type { StaffAccountItem } from '../../../entities/staff';
-import { ToastContainer, type ToastMessage } from '../../../shared/ui';
-import {
-  Users,
-  UserPlus,
-  KeyRound,
-  Search,
-  CheckCircle2,
-  XCircle,
-  RefreshCw,
-  X,
-} from 'lucide-react';
+import { formatDateTime } from '../../../shared/lib';
+import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
+import { UserPlus, KeyRound, Search, RefreshCw, X } from 'lucide-react';
 
 export interface CreateStaffInput {
   username: string;
@@ -48,7 +40,7 @@ export const PlatformStaffView: React.FC<PlatformStaffViewProps> = ({
 }) => {
   const [filterQuery, setFilterQuery] = useState('');
 
-  // Modals
+  // 弹窗
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -91,124 +83,106 @@ export const PlatformStaffView: React.FC<PlatformStaffViewProps> = ({
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Users className="w-6 h-6 text-indigo-600" />
-            平台员工账号治理
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            全平台统一员工认证主体库，跨站点授权前需在此注册。
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onRefresh}
-            className="p-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
-            title="刷新"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-          </button>
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 shadow-sm"
-          >
-            <UserPlus className="w-4 h-4" />
-            创建员工账号
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="平台员工账号治理"
+        description="全平台统一的员工认证主体库，跨站点授权前需先在此注册"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={onRefresh}
+              className={`${ui.btnSecondary} ${ui.icon}`}
+              title="刷新"
+              aria-label="刷新"
+            >
+              <RefreshCw className={`w-[18px] h-[18px] text-fg-3 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+            </button>
+            <button type="button" onClick={() => setCreateModalOpen(true)} className={ui.btnPrimary}>
+              <UserPlus className="w-4 h-4" strokeWidth={1.5} />
+              <span>创建员工账号</span>
+            </button>
+          </>
+        }
+      />
 
-      {/* Filter bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between gap-4">
+      {/* 筛选栏 */}
+      <div className={`${ui.card} p-4 flex items-center justify-between gap-4`}>
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-fg-3 pointer-events-none" strokeWidth={1.5} />
           <input
             type="text"
-            placeholder="搜索用户名..."
+            placeholder="搜索用户名"
+            aria-label="搜索用户名"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={`${ui.input} pl-9!`}
           />
         </div>
-        <div className="text-xs text-gray-500 font-mono">
-          共 {staffList.length} 位员工
-        </div>
+        <div className="text-meta text-fg-3 tabular-nums">共 {staffList.length} 位员工</div>
       </div>
 
-      {/* Staff Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      {/* 员工表格 */}
+      <div className={`${ui.card} overflow-hidden`}>
         {loading ? (
-          <div className="p-12 text-center text-gray-400">
-            <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-indigo-500" />
-            加载员工列表中...
-          </div>
+          <div className={ui.empty}>正在加载员工列表</div>
         ) : filteredStaff.length === 0 ? (
-          <div className="p-12 text-center text-gray-400">
-            <Users className="w-12 h-12 mx-auto mb-2 text-gray-300" />
-            未找到匹配的员工账号
-          </div>
+          <div className={ui.empty}>未找到匹配的员工账号</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-gray-600 font-medium border-b border-gray-200">
+            <table className="w-full text-left">
+              <thead>
                 <tr>
-                  <th className="py-3 px-4">ID</th>
-                  <th className="py-3 px-4">用户名</th>
-                  <th className="py-3 px-4">状态</th>
-                  <th className="py-3 px-4">创建时间</th>
-                  <th className="py-3 px-4 text-right">操作</th>
+                  <th className={ui.th}>ID</th>
+                  <th className={ui.th}>用户名</th>
+                  <th className={ui.th}>状态</th>
+                  <th className={ui.th}>创建时间</th>
+                  <th className={`${ui.th} text-right`}>操作</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="[&>tr:last-child>td]:border-b-0">
                 {filteredStaff.map((staff) => (
-                  <tr key={staff.id} className="hover:bg-gray-50/80 transition-colors">
-                    <td className="py-3 px-4 text-gray-500 font-mono">{staff.id}</td>
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-gray-900 flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">
+                  <tr key={staff.id} className={ui.tr}>
+                    <td className={`${ui.td} font-mono tabular-nums text-fg-3`}>{staff.id}</td>
+                    <td className={ui.td}>
+                      <div className="flex items-center gap-2">
+                        <span
+                          aria-hidden
+                          className="w-7 h-7 shrink-0 rounded-full bg-raised text-fg-2 flex items-center justify-center text-xs font-medium"
+                        >
                           {staff.username.slice(0, 2).toUpperCase()}
-                        </div>
-                        {staff.username}
+                        </span>
+                        <span className="font-medium text-fg">{staff.username}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4">
-                      {staff.enabled ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          正常
+                    <td className={ui.td}>
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          aria-hidden
+                          className={`w-1.5 h-1.5 rounded-full ${staff.enabled ? 'bg-forest' : 'bg-fg-3'}`}
+                        />
+                        <span className={staff.enabled ? 'text-fg' : 'text-fg-3'}>
+                          {staff.enabled ? '正常' : '已停用'}
                         </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
-                          <XCircle className="w-3.5 h-3.5" />
-                          已停用
-                        </span>
-                      )}
+                      </span>
                     </td>
-                    <td className="py-3 px-4 text-gray-500 text-xs font-mono">
-                      {new Date(staff.createdAt).toLocaleString()}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <td className={`${ui.td} tabular-nums whitespace-nowrap`}>{formatDateTime(staff.createdAt)}</td>
+                    <td className={ui.td}>
+                      <div className="flex items-center justify-end gap-1">
                         <button
+                          type="button"
                           onClick={() => {
                             setSelectedStaff(staff);
                             setPasswordModalOpen(true);
                           }}
-                          className="px-2.5 py-1 text-xs font-medium border border-gray-200 text-gray-700 rounded-md hover:bg-gray-100 flex items-center gap-1"
-                          title="重置密码"
+                          className={`${ui.btnSecondary} ${ui.sm}`}
                         >
-                          <KeyRound className="w-3.5 h-3.5" />
-                          重置密码
+                          <KeyRound className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
+                          <span>重置密码</span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => onToggleEnabled(staff)}
-                          className={`px-2.5 py-1 text-xs font-medium border rounded-md ${
-                            staff.enabled
-                              ? 'border-red-200 text-red-600 hover:bg-red-50'
-                              : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'
-                          }`}
+                          className={`${staff.enabled ? ui.btnDangerGhost : ui.btnSecondary} ${ui.sm}`}
                         >
                           {staff.enabled ? '停用' : '启用'}
                         </button>
@@ -222,63 +196,58 @@ export const PlatformStaffView: React.FC<PlatformStaffViewProps> = ({
         )}
       </div>
 
-      {/* Create Staff Modal */}
+      {/* 创建员工弹窗 */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
-              <h3 className="font-bold text-gray-900 flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-indigo-600" />
+        <div className={ui.overlay}>
+          <div className={`${ui.dialog} max-w-md!`} role="dialog" aria-modal="true" aria-labelledby="create-staff-title">
+            <div className="flex items-center justify-between gap-4 pl-6 pr-3 pt-4">
+              <h2 id="create-staff-title" className="font-serif text-lg font-semibold text-fg">
                 创建新员工账号
-              </h3>
+              </h2>
               <button
+                type="button"
                 onClick={() => setCreateModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className={`${ui.btnGhost} ${ui.icon}`}
+                aria-label="关闭"
               >
-                <X className="w-5 h-5" />
+                <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
               </button>
             </div>
-            <form onSubmit={handleCreateStaff} className="p-6 space-y-4">
+            <form onSubmit={handleCreateStaff} className="p-6 pt-4 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  登录用户名 <span className="text-red-500">*</span>
+                <label htmlFor="create-staff-username" className={ui.label}>
+                  登录用户名<span className="text-danger">*</span>
                 </label>
                 <input
+                  id="create-staff-username"
                   type="text"
                   required
-                  placeholder="例如: staff_zhang"
+                  placeholder="例如 staff_zhang"
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  className={ui.input}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  初始密码 <span className="text-red-500">*</span>
+                <label htmlFor="create-staff-password" className={ui.label}>
+                  初始密码<span className="text-danger">*</span>
                 </label>
                 <input
+                  id="create-staff-password"
                   type="password"
                   required
-                  placeholder="请输入至少6位初始密码"
+                  placeholder="请输入至少 6 位初始密码"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  className={ui.input}
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreateModalOpen(false)} className={ui.btnSecondary}>
                   取消
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingNew}
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {savingNew ? '创建中...' : '确认创建'}
+                <button type="submit" disabled={savingNew} className={ui.btnPrimary}>
+                  {savingNew ? '创建中' : '确认创建'}
                 </button>
               </div>
             </form>
@@ -286,50 +255,44 @@ export const PlatformStaffView: React.FC<PlatformStaffViewProps> = ({
         </div>
       )}
 
-      {/* Reset Password Modal */}
+      {/* 重置密码弹窗 */}
       {passwordModalOpen && selectedStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
-              <h3 className="font-bold text-gray-900 flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-amber-600" />
-                重置密码 - {selectedStaff.username}
-              </h3>
+        <div className={ui.overlay}>
+          <div className={`${ui.dialog} max-w-md!`} role="dialog" aria-modal="true" aria-labelledby="reset-password-title">
+            <div className="flex items-center justify-between gap-4 pl-6 pr-3 pt-4">
+              <h2 id="reset-password-title" className="font-serif text-lg font-semibold text-fg min-w-0 truncate">
+                重置密码：{selectedStaff.username}
+              </h2>
               <button
+                type="button"
                 onClick={() => setPasswordModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className={`${ui.btnGhost} ${ui.icon}`}
+                aria-label="关闭"
               >
-                <X className="w-5 h-5" />
+                <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
               </button>
             </div>
-            <form onSubmit={handleResetPassword} className="p-6 space-y-4">
+            <form onSubmit={handleResetPassword} className="p-6 pt-4 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
-                  新密码 <span className="text-red-500">*</span>
+                <label htmlFor="reset-password-input" className={ui.label}>
+                  新密码<span className="text-danger">*</span>
                 </label>
                 <input
+                  id="reset-password-input"
                   type="password"
                   required
                   placeholder="请输入新密码"
                   value={resetPassword}
                   onChange={(e) => setResetPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  className={ui.input}
                 />
               </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setPasswordModalOpen(false)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setPasswordModalOpen(false)} className={ui.btnSecondary}>
                   取消
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingPassword}
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {savingPassword ? '保存中...' : '确认重置'}
+                <button type="submit" disabled={savingPassword} className={ui.btnPrimary}>
+                  {savingPassword ? '保存中' : '确认重置'}
                 </button>
               </div>
             </form>

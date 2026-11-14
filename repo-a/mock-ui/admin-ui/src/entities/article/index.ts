@@ -36,4 +36,4 @@ export {
   useWithdrawSubmissionMutation,
 } from './api/articleApi';
 export { ArticleDiffPanel } from './ui/ArticleDiffPanel';
-export { StatusBadge } from './ui/StatusBadge';
+export { StatusBadge, StatusDot } from './ui/StatusBadge';

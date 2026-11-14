@@ -35,7 +35,7 @@ export const NAV_SECTIONS: NavSection[] = [
     title: '工作空间',
     tone: 'default',
     items: [
-      { to: '/', label: '管理概览', icon: LayoutDashboard, exact: true },
+      { to: '/dashboard', label: '管理概览', icon: LayoutDashboard },
       { to: '/articles', label: '文章管理', icon: FileText, requires: { anyPermission: ['article:create', 'article:readAny'] } },
       { to: '/reviews', label: '审校队列', icon: CheckSquare, requires: { anyPermission: ['article:approve', 'article:reject'] } },
       { to: '/media', label: '媒体素材库', icon: Image, requires: { anyPermission: ['media:upload', 'media:readAny'] } },
@@ -48,12 +48,12 @@ export const NAV_SECTIONS: NavSection[] = [
     tone: 'default',
     items: [
       { to: '/homepage-layout', label: '首页版式编排', icon: LayoutTemplate, requires: { anyPermission: ['siteConfig:manage'] } },
-      { to: '/config', label: '站点参数配置', icon: Sliders, requires: { anyPermission: ['siteConfig:manage'] } },
-      { to: '/members', label: '本站成员权限', icon: Users, requires: { anyPermission: ['staffAccount:manage'] } },
+      { to: '/site-config', label: '站点参数配置', icon: Sliders, requires: { anyPermission: ['siteConfig:manage'] } },
+      { to: '/site-members', label: '本站成员权限', icon: Users, requires: { anyPermission: ['staffAccount:manage'] } },
     ],
   },
   {
-    title: '平台治理 (超管)',
+    title: '平台治理',
     tone: 'platform',
     items: [
       { to: '/platform/sites', label: '站点管理', icon: Globe2, requires: { superAdmin: true } },

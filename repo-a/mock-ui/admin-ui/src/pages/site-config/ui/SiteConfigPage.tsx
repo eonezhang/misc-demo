@@ -43,7 +43,7 @@ export const SiteConfigPage: React.FC = () => {
       setSavingKey(key);
       try {
         await updateSiteConfig({ siteCode: currentSite, key, value: parsed.value }).unwrap();
-        addToast('success', `配置项 [${key}] 已成功更新并留痕！`);
+        addToast('success', `配置项 [${key}] 已成功更新并留痕`);
       } catch (err: unknown) {
         addToast('error', errorMessage(err, '更新配置失败'));
       } finally {

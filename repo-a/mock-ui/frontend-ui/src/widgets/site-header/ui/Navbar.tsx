@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Menu, X, ChevronDown } from 'lucide-react';
 import type { NavigationNode, PublicSiteConfig } from '../../../entities/site';
 import { SiteSwitcher } from '../../../features/switch-site';
+import { ThemeToggle } from '../../../features/toggle-theme';
 
 interface NavbarProps {
   siteCode: string;
@@ -10,6 +11,11 @@ interface NavbarProps {
   navigation: NavigationNode[];
   onSearch: (query: string) => void;
 }
+
+const columnHref = (code: string) => `/articles?column=${encodeURIComponent(code)}`;
+
+const navLinkClass = 'inline-flex items-center gap-1 h-9 text-sm text-fg-2 hover:text-fg transition-colors duration-150';
+const menuItemClass = 'flex items-center h-9 px-3 rounded-md text-sm text-fg-2 hover:text-fg hover:bg-raised transition-colors duration-150';
 
 export const Navbar: React.FC<NavbarProps> = React.memo(({
   siteCode,
@@ -28,152 +34,119 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
     }
   };
 
+  const closeMenu = () => setMobileMenuOpen(false);
   const siteTitle = config.siteName || siteCode;
-  const tagline = config.tagline || '让好内容从容发生';
+  const tagline = config.tagline;
 
   return (
     <>
-      {/* 顶部公告栏 */}
-      <div className="bg-[#edf2e6] border-b border-[#e1e9db] text-center text-[11px] font-semibold tracking-wider text-[#486349] py-1.5 px-4 flex items-center justify-between">
-        <span className="hidden sm:inline">✳ {tagline}</span>
-        <span className="sm:hidden font-serif">✳ {siteTitle}</span>
-        <div className="ml-auto flex items-center gap-3">
+      {/* 顶部细条：站点标语与站点切换 */}
+      <div className="border-b border-line bg-surface">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-4 text-meta text-fg-3">
+          <span className="truncate">{tagline}</span>
           <SiteSwitcher />
         </div>
       </div>
 
-      {/* 主导航条 */}
-      <header className="sticky top-0 z-40 bg-[#fffefb]/95 backdrop-blur-md border-b border-[#e7ebe0]">
-        <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between gap-6">
-          {/* Logo与站名 */}
-          <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="text-[#678e5f] text-2xl sm:text-3xl font-serif">✳</span>
-            <div className="leading-tight">
-              <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-ink group-hover:text-forest transition-colors">
-                {siteTitle}
-              </span>
-              <span className="hidden md:block text-[11px] text-[#869987] font-medium tracking-wide">
-                {tagline}
-              </span>
-            </div>
+      <header className="sticky top-0 z-40 bg-canvas border-b border-line">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+          <Link to="/" className="flex items-center gap-3 shrink-0">
+            {config.logoMediaUrl ? (
+              <img src={config.logoMediaUrl} alt="" className="h-8 w-auto" />
+            ) : null}
+            <span className="font-serif text-xl font-semibold text-fg">{siteTitle}</span>
           </Link>
 
-          {/* 桌面端栏目导航 */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-[#546b57]">
-            <Link to="/" className="hover:text-forest transition-colors py-2">
-              首页
-            </Link>
-            <Link to="/articles" className="hover:text-forest transition-colors py-2">
-              全部文章
-            </Link>
+          <nav className="hidden lg:flex items-center gap-6 flex-1" aria-label="栏目导航">
+            <Link to="/" className={navLinkClass}>首页</Link>
+            <Link to="/articles" className={navLinkClass}>全部文章</Link>
 
-            {navigation.map(node => (
-              <div key={node.code} className="relative group">
-                <Link
-                  to={`/articles?column=${encodeURIComponent(node.code)}`}
-                  className="flex items-center gap-1 hover:text-forest transition-colors py-2"
-                >
-                  <span>{node.name}</span>
-                  {node.children && node.children.length > 0 && (
-                    <ChevronDown className="w-3.5 h-3.5 text-[#8ca08d] group-hover:rotate-180 transition-transform" />
+            {navigation.map(node => {
+              const hasChildren = node.children && node.children.length > 0;
+              return (
+                <div key={node.code} className="relative group">
+                  <Link to={columnHref(node.code)} className={navLinkClass}>
+                    <span>{node.name}</span>
+                    {hasChildren && <ChevronDown className="size-4 text-fg-3" strokeWidth={1.5} />}
+                  </Link>
+
+                  {hasChildren && (
+                    <div className="absolute top-full left-0 pt-2 w-48 z-50 hidden group-hover:block group-focus-within:block">
+                      <div className="rounded-xl bg-surface border border-line shadow-lg shadow-black/5 p-1">
+                        <Link to={columnHref(node.code)} className={menuItemClass}>
+                          全部{node.name}
+                        </Link>
+                        <div className="h-px bg-line my-1" />
+                        {node.children.map(child => (
+                          <Link key={child.code} to={columnHref(child.code)} className={menuItemClass}>
+                            {child.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
                   )}
-                </Link>
-
-                {node.children && node.children.length > 0 && (
-                  <div className="absolute top-full left-0 w-44 bg-white shadow-xl rounded-xl border border-[#e5ece1] py-2 px-1 hidden group-hover:block z-50">
-                    <Link
-                      to={`/articles?column=${encodeURIComponent(node.code)}`}
-                      className="block px-3 py-1.5 text-xs text-[#718573] hover:bg-forest-soft rounded-lg font-medium"
-                    >
-                      全部 {node.name}
-                    </Link>
-                    <div className="border-t border-[#edf2ea] my-1" />
-                    {node.children.map(child => (
-                      <Link
-                        key={child.code}
-                        to={`/articles?column=${encodeURIComponent(child.code)}`}
-                        className="block px-3 py-1.5 text-xs text-ink hover:bg-forest-soft rounded-lg font-medium"
-                      >
-                        {child.name}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </nav>
 
-          {/* 搜索框与移动端菜单按钮 */}
-          <div className="flex items-center gap-3">
-            <form onSubmit={handleSearch} className="hidden sm:flex items-center gap-2 bg-[#f4f6ef] rounded-full px-3.5 py-2 border border-[#e1e7dc] focus-within:border-forest transition-colors">
-              <Search className="w-4 h-4 text-[#798e7c]" />
+          <div className="flex items-center gap-2">
+            <form
+              onSubmit={handleSearch}
+              role="search"
+              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg bg-raised border border-line focus-within:border-line-strong transition-colors duration-150"
+            >
+              <Search className="size-4 text-fg-3" strokeWidth={1.5} />
               <input
                 type="search"
-                placeholder="搜索文章..."
+                aria-label="搜索文章"
+                placeholder="搜索文章"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="bg-transparent text-xs w-28 lg:w-40 outline-none text-ink placeholder:text-[#8e9e8f]"
+                className="bg-transparent text-sm w-32 lg:w-44 outline-none text-fg placeholder:text-fg-3"
               />
             </form>
+
+            <ThemeToggle />
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-ink hover:bg-forest-soft"
-              aria-label="打开菜单"
+              className="lg:hidden inline-flex items-center justify-center size-9 rounded-lg text-fg-2 hover:text-fg hover:bg-raised transition-colors duration-150"
+              aria-label={mobileMenuOpen ? '关闭菜单' : '打开菜单'}
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="size-[18px]" strokeWidth={1.5} /> : <Menu className="size-[18px]" strokeWidth={1.5} />}
             </button>
           </div>
         </div>
 
-        {/* 移动端抽屉菜单 */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#e5ebe0] bg-[#fffefb] px-4 py-5 shadow-2xl max-h-[calc(100vh-4rem)] overflow-y-auto">
-            <form onSubmit={handleSearch} className="flex items-center gap-2 bg-[#f4f6ef] rounded-lg px-3 py-2.5 mb-4 border border-[#e1e7dc]">
-              <Search className="w-4 h-4 text-[#798e7c]" />
+          <div className="lg:hidden border-t border-line bg-canvas px-4 py-4 max-h-[calc(100vh-4rem)] overflow-y-auto">
+            <form onSubmit={handleSearch} role="search" className="flex items-center gap-2 h-10 px-3 rounded-lg bg-raised border border-line mb-4">
+              <Search className="size-4 text-fg-3" strokeWidth={1.5} />
               <input
                 type="search"
-                placeholder="搜索标题或关键词..."
+                aria-label="搜索文章"
+                placeholder="搜索文章"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="bg-transparent text-sm w-full outline-none text-ink"
+                className="bg-transparent text-sm w-full outline-none text-fg placeholder:text-fg-3"
               />
             </form>
 
-            <nav className="space-y-1.5 text-sm font-medium">
-              <Link
-                to="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg hover:bg-forest-soft"
-              >
-                首页
-              </Link>
-              <Link
-                to="/articles"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg hover:bg-forest-soft"
-              >
-                全部文章
-              </Link>
+            <nav className="flex flex-col gap-1" aria-label="栏目导航">
+              <Link to="/" onClick={closeMenu} className={menuItemClass}>首页</Link>
+              <Link to="/articles" onClick={closeMenu} className={menuItemClass}>全部文章</Link>
               {navigation.map(node => (
-                <div key={node.code} className="space-y-1 pl-1">
-                  <Link
-                    to={`/articles?column=${encodeURIComponent(node.code)}`}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 rounded-lg font-semibold text-forest-dark hover:bg-forest-soft"
-                  >
+                <div key={node.code} className="flex flex-col gap-1">
+                  <Link to={columnHref(node.code)} onClick={closeMenu} className={`${menuItemClass} text-fg`}>
                     {node.name}
                   </Link>
-                  {node.children && (
-                    <div className="pl-4 border-l-2 border-[#e7eee4] space-y-1">
+                  {node.children && node.children.length > 0 && (
+                    <div className="ml-3 pl-2 border-l border-line flex flex-col gap-1">
                       {node.children.map(child => (
-                        <Link
-                          key={child.code}
-                          to={`/articles?column=${encodeURIComponent(child.code)}`}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="block px-2.5 py-1 text-xs text-[#5f7461] hover:text-forest"
-                        >
+                        <Link key={child.code} to={columnHref(child.code)} onClick={closeMenu} className={menuItemClass}>
                           {child.name}
                         </Link>
                       ))}

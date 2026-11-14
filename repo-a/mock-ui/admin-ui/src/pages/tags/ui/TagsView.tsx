@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { TagItem } from '../../../entities/tag';
-import { ToastContainer, type ToastMessage } from '../../../shared/ui';
+import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
 import { Plus } from 'lucide-react';
 
 interface TagsViewProps {
@@ -79,88 +79,75 @@ export const TagsView: React.FC<TagsViewProps> = ({
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      {/* 头部 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2ebd9] pb-6">
-        <div>
-          <p className="text-[11px] font-bold text-terracotta tracking-wider uppercase mb-1">
-            Taxonomy & Tags / 标签治理中心
-          </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
-            标签词表管理
-          </h1>
-          <p className="text-xs text-[#718573] mt-1">
-            开放词表自动归一化；支持重命名全局同步、同义词合并转移，以及引用完整性物理删除保护。
-          </p>
-        </div>
-
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => {
-              setTagName('');
-              setCreateModal(true);
-            }}
-            className="inline-flex items-center gap-1.5 bg-forest hover:bg-forest-dark text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>新建标签</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="标签管理"
+        description="开放词表，名称自动归一化；支持全局重命名、同义词合并，被引用的标签不可删除"
+        actions={
+          canCreate && (
+            <button
+              type="button"
+              onClick={() => {
+                setTagName('');
+                setCreateModal(true);
+              }}
+              className={ui.btnPrimary}
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>新建标签</span>
+            </button>
+          )
+        }
+      />
 
       {/* 标签列表 */}
-      <div className="bg-white rounded-2xl border border-[#e1e9db] overflow-hidden shadow-sm">
+      <div className={`${ui.card} overflow-hidden`}>
         {loading ? (
-          <div className="py-20 text-center text-xs text-[#738875]">正在加载标签词表...</div>
+          <div className={ui.empty}>正在加载标签</div>
         ) : tags.length === 0 ? (
-          <div className="py-20 text-center text-xs text-[#718573]">词表中暂无标签。</div>
+          <div className={ui.empty}>暂无标签</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-ink">
-              <thead className="bg-[#f7f9f5] border-b border-[#e5ece2] text-[#6e8271] font-semibold">
+            <table className="w-full">
+              <thead>
                 <tr>
-                  <th className="py-3 px-4">标签名称</th>
-                  <th className="py-3 px-4">归一化标识</th>
-                  <th className="py-3 px-4">文章引用数</th>
-                  <th className="py-3 px-4">状态</th>
-                  <th className="py-3 px-4 text-right">操作</th>
+                  <th className={ui.th}>标签名称</th>
+                  <th className={ui.th}>归一化标识</th>
+                  <th className={ui.th}>文章引用数</th>
+                  <th className={ui.th}>状态</th>
+                  <th className={`${ui.th} text-right`}>操作</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#edf2ea]">
+              <tbody>
                 {tags.map(item => (
-                  <tr key={item.id} className="hover:bg-[#fafbf9]">
-                    <td className="py-3.5 px-4 font-semibold text-ink">
-                      #{item.name}
+                  <tr key={item.id} className={ui.tr}>
+                    <td className={`${ui.td} font-medium text-fg`}>{item.name}</td>
+                    <td className={ui.td}>
+                      <span className="font-mono text-meta text-fg-3">{item.normalizedName}</span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px] text-[#869988]">
-                      {item.normalizedName}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="font-mono bg-[#f0f4ec] text-[#4d6950] px-2 py-0.5 rounded-full font-bold">
-                        {item.referencedCount} 篇
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
+                    <td className={`${ui.td} tabular-nums`}>{item.referencedCount} 篇</td>
+                    <td className={ui.td}>
                       {item.active ? (
-                        <span className="text-[10px] text-forest font-bold bg-[#edf5ec] px-2 py-0.5 rounded-full">
-                          正常可用
+                        <span className="inline-flex items-center gap-2 text-fg-2">
+                          <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-forest" />
+                          可用
                         </span>
                       ) : (
-                        <span className="text-[10px] text-red-700 font-bold bg-red-50 px-2 py-0.5 rounded-full">
-                          已停用 (不可选)
+                        <span className="inline-flex items-center gap-2 text-fg-3">
+                          <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-fg-3" />
+                          已停用，不可选
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right space-x-2">
+                    <td className={`${ui.td} text-right whitespace-nowrap`}>
                       {canManage && (
-                        <>
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => {
                               setTagName(item.name);
                               setRenameModal(item);
                             }}
-                            className="text-forest hover:underline font-semibold"
+                            className={`${ui.btnGhost} ${ui.sm}`}
                           >
                             重命名
                           </button>
@@ -170,15 +157,15 @@ export const TagsView: React.FC<TagsViewProps> = ({
                               setMergeModal(item);
                               setTargetTagId(undefined);
                             }}
-                            className="text-[#2b5aa0] hover:underline font-semibold"
+                            className={`${ui.btnGhost} ${ui.sm}`}
                           >
-                            合并到...
+                            合并
                           </button>
                           {item.active && (
                             <button
                               type="button"
                               onClick={() => onDeactivate(item)}
-                              className="text-amber-700 hover:underline font-semibold"
+                              className={`${ui.btnGhost} ${ui.sm}`}
                             >
                               停用
                             </button>
@@ -186,11 +173,11 @@ export const TagsView: React.FC<TagsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onDelete(item)}
-                            className="text-red-600 hover:underline font-semibold"
+                            className={`${ui.btnDangerGhost} ${ui.sm}`}
                           >
                             删除
                           </button>
-                        </>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -203,26 +190,27 @@ export const TagsView: React.FC<TagsViewProps> = ({
 
       {/* 新建标签弹窗 */}
       {createModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-[#dce5d8] space-y-4 text-xs">
-            <h3 className="font-bold text-sm text-ink font-serif">新建标签词条</h3>
-            <form onSubmit={handleCreateTag} className="space-y-3">
+        <div className={ui.overlay}>
+          <div className={`${ui.dialog} max-w-sm p-6`} role="dialog" aria-modal="true" aria-labelledby="tag-create-title">
+            <h3 id="tag-create-title" className={ui.cardTitle}>新建标签</h3>
+            <form onSubmit={handleCreateTag} className="mt-4 space-y-4">
               <div>
-                <label className="block font-semibold text-[#48614c] mb-1">标签名称</label>
+                <label htmlFor="tag-create-name" className={ui.label}>标签名称</label>
                 <input
+                  id="tag-create-name"
                   type="text"
                   required
-                  placeholder="例如: 慢生活"
+                  placeholder="慢生活"
                   value={tagName}
                   onChange={e => setTagName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#d6e0d3] outline-none"
+                  className={ui.input}
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setCreateModal(false)} className="px-3 py-1.5 border rounded-lg">
+                <button type="button" onClick={() => setCreateModal(false)} className={ui.btnSecondary}>
                   取消
                 </button>
-                <button type="submit" disabled={submitting} className="px-4 py-1.5 bg-forest text-white rounded-lg font-semibold">
+                <button type="submit" disabled={submitting} className={ui.btnPrimary}>
                   创建
                 </button>
               </div>
@@ -233,27 +221,28 @@ export const TagsView: React.FC<TagsViewProps> = ({
 
       {/* 重命名弹窗 */}
       {renameModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-[#dce5d8] space-y-4 text-xs">
-            <h3 className="font-bold text-sm text-ink font-serif">重命名标签 #{renameModal.name}</h3>
-            <p className="text-[#728574] text-[11px]">修改后将即时反映到所有已挂载该标签的历史文章与草稿上。</p>
-            <form onSubmit={handleRenameTag} className="space-y-3">
+        <div className={ui.overlay}>
+          <div className={`${ui.dialog} max-w-sm p-6`} role="dialog" aria-modal="true" aria-labelledby="tag-rename-title">
+            <h3 id="tag-rename-title" className={ui.cardTitle}>重命名标签：{renameModal.name}</h3>
+            <p className={`${ui.hint} mt-1.5`}>修改后会同步到所有使用该标签的文章与草稿</p>
+            <form onSubmit={handleRenameTag} className="mt-4 space-y-4">
               <div>
-                <label className="block font-semibold text-[#48614c] mb-1">新标签名称</label>
+                <label htmlFor="tag-rename-name" className={ui.label}>新名称</label>
                 <input
+                  id="tag-rename-name"
                   type="text"
                   required
                   value={tagName}
                   onChange={e => setTagName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#d6e0d3] outline-none"
+                  className={ui.input}
                 />
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setRenameModal(null)} className="px-3 py-1.5 border rounded-lg">
+                <button type="button" onClick={() => setRenameModal(null)} className={ui.btnSecondary}>
                   取消
                 </button>
-                <button type="submit" disabled={submitting} className="px-4 py-1.5 bg-forest text-white rounded-lg font-semibold">
-                  确认重命名
+                <button type="submit" disabled={submitting} className={ui.btnPrimary}>
+                  重命名
                 </button>
               </div>
             </form>
@@ -263,37 +252,38 @@ export const TagsView: React.FC<TagsViewProps> = ({
 
       {/* 合并标签弹窗 */}
       {mergeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-[#dce5d8] space-y-4 text-xs">
-            <h3 className="font-bold text-sm text-ink font-serif">合并标签: #{mergeModal.name}</h3>
-            <p className="text-[#728574] text-[11px] leading-relaxed">
-              把 #{mergeModal.name} 的全部文章引用转移至目标标签，合并完成后原标签将自动停用，避免重复词表滋生。
+        <div className={ui.overlay}>
+          <div className={`${ui.dialog} max-w-md p-6`} role="dialog" aria-modal="true" aria-labelledby="tag-merge-title">
+            <h3 id="tag-merge-title" className={ui.cardTitle}>合并标签：{mergeModal.name}</h3>
+            <p className={`${ui.hint} mt-1.5 leading-relaxed`}>
+              将「{mergeModal.name}」的全部文章引用转移到目标标签，完成后原标签自动停用。
             </p>
-            <form onSubmit={handleMergeTag} className="space-y-3">
+            <form onSubmit={handleMergeTag} className="mt-4 space-y-4">
               <div>
-                <label className="block font-semibold text-[#48614c] mb-1">选择目标保留标签</label>
+                <label htmlFor="tag-merge-target" className={ui.label}>目标标签</label>
                 <select
+                  id="tag-merge-target"
                   required
                   value={targetTagId || ''}
                   onChange={e => setTargetTagId(parseInt(e.target.value, 10))}
-                  className="w-full px-3 py-2 rounded-xl border border-[#d6e0d3] outline-none"
+                  className={ui.input}
                 >
-                  <option value="">-- 请选择目标标签 --</option>
+                  <option value="">选择要保留的标签</option>
                   {tags
                     .filter(t => t.id !== mergeModal.id && t.active)
                     .map(t => (
                       <option key={t.id} value={t.id}>
-                        #{t.name} (已有 {t.referencedCount} 篇引用)
+                        {t.name}（{t.referencedCount} 篇引用）
                       </option>
                     ))}
                 </select>
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setMergeModal(null)} className="px-3 py-1.5 border rounded-lg">
+                <button type="button" onClick={() => setMergeModal(null)} className={ui.btnSecondary}>
                   取消
                 </button>
-                <button type="submit" disabled={submitting || !targetTagId} className="px-4 py-1.5 bg-[#2b5aa0] text-white rounded-lg font-semibold disabled:opacity-50">
-                  确认合并转移
+                <button type="submit" disabled={submitting || !targetTagId} className={ui.btnPrimary}>
+                  合并
                 </button>
               </div>
             </form>

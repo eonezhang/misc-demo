@@ -66,7 +66,7 @@ export const ArticlesPage: React.FC = () => {
           articleId: article.id,
           payload: { expectedVersion: article.version, note: note.trim() || undefined },
         }).unwrap();
-        addToast('success', `文章《${article.title}》已成功提交至审校队列！`);
+        addToast('success', `文章《${article.title}》已成功提交至审校队列`);
       } catch (err: unknown) {
         if (isApiError(err) && err.code === 'SUBMISSION_PROBLEMS') {
           addToast('error', `提审被拒绝：${err.problem?.detail || '文章存在未解决的规范问题'}`);
@@ -107,7 +107,7 @@ export const ArticlesPage: React.FC = () => {
           articleId: article.id,
           payload: { expectedVersion: article.version, reason: reason.trim() },
         }).unwrap();
-        addToast('success', `文章《${article.title}》已从线上成功撤回！`);
+        addToast('success', `文章《${article.title}》已从线上成功撤回`);
       } catch (err: unknown) {
         addToast('error', errorMessage(err, '撤回文章失败'));
       }

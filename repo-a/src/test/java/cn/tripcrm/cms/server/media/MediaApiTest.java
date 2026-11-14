@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 工单 07 验收（HTTP 主接缝）：上传返回媒体标识/类型/相对地址/原始文件名/缩略图相对地址、
- * 按站点分目录且文件名不可猜、图片解码判定与缩略图必成、webp 明确拒绝、音视频手写签名核验、
+ * 按站点分目录且文件名不可猜、图片解码判定与缩略图必成、webp 解码与缩略图、音视频手写签名核验、
  * 大小上限中途中止无残留、重复上传独立资产、列表筛选与全站共享、他站成员 404。
  *
  * <p>落盘副作用通过返回的相对地址 + 临时存储根直接断言（spec §接缝）。
@@ -158,16 +158,28 @@ class MediaApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
-	void webpIsExplicitlyRejected() throws IOException, InterruptedException {
+	void webpIsDecodedAndThumbnailed() throws IOException, InterruptedException {
 		createSite(NEWS, "News Site");
 		addMember(NEWS, EDITOR, "EDITOR");
 		login(EDITOR);
 
-		HttpResponse<String> response = postFile(mediaPath(NEWS), "modern.webp", new byte[]{1, 2, 3, 4});
+		HttpResponse<String> response = postFile(mediaPath(NEWS), "modern.webp", imageBytes("webp"));
+		assertThat(response.statusCode()).isEqualTo(201);
+		Map<String, Object> body = jsonOf(response);
+		assertThat((String) body.get("relativeAddress")).matches(NEWS + "/\\d{6}/[0-9a-f-]{36}\\.webp");
+		assertJpegThumbnail((String) body.get("thumbnailRelativeAddress"), 480);
+	}
+
+	@Test
+	void undecodableWebpIsRejectedWithoutResidue() throws IOException, InterruptedException {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		login(EDITOR);
+		byte[] fakeWebp = "RIFF\0\0\0\0WEBPnot really a webp".getBytes(StandardCharsets.US_ASCII);
+
+		HttpResponse<String> response = postFile(mediaPath(NEWS), "broken.webp", fakeWebp);
 		assertThat(response.statusCode()).isEqualTo(400);
-		assertThat(jsonOf(response))
-				.containsEntry("code", "MEDIA_TYPE_NOT_ALLOWED")
-				.containsEntry("reason", "WEBP_NOT_DECODABLE");
+		assertThat(jsonOf(response)).containsEntry("code", "MEDIA_DECODE_FAILED");
 		assertThat(storedFileCount()).isZero();
 	}
 

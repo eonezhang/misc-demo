@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * JDK ImageIO 实现（本期唯一实现，纯 Java、无新依赖）：解码即校验——读不出图就拒绝上传；
+ * ImageIO 实现（本期唯一实现）：解码即校验——读不出图就拒绝上传；
  * 成功后把长边缩到不超过 longEdge、统一写成 JPEG。gif 取静帧，透明像素合成到白底。
  */
 @Component
@@ -52,7 +52,7 @@ public class ImageIoThumbnailGenerator implements ThumbnailGenerator {
 			throw new MediaRejectedException(MediaRejectedException.Reason.DECODE_FAILED);
 		}
 		if (image == null) {
-			// 没有可解码的 reader（webp、文本、损坏数据都落到这里）。
+			// 没有可解码的 reader（文本、损坏数据都落到这里）。
 			throw new MediaRejectedException(MediaRejectedException.Reason.DECODE_FAILED);
 		}
 		return image;

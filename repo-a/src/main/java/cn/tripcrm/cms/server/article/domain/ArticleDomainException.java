@@ -7,6 +7,7 @@ public abstract sealed class ArticleDomainException extends RuntimeException
 				ArticleDomainException.VersionConflict,
 				ArticleDomainException.InvalidData,
 				ArticleDomainException.SlugConflict,
+				ArticleDomainException.SlugImmutable,
 				ArticleDomainException.NotEditable,
 				ArticleDomainException.DeletionNotAllowed,
 				ArticleDomainException.PublicationTransitionNotAllowed,
@@ -106,6 +107,29 @@ public abstract sealed class ArticleDomainException extends RuntimeException
 
 		public String slug() {
 			return slug;
+		}
+	}
+
+	/**
+	 * 已上线文章的 slug 首次发布后不可变：改 slug 会让外链失效、污染前台缓存键。
+	 * 这是线上内容冻结规则的一部分，不是字段格式校验，因此独立成类型而不是借用 {@link InvalidData} 的字符串码。
+	 */
+	public static final class SlugImmutable extends ArticleDomainException {
+		private final String currentSlug;
+		private final String requestedSlug;
+
+		public SlugImmutable(String currentSlug, String requestedSlug) {
+			super("slug of a published article is immutable: " + currentSlug);
+			this.currentSlug = currentSlug;
+			this.requestedSlug = requestedSlug;
+		}
+
+		public String currentSlug() {
+			return currentSlug;
+		}
+
+		public String requestedSlug() {
+			return requestedSlug;
 		}
 	}
 

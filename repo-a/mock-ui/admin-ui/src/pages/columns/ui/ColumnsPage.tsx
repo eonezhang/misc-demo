@@ -54,7 +54,7 @@ export const ColumnsPage: React.FC = () => {
         addToast('success', '栏目已删除');
       } catch (err: unknown) {
         if (isApiError(err) && err.status === 409) {
-          addToast('error', '删除被拒绝：该栏目下存在已发布文章，系统严格要求只能停用而不可物理删除！');
+          addToast('error', '删除被拒绝：该栏目下存在已发布文章，系统严格要求只能停用而不可物理删除');
         } else {
           addToast('error', errorMessage(err, '删除失败'));
         }

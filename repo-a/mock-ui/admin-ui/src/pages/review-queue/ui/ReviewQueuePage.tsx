@@ -64,9 +64,9 @@ export const ReviewQueuePage: React.FC = () => {
         setSelectedArticle(null);
       } catch (err: unknown) {
         if (isApiError(err) && err.code === 'SELF_REVIEW_FORBIDDEN') {
-          addToast('error', '系统硬性禁止自审自批：作者不能审核自己提交的文章！');
+          addToast('error', '系统硬性禁止自审自批：作者不能审核自己提交的文章');
         } else if (isApiError(err) && err.status === 409) {
-          addToast('error', '并发冲突 (409)：该稿件已被他人审核处理！');
+          addToast('error', '并发冲突 (409)：该稿件已被他人审核处理');
         } else {
           addToast('error', errorMessage(err, '执行审核失败'));
         }

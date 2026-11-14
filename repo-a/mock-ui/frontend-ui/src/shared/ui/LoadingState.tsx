@@ -5,8 +5,8 @@ interface LoadingStateProps {
 }
 
 export const LoadingState: React.FC<LoadingStateProps> = ({ message }) => (
-  <div className="py-24 text-center">
-    <div className="inline-block w-8 h-8 border-3 border-forest border-t-transparent rounded-full animate-spin mb-3" />
-    <p className="text-xs text-[#7d9180] font-serif">{message}</p>
+  <div className="py-24 flex flex-col items-center gap-3" role="status">
+    <div className="size-6 border-2 border-line-strong border-t-fg-2 rounded-full animate-spin" />
+    <p className="text-meta text-fg-3">{message}</p>
   </div>
 );

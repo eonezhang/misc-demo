@@ -28,6 +28,7 @@ dependencies {
 	implementation(libs.spring.boot.starter.session.data.redis)
 	implementation(libs.spring.boot.starter.webmvc)
 	implementation(libs.springdoc.openapi.starter.webmvc.ui)
+	implementation(libs.webp.imageio)
 	runtimeOnly(libs.flyway.database.postgresql)
 	compileOnly(libs.lombok)
 	runtimeOnly(libs.postgresql)

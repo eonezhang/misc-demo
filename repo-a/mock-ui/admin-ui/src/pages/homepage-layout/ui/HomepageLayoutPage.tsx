@@ -43,10 +43,10 @@ export const HomepageLayoutPage: React.FC = () => {
         modules: editor.modules,
       }).unwrap();
       replace(updated);
-      addToast('success', `首页版式已成功保存 (版本已更新至 v${updated.version})！前台即刻生效。`);
+      addToast('success', `首页版式已成功保存 (版本已更新至 v${updated.version})，前台即刻生效。`);
     } catch (err: unknown) {
       if (isApiError(err) && err.status === 409) {
-        addToast('error', '版本冲突 (409)：首页版式已被他人更新，请刷新重试！');
+        addToast('error', '版本冲突 (409)：首页版式已被他人更新，请刷新重试');
       } else {
         addToast('error', errorMessage(err, '保存版式失败'));
       }

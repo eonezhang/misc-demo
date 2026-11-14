@@ -1,18 +1,102 @@
 @theme {
   --color-paper: #faf9f4;
-  --color-ink: #263c2d;
+  --color-ink: #243430;
 
-  --color-forest: #395e47;
-  --color-forest-deep: #263b30;
-  --color-forest-dark: #1e3025;
-  --color-forest-light: #eaf1e7;
-  --color-forest-soft: #eff5ed;
+  --color-forest: #2c5d55;
+  --color-forest-deep: #224a44;
+  --color-forest-dark: #1a3a35;
+  --color-forest-light: #e5efec;
+  --color-forest-soft: #eef5f2;
 
-  --color-terracotta: #bd826d;
-  --color-terracotta-hover: #a8715d;
-  --color-terracotta-soft: #f9eee9;
+  --color-terracotta: #b3784f;
+  --color-terracotta-hover: #9c6440;
+  --color-terracotta-soft: #f8ede2;
+
+  /* 赭石作文字/细线时的深色版，白底对比度 ≥ 4.5:1 */
+  --color-terracotta-ink: #8a5c33;
+
+  /* 中性色阶：纸色微调的灰，背景、表面、细线、文字均取自这里（ADR-0014，两个 UI 共用） */
+  --color-canvas: #f6f6f1;
+  --color-surface: #ffffff;
+  --color-raised: #f0f0ea;
+  --color-sunken: #e7e7df;
+  --color-line: rgb(35 45 40 / 0.10);
+  --color-line-strong: rgb(35 45 40 / 0.17);
+
+  /* 三个文字角色 */
+  --color-fg: #1e2a26;
+  --color-fg-2: #47554f;
+  --color-fg-3: #5c6962;
+
+  /* 语义色：只表达含义，压低饱和度以融入色板 */
+  --color-danger: #b03c31;
+  --color-danger-soft: #fbeceb;
+  --color-warning: #8a6410;
+  --color-warning-soft: #faf2df;
+
+  /* 稿件状态色点（签名细节：只出现在状态标记与流转线上）
+     亮色下每个色点对 --color-raised 的对比度均 ≥ 3:1 */
+  --color-status-live: #2c5d55;
+  --color-status-review: #b3784f;
+  --color-status-scheduled: #a9853a;
+  --color-status-draft: #838d84;
+  --color-status-rejected: #b03c31;
+
+  /* 交互语义色：组件只引用这些名字，亮暗两套值在下方切换 */
+  --color-action: #2c5d55;          /* 主按钮底色 */
+  --color-action-hover: #224a44;
+  --color-on-action: #ffffff;       /* 主按钮上的文字 */
+  --color-accent-ink: #275049;      /* 链接、选中态文字 */
+  --color-accent-soft: #e5efec;     /* 选中行、文本选区 */
+  --color-kicker: #7d5c14;          /* 栏头（栏目名）文字与短线 */
+
+  /* 13px 次要文字：中文正文不低于 13px，计数/角标最小 12px */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.25rem;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --font-sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", system-ui, -apple-system, sans-serif;
   --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, "Noto Serif CJK SC", Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/*
+ * 暗色：台灯下的纸面。石墨灰底，只带一点点绿；主按钮改为灰白底深字，
+ * 绿色退到链接与选中态。仅在 <html data-theme="dark"> 时生效，未设置该属性的应用不受影响。
+ */
+@layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-canvas: #141816;
+    --color-surface: #1a1f1d;
+    --color-raised: #212725;
+    --color-sunken: #282f2c;
+    --color-line: rgb(226 234 230 / 0.10);
+    --color-line-strong: rgb(226 234 230 / 0.18);
+
+    --color-fg: #e3e9e5;
+    --color-fg-2: #aeb9b4;
+    --color-fg-3: #8b9791;
+
+    --color-action: #e3e9e5;
+    --color-action-hover: #ffffff;
+    --color-on-action: #141816;
+    --color-accent-ink: #8fc4b6;
+    --color-accent-soft: rgb(143 196 182 / 0.14);
+    --color-kicker: #d9b45f;
+
+    --color-danger: #e08075;
+    --color-danger-soft: rgb(224 128 117 / 0.12);
+    --color-warning: #d4ae63;
+    --color-warning-soft: rgb(212 174 99 / 0.12);
+
+    /* 状态色点：暗色下沿用亮色值会几乎不可见，这里逐个覆盖到对 --color-raised ≥ 3:1 */
+    --color-status-live: #39796f;
+    --color-status-review: #b3784f;
+    --color-status-scheduled: #a9853a;
+    --color-status-draft: #9ba39c;
+    --color-status-rejected: #c34336;
+  }
 }

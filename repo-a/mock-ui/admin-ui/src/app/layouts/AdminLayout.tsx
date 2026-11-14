@@ -11,7 +11,7 @@ export const AdminLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   if (loading) {
-    return <LoadingState message="正在检查登录凭据..." fullScreen />;
+    return <LoadingState message="正在检查登录状态" fullScreen />;
   }
 
   if (!identity) {
@@ -19,15 +19,15 @@ export const AdminLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f7f8f4] text-[#263b30]">
+    <div className="min-h-screen flex flex-col bg-canvas text-fg">
       <AdminHeader onToggleSidebar={() => setSidebarOpen(open => !open)} />
 
       <div className="flex-1 flex min-w-0">
         <AdminSidebar open={sidebarOpen} />
 
-        <main className="flex-1 p-6 sm:p-8 overflow-y-auto max-w-[1400px]">
+        <main className="flex-1 min-w-0 w-full max-w-[1440px] px-6 py-8 sm:px-8">
           <ErrorBoundary resetKey={pathname}>
-            <Suspense fallback={<LoadingState message="正在加载页面..." />}>
+            <Suspense fallback={<LoadingState message="正在加载" />}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>

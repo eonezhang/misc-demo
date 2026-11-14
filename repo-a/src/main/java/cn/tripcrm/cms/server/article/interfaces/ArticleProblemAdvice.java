@@ -24,9 +24,7 @@ public class ArticleProblemAdvice {
 	public ResponseEntity<ProblemDetail> handleArticleDomain(ArticleDomainException ex) {
 		return switch (ex) {
 			case ArticleDomainException.InvalidData invalid -> {
-				ProblemDetail problem = "PUBLISHED_ARTICLE_SLUG_IMMUTABLE".equals(invalid.reason())
-						? ApiErrorCode.PUBLISHED_ARTICLE_SLUG_IMMUTABLE.problem()
-						: ApiErrorCode.INVALID_ARTICLE_REQUEST.problem();
+				ProblemDetail problem = ApiErrorCode.INVALID_ARTICLE_REQUEST.problem();
 				problem.setProperty("errors", Map.of(invalid.field(), invalid.reason()));
 				yield ProblemResponses.of(problem);
 			}
@@ -35,6 +33,11 @@ public class ArticleProblemAdvice {
 			case ArticleDomainException.SlugConflict conflict -> {
 				ProblemDetail problem = ApiErrorCode.ARTICLE_SLUG_CONFLICT.problem();
 				problem.setProperty("slug", conflict.slug());
+				yield ProblemResponses.of(problem);
+			}
+			case ArticleDomainException.SlugImmutable _ -> {
+				ProblemDetail problem = ApiErrorCode.PUBLISHED_ARTICLE_SLUG_IMMUTABLE.problem();
+				problem.setProperty("errors", Map.of("slug", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE"));
 				yield ProblemResponses.of(problem);
 			}
 			case ArticleDomainException.VersionConflict conflict -> {

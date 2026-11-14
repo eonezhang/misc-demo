@@ -87,7 +87,7 @@ export const ArticleEditorPage: React.FC = () => {
         const created = await createArticle({ siteCode: currentSite, payload }).unwrap();
         remember(created);
         form.replaceWith(articleKey(currentSite, created.id), created);
-        addToast('success', '草稿创建成功！');
+        addToast('success', '草稿创建成功');
         navigate(`/articles/${created.id}/edit`);
       } else {
         const updated = await updateArticle({
@@ -121,7 +121,7 @@ export const ArticleEditorPage: React.FC = () => {
       }).unwrap();
       remember(sub);
       form.setExpectedVersion(sub.version);
-      addToast('success', '文章已成功提交进入审校流程！');
+      addToast('success', '文章已成功提交进入审校流程');
     } catch (err: unknown) {
       if (isApiError(err) && err.code === 'SUBMISSION_PROBLEMS') {
         addToast('error', `提审未通过检查：${err.problem?.detail || '请检查栏目与媒体引用'}`);

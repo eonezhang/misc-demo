@@ -22,7 +22,7 @@ export const PlatformSitesPage: React.FC = () => {
     async ({ code, name }: CreateSiteInput) => {
       try {
         await createSite({ code: code.trim(), name: name.trim() }).unwrap();
-        addToast('success', `新站点 [${code}] 创建成功！`);
+        addToast('success', `新站点 [${code}] 创建成功`);
         return true;
       } catch (err: unknown) {
         addToast('error', errorMessage(err, '创建站点失败'));

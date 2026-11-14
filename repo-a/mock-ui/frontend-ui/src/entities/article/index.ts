@@ -11,5 +11,5 @@ export {
   useGetArticleDetailQuery,
   useGetArticlesQuery,
 } from './api/articleApi';
-export { articlePath, columnArticlesPath, formatPublishedAt } from './lib/format';
+export { articlePath, columnArticlesPath, formatPublishedAt, formatViews } from './lib/format';
 export { ArticleCard } from './ui/ArticleCard';

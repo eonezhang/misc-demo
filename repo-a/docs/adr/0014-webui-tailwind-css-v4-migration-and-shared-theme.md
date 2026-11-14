@@ -12,9 +12,9 @@ Web UI 模块（`mock-ui`）下的后台治理控制台（`admin-ui`）与读者
 
 - **设计系统集中化：在 `mock-ui/theme.css` 建立单一事实来源（SSOT）的超集设计主题。**
   在 `mock-ui/` 根目录创建统一的 `theme.css` 文件，使用 Tailwind CSS v4 原生 `@theme` 指令集中声明双端超集设计令牌（Design Tokens）：
-  - **森林绿主色系（Forest）**：`--color-forest: #395e47`、`--color-forest-deep: #263b30`、`--color-forest-dark: #1e3025`、`--color-forest-light: #eaf1e7`、`--color-forest-soft: #eff5ed`。
-  - **陶土色辅助色系（Terracotta）**：`--color-terracotta: #bd826d`、`--color-terracotta-hover: #a8715d`、`--color-terracotta-soft: #f9eee9`。
-  - **中性底色与正文字色（Paper & Ink）**：`--color-paper: #faf9f4`、`--color-ink: #263c2d`。
+  - **墨玉青主色系（Jade）**：`--color-forest: #2c5d55`、`--color-forest-deep: #224a44`、`--color-forest-dark: #1a3a35`、`--color-forest-light: #e5efec`、`--color-forest-soft: #eef5f2`。
+  - **陶土色辅助色系（Terracotta）**：`--color-terracotta: #b3784f`、`--color-terracotta-hover: #9c6440`、`--color-terracotta-soft: #f8ede2`。
+  - **中性底色与正文字色（Paper & Ink）**：`--color-paper: #faf9f4`、`--color-ink: #243430`。
   - **跨平台字体族（Typography）**：
     - `--font-sans`：融合系统无衬线字体与优质中文字体（`system-ui, -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif`）；
     - `--font-serif`：融合人文经典衬线字体（`"Noto Serif SC", "Songti SC", STSong, Georgia, serif`）；

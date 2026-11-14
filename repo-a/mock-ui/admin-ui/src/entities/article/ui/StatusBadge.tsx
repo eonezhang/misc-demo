@@ -1,13 +1,38 @@
 import React from 'react';
+import { formatDate } from '../../../shared/lib';
+
+type ReviewState = 'DRAFT' | 'IN_REVIEW' | 'REJECTED' | 'APPROVED';
 
 interface StatusBadgeProps {
   publicationState?: 'NOT_PUBLISHED' | 'PUBLISHED' | 'WITHDRAWN';
-  reviewState?: 'DRAFT' | 'IN_REVIEW' | 'REJECTED' | 'APPROVED';
+  reviewState?: ReviewState;
   publishAt?: string | null;
   pendingPublishAt?: string | null;
-  pendingRevisionReviewState?: 'DRAFT' | 'IN_REVIEW' | 'REJECTED' | 'APPROVED' | null;
+  pendingRevisionReviewState?: ReviewState | null;
   hasUnpublishedChanges?: boolean;
 }
+
+// 校对色点：稿件状态的唯一视觉标记
+type Tone = 'live' | 'review' | 'scheduled' | 'draft' | 'rejected';
+
+const DOT: Record<Tone, string> = {
+  live: 'bg-status-live',
+  review: 'bg-status-review',
+  scheduled: 'bg-status-scheduled',
+  draft: 'bg-status-draft',
+  rejected: 'bg-status-rejected',
+};
+
+export const StatusDot: React.FC<{ tone: Tone; className?: string }> = ({ tone, className = '' }) => (
+  <span aria-hidden className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${DOT[tone]} ${className}`} />
+);
+
+const Mark: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, children }) => (
+  <span className="inline-flex items-center gap-1.5 h-6 px-2 rounded-md bg-raised text-xs text-fg-2 whitespace-nowrap">
+    <StatusDot tone={tone} />
+    {children}
+  </span>
+);
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   publicationState,
@@ -19,55 +44,26 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   const effectiveReviewState = pendingRevisionReviewState ?? reviewState;
   const effectivePublishAt = pendingPublishAt ?? publishAt;
+
   return (
-    <div className="inline-flex items-center gap-1.5 flex-wrap">
+    <span className="inline-flex items-center gap-1.5 flex-wrap">
       {/* 线上事实状态 */}
-      {publicationState && (
-        <span
-          className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-            publicationState === 'PUBLISHED'
-              ? 'bg-[#edf7ee] text-[#2e6b36] border-[#cbe8ce]'
-              : publicationState === 'WITHDRAWN'
-              ? 'bg-[#fdf0f0] text-[#a83232] border-[#f8d2d2]'
-              : 'bg-[#f4f6f3] text-[#718076] border-[#e0e7df]'
-          }`}
-        >
-          ● {publicationState === 'PUBLISHED' ? '线上已发布' : publicationState === 'WITHDRAWN' ? '线上已撤回' : '未上线'}
-        </span>
-      )}
+      {publicationState === 'PUBLISHED' && <Mark tone="live">已上线</Mark>}
+      {publicationState === 'WITHDRAWN' && <Mark tone="rejected">已撤回</Mark>}
+      {publicationState === 'NOT_PUBLISHED' && <Mark tone="draft">未上线</Mark>}
 
       {/* 内容审核状态 */}
-      {effectiveReviewState && (
-        <span
-          className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-            effectiveReviewState === 'APPROVED'
-              ? effectivePublishAt
-                ? 'bg-[#fdf7ea] text-[#9c6a1e] border-[#fae5be]'
-                : 'bg-[#eef5eb] text-[#3b6643] border-[#d4e6cf]'
-              : effectiveReviewState === 'IN_REVIEW'
-              ? 'bg-[#eff6ff] text-[#2b5aa0] border-[#cfe0f9]'
-              : effectiveReviewState === 'REJECTED'
-              ? 'bg-[#fff5f5] text-[#b33939] border-[#fed7d7]'
-              : 'bg-[#f6f8f5] text-[#6d7c71] border-[#e2e8df]'
-          }`}
-        >
-          {effectiveReviewState === 'APPROVED'
-            ? effectivePublishAt
-              ? `预约发布 (${new Date(effectivePublishAt).toLocaleDateString()})`
-              : '审核通过'
-            : effectiveReviewState === 'IN_REVIEW'
-            ? '待审核 ◷'
-            : effectiveReviewState === 'REJECTED'
-            ? '审核打回 ✕'
-            : '草稿'}
-        </span>
-      )}
+      {effectiveReviewState === 'APPROVED' &&
+        (effectivePublishAt ? (
+          <Mark tone="scheduled">预约 {formatDate(effectivePublishAt)}</Mark>
+        ) : (
+          <Mark tone="live">审核通过</Mark>
+        ))}
+      {effectiveReviewState === 'IN_REVIEW' && <Mark tone="review">待审核</Mark>}
+      {effectiveReviewState === 'REJECTED' && <Mark tone="rejected">已打回</Mark>}
+      {effectiveReviewState === 'DRAFT' && <Mark tone="draft">草稿</Mark>}
 
-      {hasUnpublishedChanges && (
-        <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
-          有未发布修改
-        </span>
-      )}
-    </div>
+      {hasUnpublishedChanges && <span className="text-xs text-warning whitespace-nowrap">有未发布修改</span>}
+    </span>
   );
 };

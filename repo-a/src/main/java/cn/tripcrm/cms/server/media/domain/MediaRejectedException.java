@@ -9,7 +9,6 @@ public final class MediaRejectedException extends MediaDomainException {
 	public enum Reason {
 		INVALID_FILENAME,
 		UNSUPPORTED_TYPE,
-		WEBP_NOT_ALLOWED,
 		EMPTY,
 		DECODE_FAILED,
 		THUMBNAIL_FAILED,

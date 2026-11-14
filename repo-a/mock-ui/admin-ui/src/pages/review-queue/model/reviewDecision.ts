@@ -1,4 +1,5 @@
 import type { ReviewDecisionPayload } from '../../../entities/article';
+import { formatDateTime } from '../../../shared/lib';
 
 export interface ReviewDecisionForm {
   decision: 'APPROVE' | 'REJECT';
@@ -44,8 +45,8 @@ export function toReviewDecision(form: ReviewDecisionForm): ReviewDecisionResult
     successText:
       decision === 'APPROVE'
         ? scheduleMode === 'SCHEDULED'
-          ? `已通过审核，文章将于 ${new Date(publishAtDate).toLocaleString()} 预约上线`
-          : `审核通过！文章已立即发布上线`
-        : `已打回稿件，附带理由已反馈至作者`,
+          ? `已通过审核，文章将于 ${formatDateTime(publishAtDate)} 预约上线`
+          : '审核通过，文章已立即发布上线'
+        : '已打回稿件，理由已反馈给作者',
   };
 }

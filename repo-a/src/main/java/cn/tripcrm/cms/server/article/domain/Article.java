@@ -134,18 +134,68 @@ public final class Article {
 	}
 
 	/**
+	 * 线上内容处于冻结状态：文章已上线（PUBLISHED），且当前 Revision 已通过审核（APPROVED）。
+	 *
+	 * <p>注意：预约发布执行时 {@code Revision.markPublished()} 会将 {@code active} 置为 {@code false}，
+	 * 此后 {@link cn.tripcrm.cms.server.article.infrastructure.persistence.ArticleRepositoryAdapter#currentRevision}
+	 * 的 fallback 会返回这唯一一份 Revision（active=false，但这是预约发布路径的正常状态）。
+	 * 因此此处 <strong>不</strong>检查 {@code active}：预约上线后文章也处于冻结状态，应允许开启编辑。
+	 *
+	 * <p>S1（从历史 Revision 重建内容）的防线在 {@link #beginEditingWhileLive}：它直接从
+	 * {@link Revision#startFromPublished} 创建全新的 Revision，而非修改既有的；
+	 * 因此即使 fallback 偶尔返回了错误的历史 Revision，新的 Revision 也不会继承其版本号之外的任何状态。
+	 */
+	public boolean liveFrozen(Revision revision) {
+		return publicationState == PublicationState.PUBLISHED
+				&& revision.reviewState() == ReviewState.APPROVED;
+	}
+
+	/**
+	 * 文章首次发布后 slug 不可变：修改 slug 会让外链失效，前台缓存键也随之失效。
+	 * 草稿阶段可以任意改写；上线后只有沿用现有 slug 才合法。
+	 *
+	 * <p>传入 {@code null} 表示"保留现有 slug"，视为合法。
+	 */
+	public void requireSlugMutable(String newSlug) {
+		if (publicationState == PublicationState.PUBLISHED
+				&& newSlug != null
+				&& !newSlug.equals(slug)) {
+			throw new ArticleDomainException.SlugImmutable(slug, newSlug);
+		}
+	}
+
+	/**
 	 * 内容编辑入口：草稿与被打回的内容直接改写；已上线文章的已通过内容解锁回草稿再改写——
 	 * 线上那份是冻结副本，因此编辑不改变线上事实，读者在再次过审前读到的仍是旧内容。
 	 */
 	public Revision beginEditing(Revision revision, ArticleContent newContent, long expectedVersion,
 			long editorId, Instant editedAt) {
 		requireVersion(expectedVersion);
-		if (revision.reviewState() == ReviewState.APPROVED
-				&& publicationState == PublicationState.PUBLISHED) {
+		if (liveFrozen(revision)) {
 			return revision.reopenForEditing(newContent, expectedVersion, editorId, editedAt);
 		}
 		return revision.revise(newContent, expectedVersion, editorId, editedAt);
 	}
+
+	/**
+	 * 在已上线内容冻结时开启新一轮编辑：Article 版本与新 Revision 版本在同一次调用里同步推进，
+	 * 消除两处各自计算后版本号脱钩的风险。
+	 *
+	 * <p>前提条件：{@link #liveFrozen(Revision)} 为 {@code true}；
+	 * 调用方应在调用前通过 {@link #requireSlugMutable(String)} 验证 slug 不可变约束。
+	 */
+	public LiveEdit beginEditingWhileLive(Long newColumnId, ArticleContent newContent,
+			long expectedVersion, long editorId, Instant editedAt) {
+		requireVersion(expectedVersion);
+		Article advanced = new Article(id, siteId, slug, newColumnId, publicationState, publishedAt,
+				viewCount, authorId, version + 1, createdBy, editorId, createdAt,
+				Objects.requireNonNull(editedAt, "editedAt"), deletedAt);
+		Revision draft = Revision.startFromPublished(siteId, id, newContent, editorId, editedAt, advanced.version());
+		return new LiveEdit(advanced, draft);
+	}
+
+	/** Article 推进与新 Revision 的原子绑定，保证两者版本号始终一致。 */
+	public record LiveEdit(Article article, Revision revision) {}
 
 	/**
 	 * 自审自批禁令：提交者本人（以及文章作者）永远不能审这份内容。

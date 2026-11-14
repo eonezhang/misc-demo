@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   columnArticlesPath,
   formatPublishedAt,
+  formatViews,
   type PublicArticleDetail,
 } from '../../../entities/article';
-import { LoadingState } from '../../../shared/ui';
-import { ArrowLeft, Eye, Lock, ShieldAlert, Sparkles } from 'lucide-react';
+import { Kicker, LoadingState, StatePanel, buttonClass } from '../../../shared/ui';
+import { ArrowLeft, Lock } from 'lucide-react';
 
 interface ArticleDetailViewProps {
   article: PublicArticleDetail | undefined;
@@ -14,26 +15,43 @@ interface ArticleDetailViewProps {
   error: string | null;
 }
 
+const Paywall: React.FC = () => (
+  <div className="mt-4 rounded-2xl border border-line bg-surface px-6 py-12 sm:px-12 text-center flex flex-col items-center gap-4">
+    <span className="inline-flex items-center justify-center size-10 rounded-full bg-raised text-kicker">
+      <Lock className="size-[18px]" strokeWidth={1.5} />
+    </span>
+    <h2 className="font-serif text-2xl font-semibold text-fg">本文为订阅内容</h2>
+    <p className="max-w-md text-sm text-fg-2 leading-relaxed">
+      正文仅向订阅读者开放
+    </p>
+    <button
+      type="button"
+      onClick={() => alert('当前环境尚未开放读者在线订阅')}
+      className={`${buttonClass('primary')} mt-2`}
+    >
+      订阅后阅读全文
+    </button>
+    <p className="text-meta text-fg-3">已订阅的读者请在外部读者系统完成身份核验</p>
+  </div>
+);
+
 export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({ article, loading, error }) => {
   if (loading) {
-    return <LoadingState message="正在翻开这篇故事..." />;
+    return <LoadingState message="正在加载文章" />;
   }
 
   if (error || !article) {
     return (
-      <div className="py-20 text-center bg-white rounded-2xl border border-[#e5ebe0] max-w-lg mx-auto p-10">
-        <ShieldAlert className="w-12 h-12 text-terracotta mx-auto mb-3" />
-        <h2 className="font-serif text-2xl font-bold text-ink mb-2">未找到该文章</h2>
-        <p className="text-xs text-[#6e8271] mb-6">
-          {error || '该内容可能未上线、已被撤回或永久链接（slug）发生了变更。'}
-        </p>
-        <Link
-          to="/articles"
-          className="inline-flex items-center gap-1.5 bg-forest text-white px-5 py-2.5 rounded-full text-xs font-semibold hover:bg-forest-dark"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> 返回文章库
-        </Link>
-      </div>
+      <StatePanel
+        title="没有找到这篇文章"
+        description={error || '文章可能尚未发布、已被撤回，或链接已经变更'}
+        action={
+          <Link to="/articles" className={buttonClass('primary')}>
+            <ArrowLeft className="size-4" strokeWidth={1.5} />
+            返回全部文章
+          </Link>
+        }
+      />
     );
   }
 
@@ -42,61 +60,59 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({ article, l
   const formattedDate = formatPublishedAt(article.publishedAt, 'long');
 
   return (
-    <article className="max-w-[880px] mx-auto space-y-10">
-      {/* 顶部面包屑 */}
-      <nav className="flex items-center gap-2 text-xs text-[#8da08e]">
-        <Link to="/" className="hover:text-forest">首页</Link>
-        <span>/</span>
-        <Link to="/articles" className="hover:text-forest">全部文章</Link>
-        <span>/</span>
-        <Link to={columnArticlesPath(article.columnCode)} className="text-terracotta font-medium hover:underline">
-          {article.columnCode}
-        </Link>
-      </nav>
-
-      {/* 文章头信息 */}
-      <header className="space-y-5 border-b border-[#e1e9db] pb-8">
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-xs font-bold text-terracotta tracking-wider uppercase bg-[#fdf2ec] px-3 py-1 rounded-full border border-[#f5ded2]">
+    <article className="max-w-[880px] mx-auto flex flex-col gap-10">
+      <div className="max-w-[720px] w-full mx-auto flex flex-col gap-8">
+        <nav className="flex items-center gap-2 text-meta text-fg-3" aria-label="面包屑">
+          <Link to="/" className="hover:text-fg transition-colors duration-150">首页</Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/articles" className="hover:text-fg transition-colors duration-150">全部文章</Link>
+          <span aria-hidden="true">/</span>
+          <Link to={columnArticlesPath(article.columnCode)} className="text-fg-2 hover:text-fg transition-colors duration-150">
             {article.columnCode}
-          </span>
-          {isSubscribedOnly && (
-            <span className="inline-flex items-center gap-1 text-xs font-bold bg-[#faf3ea] text-terracotta px-3 py-1 rounded-full border border-[#f3ddd0]">
-              <Lock className="w-3.5 h-3.5" /> 订阅专享
-            </span>
-          )}
-          <span className="text-xs text-[#899c8b]">{formattedDate}</span>
-          <span className="text-xs text-[#899c8b] ml-auto flex items-center gap-1">
-            <Eye className="w-3.5 h-3.5" /> 阅读 {article.views} 次
-          </span>
-        </div>
+          </Link>
+        </nav>
 
-        <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-ink leading-[1.25]">
-          {article.title}
-        </h1>
+        <header className="flex flex-col gap-4">
+          <Link to={columnArticlesPath(article.columnCode)} className="self-start">
+            <Kicker>{article.columnCode}</Kicker>
+          </Link>
 
-        {/* 标签 */}
-        {article.tags.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap pt-2">
-            {article.tags.map(tag => (
-              <Link
-                key={tag.id}
-                to={`/articles?tag=${encodeURIComponent(tag.name)}`}
-                className="text-xs bg-forest-soft hover:bg-forest-light text-[#4a6b50] px-3 py-1 rounded-full transition-colors"
-              >
-                #{tag.name}
-              </Link>
-            ))}
+          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-fg leading-[1.25]">
+            {article.title}
+          </h1>
+
+          <div className="flex items-center gap-4 flex-wrap text-meta text-fg-3 tabular-nums">
+            <span>{formattedDate}</span>
+            <span>{formatViews(article.views)}</span>
+            {isSubscribedOnly && (
+              <span className="inline-flex items-center gap-1 text-kicker">
+                <Lock className="size-3.5" strokeWidth={1.5} />
+                订阅内容
+              </span>
+            )}
           </div>
-        )}
-      </header>
 
-      {/* 封面图 */}
+          {article.tags.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {article.tags.map(tag => (
+                <Link
+                  key={tag.id}
+                  to={`/articles?tag=${encodeURIComponent(tag.name)}`}
+                  className="inline-flex items-center h-7 px-2 rounded-md bg-raised text-meta text-fg-2 hover:text-fg hover:bg-sunken transition-colors duration-150"
+                >
+                  #{tag.name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </header>
+      </div>
+
       {article.coverMediaUrl && (
-        <div className="rounded-2xl overflow-hidden aspect-[16/9] shadow-md bg-forest-soft">
+        <div className="rounded-2xl overflow-hidden aspect-[16/9] bg-raised border border-line">
           <img
             src={article.coverMediaUrl}
-            alt={article.title}
+            alt=""
             fetchPriority="high"
             decoding="async"
             className="w-full h-full object-cover"
@@ -104,78 +120,29 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({ article, l
         </div>
       )}
 
-      {/* 摘要导读卡片（公开透明可见） */}
-      {article.summary && (
-        <div className="bg-[#f2f6ee] border-l-4 border-forest p-6 rounded-r-2xl text-ink font-serif italic text-base sm:text-lg leading-relaxed shadow-sm">
-          <p className="text-[11px] font-sans font-bold text-forest tracking-wider uppercase mb-1 not-italic">
-            导语 / Summary
+      <div className="max-w-[720px] w-full mx-auto flex flex-col gap-8">
+        {article.summary && (
+          <p className="font-serif text-lg sm:text-xl text-fg-2 leading-relaxed pb-8 border-b border-line">
+            {article.summary}
           </p>
-          <p className="text-[#364e3c]">{article.summary}</p>
-        </div>
-      )}
+        )}
 
-      {/* 正文区域 */}
-      {hasFullContent ? (
-        <div
-          className="article-prose pt-4"
-          dangerouslySetInnerHTML={{ __html: article.bodyHtml! }}
-        />
-      ) : (
-        /* 受保护订阅文章：正文遮蔽与订阅引导墙 (Paywall) */
-        <div className="mt-8 relative rounded-2xl border border-[#e5d4cb] bg-linear-to-b from-[#faf6f3] to-[#fbf0ea] p-8 sm:p-12 text-center shadow-lg space-y-6 overflow-hidden">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-terracotta text-white shadow-md mx-auto">
-            <Lock className="w-6 h-6" />
-          </div>
+        {hasFullContent ? (
+          <div className="article-prose" dangerouslySetInnerHTML={{ __html: article.bodyHtml! }} />
+        ) : (
+          <Paywall />
+        )}
 
-          <div className="max-w-md mx-auto space-y-2">
-            <h3 className="font-serif text-2xl font-bold text-ink">
-              本文为读者订阅专享深度内容
-            </h3>
-            <p className="text-xs sm:text-sm text-[#7d6c63] leading-relaxed">
-              本文已被设定为受保护内容（SUBSCRIBED）。根据系统访问策略与可见性规则，正文未向公共访客下发。
-            </p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-white/80 border border-[#eddcd4] max-w-sm mx-auto text-xs text-[#897368] space-y-2 text-left">
-            <div className="flex items-center gap-1.5 font-bold text-ink">
-              <Sparkles className="w-4 h-4 text-terracotta" />
-              <span>订阅解锁权益：</span>
-            </div>
-            <ul className="list-disc list-inside space-y-1 pl-1 text-[11px]">
-              <li>阅读本篇深度专栏完整图文与参数手册</li>
-              <li>解锁高清音视频插播与全库会员特写</li>
-              <li>获得最新特刊优先推送通知</li>
-            </ul>
-          </div>
-
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => alert('当前部署环境尚未开放读者在线付费注册，敬请期待后续专栏开放！')}
-              className="bg-forest hover:bg-forest-dark text-white px-8 py-3 rounded-full text-xs font-bold tracking-wide shadow-md transition-all hover:shadow-lg inline-flex items-center gap-2"
-            >
-              <span>订阅专栏以解锁正文</span>
-              <Sparkles className="w-3.5 h-3.5" />
-            </button>
-            <p className="text-[10px] text-[#9a887e] mt-3">
-              已持有订阅授权？请在外部读者系统完成身份凭据核验。
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* 底部返回与导航 */}
-      <footer className="pt-12 border-t border-[#e2ebd9] flex items-center justify-between">
-        <Link
-          to="/articles"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-forest hover:text-forest-dark bg-white px-4 py-2.5 rounded-full border border-[#dce5d7] hover:bg-forest-soft transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> 返回文章列表
-        </Link>
-        <span className="text-[11px] text-[#8ea08f]">
-          永久短链接: <code className="font-mono bg-[#f0f4ec] px-1.5 py-0.5 rounded">/articles/{article.slug}</code>
-        </span>
-      </footer>
+        <footer className="mt-8 pt-8 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <Link to="/articles" className={buttonClass('secondary')}>
+            <ArrowLeft className="size-4" strokeWidth={1.5} />
+            返回全部文章
+          </Link>
+          <span className="text-meta text-fg-3">
+            永久链接 <code className="font-mono text-xs text-fg-2">/articles/{article.slug}</code>
+          </span>
+        </footer>
+      </div>
     </article>
   );
 };

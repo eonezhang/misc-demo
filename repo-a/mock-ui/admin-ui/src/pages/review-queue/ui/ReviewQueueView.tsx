@@ -1,20 +1,17 @@
 import React, { useState } from 'react';
 import {
   ArticleDiffPanel,
+  StatusDot,
+  type AccessPolicy,
   type AdminArticle,
   type ArticleDiff,
   type ReviewRecord,
+  type ReviewState,
 } from '../../../entities/article';
-import { ToastContainer, type ToastMessage } from '../../../shared/ui';
+import { formatDateTime } from '../../../shared/lib';
+import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
 import { INITIAL_REVIEW_DECISION_FORM, type ReviewDecisionForm } from '../model/reviewDecision';
-import {
-  CheckCircle2,
-  User,
-  History,
-  Calendar,
-  X,
-  ShieldAlert,
-} from 'lucide-react';
+import { Calendar, History, ShieldAlert, X } from 'lucide-react';
 
 interface ReviewQueueViewProps {
   queue: AdminArticle[];
@@ -33,6 +30,30 @@ interface ReviewQueueViewProps {
   onCloseReview: () => void;
   onDecide: (form: ReviewDecisionForm) => void;
 }
+
+const publicationTypeLabel = (type: string) =>
+  type === 'INITIAL_PUBLICATION' ? '首次发布' : type === 'CONTENT_UPDATE' ? '线上内容更新' : '重新发布';
+
+const ACCESS_POLICY_LABEL: Record<AccessPolicy, string> = {
+  FREE: '免费开放阅读',
+  SUBSCRIBED: '需读者订阅授权',
+};
+
+const REVIEW_STATE_LABEL: Record<ReviewState, string> = {
+  DRAFT: '草稿',
+  IN_REVIEW: '待审核',
+  REJECTED: '已打回',
+  APPROVED: '审核通过',
+};
+
+const conclusionLabel = (conclusion: string) =>
+  conclusion === 'APPROVE' ? '通过' : conclusion === 'REJECT' ? '打回' : conclusion;
+
+const sectionHeading = 'flex items-center justify-between gap-4 border-b border-line pb-2';
+const sectionTitle = 'text-sm font-medium text-fg';
+const metaLabel = 'block text-meta text-fg-3';
+const proseBox = 'article-prose rounded-xl border border-line p-5 text-sm leading-relaxed max-h-80 overflow-y-auto';
+const radioLabel = 'flex items-center gap-2 cursor-pointer text-fg';
 
 export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
   queue,
@@ -73,274 +94,255 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
   };
 
   const isSelfAudit = selectedArticle && currentStaffId != null && currentStaffId === selectedArticle.authorId;
+  const revisionVersion = selectedArticle
+    ? `v${selectedArticle.activeRevision ? selectedArticle.activeRevision.version : selectedArticle.version}`
+    : '';
+  const revisionReviewState = selectedArticle
+    ? selectedArticle.activeRevision?.reviewState || selectedArticle.reviewState
+    : undefined;
 
   return (
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      {/* 头部 */}
-      <div className="border-b border-[#e2ebd9] pb-6">
-        <p className="text-[11px] font-bold text-terracotta tracking-wider uppercase mb-1">
-          Review Queue / 审核工作台
-        </p>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
-          待审任务队列
-        </h1>
-        <p className="text-xs text-[#718573] mt-1">
-          按提审时间倒序排列。审核人在此对送审稿件进行内容冻结审校与发布裁决。
-        </p>
-      </div>
+      <PageHeader title="待审任务队列" description="按提审时间倒序排列，在此对送审稿件进行冻结审校与发布裁决" />
 
       {/* 待审队列列表 */}
-      <div className="bg-white rounded-2xl border border-[#e1e9db] overflow-hidden shadow-sm">
-        <div className="p-4 bg-[#f8faf6] border-b border-[#e5ebe0] flex items-center justify-between text-xs text-[#708472]">
-          <span className="font-semibold text-ink">
-            待处理任务清单 ({total} 项)
-          </span>
-          <span>系统硬性执行“自审自批禁令”与“审核即发布”</span>
+      <section className={`${ui.card} overflow-hidden`}>
+        <div className={ui.cardHeader}>
+          <h2 className={ui.cardTitle}>
+            待处理任务 <span className="font-sans text-sm font-normal text-fg-3 tabular-nums">{total} 项</span>
+          </h2>
+          <span className={ui.hint}>不能审核本人提交的稿件，审核通过即发布</span>
         </div>
 
         {loading ? (
-          <div className="py-20 text-center text-xs text-[#7a8e7d]">正在加载待审任务...</div>
+          <div className={ui.empty}>正在加载待审任务</div>
         ) : queue.length === 0 ? (
-          <div className="py-20 text-center text-xs text-[#738875] space-y-1">
-            <CheckCircle2 className="w-8 h-8 text-forest mx-auto mb-2" />
-            <p className="font-bold text-ink">当前没有待审核的文章</p>
-            <p className="text-[#8ca08f]">所有提交的稿件均已审核处理完毕。</p>
+          <div className={ui.empty}>
+            <p className="text-fg-2">当前没有待审核的文章</p>
+            <p className="mt-1 text-meta">所有提交的稿件均已审核处理完毕</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#edf2ea]">
+          <ul>
             {queue.map(item => {
               const isMine = currentStaffId != null && currentStaffId === item.authorId;
               return (
-                <div
+                <li
                   key={item.id}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#fafbf9] transition-colors"
+                  className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line last:border-b-0 transition-colors duration-150 hover:bg-raised/60"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-serif font-bold text-ink">
-                        {item.title}
+                      <span className="text-sm font-medium text-fg">{item.title}</span>
+                      <span className={`${ui.tag} gap-1.5`}>
+                        <StatusDot tone="review" />
+                        待审核
                       </span>
-                      <span className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold border border-blue-200">
-                        待审 ◷
-                      </span>
-                      {item.publicationType && (
-                        <span className="text-[10px] bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full font-bold border border-purple-200">
-                          {item.publicationType === 'INITIAL_PUBLICATION' ? '首次发布' : item.publicationType === 'CONTENT_UPDATE' ? '线上内容更新' : '重新发布'}
-                        </span>
-                      )}
+                      {item.publicationType && <span className={ui.tag}>{publicationTypeLabel(item.publicationType)}</span>}
                       {isMine && (
-                        <span className="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-bold border border-amber-200">
-                          本人提交 (禁止自审)
+                        <span className="inline-flex items-center h-6 px-2 rounded-md bg-warning-soft text-xs text-warning whitespace-nowrap">
+                          本人提交，不可自审
                         </span>
                       )}
                     </div>
 
-                    <div className="text-xs text-[#6e8271] line-clamp-1">
-                      {item.summary || '无摘要导语'}
-                    </div>
+                    <div className="mt-1 text-meta text-fg-2 line-clamp-1">{item.summary || '无摘要导语'}</div>
 
-                    <div className="flex items-center gap-4 text-[11px] text-[#869988] pt-1">
-                      <span className="flex items-center gap-1">
-                        <User className="w-3.5 h-3.5" /> 作者: {item.authorUsername}
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-fg-3">
+                      <span>作者 {item.authorUsername}</span>
+                      <span>栏目 {item.columnName || item.columnId}</span>
+                      <span>
+                        最后更新 <span className="tabular-nums">{formatDateTime(item.updatedAt)}</span>
                       </span>
-                      <span>栏目: {item.columnName || item.columnId}</span>
-                      <span>最后更新: {new Date(item.updatedAt).toLocaleString()}</span>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleOpenReview(item)}
-                    className="shrink-0 bg-forest hover:bg-forest-dark text-white px-5 py-2.5 rounded-xl text-xs font-semibold shadow transition-colors"
-                  >
-                    开始审校 ↗
+                  <button type="button" onClick={() => handleOpenReview(item)} className={`${ui.btnPrimary} shrink-0`}>
+                    开始审校
                   </button>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
-      {/* 审校详情与裁决抽屉 Modal */}
+      {/* 审校详情与裁决抽屉 */}
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/50 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-3xl h-full shadow-2xl flex flex-col border-l border-[#dce5d8] overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-fg/30">
+          <div className="bg-surface w-full max-w-3xl h-full flex flex-col border-l border-line shadow-[0_8px_24px_rgba(0,0,0,0.08)] overflow-hidden">
             {/* 抽屉头部 */}
-            <div className="p-5 border-b border-[#e5ebe0] flex items-center justify-between bg-[#f8faf6]">
-              <div>
-                <span className="text-[10px] font-bold text-terracotta uppercase tracking-wider">
-                  Review Station / 审校裁决台
-                </span>
-                <h3 className="font-serif font-bold text-lg text-ink truncate max-w-lg">
-                  {selectedArticle.title}
-                </h3>
+            <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className={ui.hint}>审校裁决</p>
+                <h3 className="mt-0.5 font-serif text-lg font-semibold text-fg truncate">{selectedArticle.title}</h3>
               </div>
               <button
                 type="button"
                 onClick={onCloseReview}
-                className="p-1.5 rounded-lg text-[#718573] hover:bg-forest-soft"
+                aria-label="关闭"
+                className={`${ui.btnGhost} ${ui.icon} shrink-0`}
               >
-                <X className="w-5 h-5" />
+                <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
               </button>
             </div>
 
             {/* 抽屉滚动内容 */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
               {/* 自审自批警示 */}
               {isSelfAudit && (
-                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
-                  <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className={ui.noticeWarning}>
+                  <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
                   <div>
-                    <strong className="font-bold">自审自批硬性限制提示：</strong>
+                    <p className="font-medium">不能审核本人提交的稿件</p>
                     <p className="mt-0.5">
-                      您是本文的作者（{selectedArticle.authorUsername}）。系统在领域层与安全层硬性禁止作者审核自己提交的内容，以确保审核独立性。
+                      你是本文的作者（{selectedArticle.authorUsername}）。系统在领域层与安全层均禁止作者审核自己提交的内容，以确保审核独立性。
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* 关键元数据卡片 */}
-              <div className="p-4 rounded-xl bg-[#f2f6ee] border border-[#dee8da] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              {/* 关键元数据 */}
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 rounded-xl bg-raised p-4 text-sm">
                 <div>
-                  <span className="text-[#788e7a] block text-[11px]">作者账号</span>
-                  <span className="font-semibold text-ink font-mono">{selectedArticle.authorUsername}</span>
+                  <dt className={metaLabel}>作者账号</dt>
+                  <dd className="mt-1 font-mono text-fg">{selectedArticle.authorUsername}</dd>
                 </div>
                 <div>
-                  <span className="text-[#788e7a] block text-[11px]">所属栏目</span>
-                  <span className="font-semibold text-ink">{selectedArticle.columnName || '未分配'}</span>
+                  <dt className={metaLabel}>所属栏目</dt>
+                  <dd className="mt-1 text-fg">{selectedArticle.columnName || '未分配'}</dd>
                 </div>
                 <div>
-                  <span className="text-[#788e7a] block text-[11px]">可见性策略</span>
-                  <span className="font-semibold text-ink">{selectedArticle.accessPolicy}</span>
+                  <dt className={metaLabel}>可见性策略</dt>
+                  <dd className="mt-1 text-fg">
+                    {ACCESS_POLICY_LABEL[selectedArticle.accessPolicy] ?? selectedArticle.accessPolicy}
+                  </dd>
                 </div>
                 <div>
-                  <span className="text-[#788e7a] block text-[11px]">乐观锁版本</span>
-                  <span className="font-semibold text-ink font-mono">v{selectedArticle.version}</span>
+                  <dt className={metaLabel}>乐观锁版本</dt>
+                  <dd className="mt-1 font-mono tabular-nums text-fg">v{selectedArticle.version}</dd>
                 </div>
-              </div>
+              </dl>
 
-              {/* 线上版本与活动 Revision */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-[#e2e9df] bg-white p-4">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-ink">
-                    <span>当前线上版本</span>
-                    <span className="font-mono text-[#718573]">
+              {/* 线上版本与待审修订 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-line p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={sectionTitle}>当前线上版本</span>
+                    <span className={ui.mono}>
                       {selectedArticle.publishedVersion ? `v${selectedArticle.publishedVersion.version}` : '无线上基准'}
                     </span>
                   </div>
                   {selectedArticle.publishedVersion ? (
-                    <div className="mt-2 space-y-1 text-[11px] text-[#657968]">
-                      <div className="font-semibold text-ink line-clamp-2">{selectedArticle.publishedVersion.title}</div>
+                    <div className="mt-2 space-y-1 text-meta text-fg-2">
+                      <div className="text-sm text-fg line-clamp-2">{selectedArticle.publishedVersion.title}</div>
                       <div>发布状态：线上可见</div>
                       <div>最后修改：{selectedArticle.publishedVersion.lastModifiedBy || '—'}</div>
                     </div>
                   ) : (
-                    <div className="mt-2 text-[11px] text-[#829385]">首次发布，所有内容均为新增。</div>
+                    <div className="mt-2 text-meta text-fg-3">首次发布，所有内容均为新增</div>
                   )}
                 </div>
-                <div className="rounded-xl border border-[#d9eadb] bg-[#f7fbf7] p-4">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-forest-dark">
-                    <span>待审核 Revision</span>
-                    <span className="font-mono">{selectedArticle.activeRevision ? `v${selectedArticle.activeRevision.version}` : `v${selectedArticle.version}`}</span>
+                <div className="rounded-xl border border-forest/30 bg-forest-soft p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-forest-deep">待审修订</span>
+                    <span className="font-mono text-meta tabular-nums text-forest-deep">{revisionVersion}</span>
                   </div>
-                  <div className="mt-2 space-y-1 text-[11px] text-[#55705a]">
-                    <div className="font-semibold text-ink line-clamp-2">{selectedArticle.activeRevision?.title || selectedArticle.title}</div>
-                    <div>审核状态：{selectedArticle.activeRevision?.reviewState || selectedArticle.reviewState}</div>
+                  <div className="mt-2 space-y-1 text-meta text-fg-2">
+                    <div className="text-sm text-fg line-clamp-2">{selectedArticle.activeRevision?.title || selectedArticle.title}</div>
+                    <div>审核状态：{revisionReviewState ? REVIEW_STATE_LABEL[revisionReviewState] ?? revisionReviewState : '—'}</div>
                     <div>最后修改：{selectedArticle.activeRevision?.lastModifiedByUsername || selectedArticle.lastModifiedBy || '—'}</div>
                   </div>
                 </div>
               </div>
 
               {/* 结构化版本差异 */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between border-b border-[#e5ece1] pb-2 text-xs font-semibold text-ink">
-                  <span>线上版本与待审 Revision 的结构化差异</span>
-                  <span className="text-[10px] text-[#869988]">字段 / 标签 / Markdown 行</span>
+              <section className="space-y-3">
+                <div className={sectionHeading}>
+                  <h4 className={sectionTitle}>线上版本与待审修订的结构化差异</h4>
+                  <span className={ui.hint}>字段 / 标签 / Markdown 行</span>
                 </div>
                 <ArticleDiffPanel diff={articleDiff} loading={diffLoading} error={diffError} compact />
-              </div>
+              </section>
 
               {/* 摘要导语 */}
               {selectedArticle.summary && (
-                <div className="p-4 bg-white rounded-xl border border-[#e1ebd9] text-xs space-y-1">
-                  <span className="font-bold text-forest text-[11px]">摘要自述：</span>
-                  <p className="text-[#495e4d] leading-relaxed italic font-serif">
-                    {selectedArticle.summary}
-                  </p>
-                </div>
+                <section className="rounded-xl border border-line p-4">
+                  <h4 className={metaLabel}>摘要</h4>
+                  <p className="mt-1 font-serif text-sm leading-relaxed text-fg-2">{selectedArticle.summary}</p>
+                </section>
               )}
 
               {/* 线上版本与待审版本正文 */}
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between border-b border-[#e5ece1] pb-2 text-xs font-semibold text-ink">
-                    <span>当前线上正文</span>
-                    <span className="text-[10px] text-[#869988] font-mono">PublishedVersion</span>
+                <section className="space-y-3">
+                  <div className={sectionHeading}>
+                    <h4 className={sectionTitle}>当前线上正文</h4>
+                    {selectedArticle.publishedVersion && (
+                      <span className={ui.mono}>v{selectedArticle.publishedVersion.version}</span>
+                    )}
                   </div>
                   <div
-                    className="article-prose bg-[#fafcf9] p-5 rounded-xl border border-[#e2e9df] text-xs leading-relaxed max-h-80 overflow-y-auto"
-                    dangerouslySetInnerHTML={{ __html: selectedArticle.publishedVersion?.bodyHtml || '<p class="text-gray-400">暂无线上正文</p>' }}
+                    className={`${proseBox} bg-raised`}
+                    dangerouslySetInnerHTML={{ __html: selectedArticle.publishedVersion?.bodyHtml || '<p class="text-fg-3">暂无线上正文</p>' }}
                   />
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between border-b border-[#e5ece1] pb-2 text-xs font-semibold text-ink">
-                    <span>待审 Revision 正文</span>
-                    <span className="text-[10px] text-forest font-mono">Active Revision</span>
+                </section>
+                <section className="space-y-3">
+                  <div className={sectionHeading}>
+                    <h4 className={sectionTitle}>待审修订正文</h4>
+                    <span className={ui.mono}>{revisionVersion}</span>
                   </div>
                   <div
-                    className="article-prose bg-[#f7fbf7] p-5 rounded-xl border border-[#d9eadb] text-xs leading-relaxed max-h-80 overflow-y-auto"
-                    dangerouslySetInnerHTML={{ __html: selectedArticle.activeRevision?.bodyHtml || selectedArticle.bodyHtml || '<p class="text-gray-400">正文无内容</p>' }}
+                    className={`${proseBox} bg-surface`}
+                    dangerouslySetInnerHTML={{ __html: selectedArticle.activeRevision?.bodyHtml || selectedArticle.bodyHtml || '<p class="text-fg-3">正文无内容</p>' }}
                   />
-                </div>
+                </section>
               </div>
 
               {/* 历史审核留痕时间线 */}
               {reviewRecords.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                    <History className="w-4 h-4 text-forest" />
-                    <span>历史审核留痕 (只增不改)</span>
+                <section className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <History className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
+                    <h4 className={sectionTitle}>历史审核留痕</h4>
+                    <span className={ui.hint}>只增不改</span>
                   </div>
-                  <div className="space-y-2 pl-2 border-l-2 border-[#d8e3d4]">
+                  <ol className="space-y-2 pl-4 border-l border-line">
                     {reviewRecords.map(rec => (
-                      <div key={rec.id} className="text-xs space-y-0.5 bg-[#f9faf7] p-2.5 rounded-lg border border-[#e5ebe0]">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-ink">
-                            结论: <strong className={rec.conclusion === 'APPROVE' ? 'text-forest' : 'text-red-700'}>{rec.conclusion}</strong>
+                      <li key={rec.id} className="rounded-lg bg-raised px-3 py-2 space-y-1">
+                        <div className="flex items-center justify-between gap-4">
+                          <span className="text-sm text-fg">
+                            结论：
+                            <span className={`font-medium ${rec.conclusion === 'APPROVE' ? 'text-forest-deep' : 'text-danger'}`}>
+                              {conclusionLabel(rec.conclusion)}
+                            </span>
                           </span>
-                          <span className="text-[10px] text-[#8ea090]">
-                            {new Date(rec.reviewedAt).toLocaleString()}
-                          </span>
+                          <span className="text-meta text-fg-3 tabular-nums">{formatDateTime(rec.reviewedAt)}</span>
                         </div>
-                        <div className="text-[11px] text-[#6d8270]">
-                          审核人: {rec.reviewerUsername}
-                          {rec.revisionVersion != null ? ` · Revision v${rec.revisionVersion}` : ''}
-                          {rec.publicationType ? ` · ${rec.publicationType === 'INITIAL_PUBLICATION' ? '首次发布' : rec.publicationType === 'CONTENT_UPDATE' ? '线上内容更新' : '重新发布'}` : ''}
+                        <div className="text-meta text-fg-2">
+                          审核人 {rec.reviewerUsername}
+                          {rec.revisionVersion != null && (
+                            <>
+                              {' · 修订 '}
+                              <span className="font-mono tabular-nums">v{rec.revisionVersion}</span>
+                            </>
+                          )}
+                          {rec.publicationType ? ` · ${publicationTypeLabel(rec.publicationType)}` : ''}
                         </div>
-                        {rec.reason && (
-                          <div className="text-[11px] text-[#8f4747] font-medium">
-                            打回理由: {rec.reason}
-                          </div>
-                        )}
-                        {rec.submissionNote && (
-                          <div className="text-[11px] text-[#718774]">
-                            提交说明: {rec.submissionNote}
-                          </div>
-                        )}
-                      </div>
+                        {rec.reason && <div className="text-meta text-danger">打回理由：{rec.reason}</div>}
+                        {rec.submissionNote && <div className="text-meta text-fg-3">提交说明：{rec.submissionNote}</div>}
+                      </li>
                     ))}
-                  </div>
-                </div>
+                  </ol>
+                </section>
               )}
             </div>
 
             {/* 裁决表单与底部操作栏 */}
-            <form onSubmit={handleExecuteDecision} className="p-5 border-t border-[#e2e9df] bg-[#f8faf6] space-y-4">
-              <div className="flex items-center gap-6 text-xs font-semibold">
-                <label className="flex items-center gap-2 cursor-pointer">
+            <form onSubmit={handleExecuteDecision} className="px-6 py-4 border-t border-line bg-raised space-y-4">
+              <div className="flex items-center gap-6 text-sm">
+                <label className={radioLabel}>
                   <input
                     type="radio"
                     name="decision"
@@ -349,27 +351,27 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                     onChange={() => setDecision('APPROVE')}
                     className="accent-forest"
                   />
-                  <span className="text-forest-dark">认可通过 (Approve)</span>
+                  <span>通过</span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className={radioLabel}>
                   <input
                     type="radio"
                     name="decision"
                     value="REJECT"
                     checked={decision === 'REJECT'}
                     onChange={() => setDecision('REJECT')}
-                    className="accent-red-600"
+                    className="accent-danger"
                   />
-                  <span className="text-red-700">打回修改 (Reject)</span>
+                  <span>打回修改</span>
                 </label>
               </div>
 
               {/* 通过时的排期选项 */}
               {decision === 'APPROVE' ? (
-                <div className="p-3.5 bg-white rounded-xl border border-[#dee8da] space-y-2 text-xs">
-                  <div className="flex items-center gap-4">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
+                <div className="rounded-xl border border-line bg-surface p-4 space-y-3 text-sm">
+                  <div className="flex items-center gap-6">
+                    <label className={radioLabel}>
                       <input
                         type="radio"
                         name="schedule"
@@ -381,7 +383,7 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                       <span>立即发布上线</span>
                     </label>
 
-                    <label className="flex items-center gap-1.5 cursor-pointer">
+                    <label className={radioLabel}>
                       <input
                         type="radio"
                         name="schedule"
@@ -395,62 +397,54 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                   </div>
 
                   {scheduleMode === 'SCHEDULED' && (
-                    <div className="pt-2 flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-forest" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Calendar className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
                       <input
                         type="datetime-local"
                         required
+                        aria-label="预约发布时间"
                         value={publishAtDate}
                         onChange={e => setPublishAtDate(e.target.value)}
-                        className="px-3 py-1.5 rounded-lg border border-[#d6e0d3] text-xs outline-none"
+                        className={`${ui.input} w-auto! tabular-nums`}
                       />
-                      <span className="text-[10px] text-[#869988]">
-                        合法区间: 当前 +2分钟 至 +90天内
-                      </span>
+                      <span className={ui.hint}>可选范围：当前时间 2 分钟后至 90 天内</span>
                     </div>
                   )}
                 </div>
               ) : (
                 /* 打回时的理由输入 */
                 <div>
-                  <label className="block text-xs font-semibold text-red-800 mb-1">
-                    打回理由 (必填，将通知作者) <span className="text-red-500">*</span>
+                  <label htmlFor="review-reject-reason" className={ui.label}>
+                    打回理由（必填，将通知作者）<span className="text-danger"> *</span>
                   </label>
                   <textarea
+                    id="review-reject-reason"
                     rows={2}
                     required
-                    placeholder="请详细说明打回原因与修改建议..."
+                    placeholder="打回原因与修改建议"
                     value={rejectReason}
                     onChange={e => setRejectReason(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-red-200 bg-white text-xs text-ink outline-none focus:border-red-400"
+                    className={ui.textarea}
                   />
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={onCloseReview}
-                  className="px-4 py-2 rounded-xl border border-[#d6e0d3] bg-white text-xs font-semibold text-[#5a715d]"
-                >
+              <div className="flex items-center justify-end gap-2">
+                <button type="button" onClick={onCloseReview} className={ui.btnSecondary}>
                   取消
                 </button>
 
                 <button
                   type="submit"
                   disabled={submitting || Boolean(isSelfAudit)}
-                  className={`px-6 py-2 rounded-xl text-xs font-bold text-white shadow transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                    decision === 'APPROVE'
-                      ? 'bg-forest hover:bg-forest-dark'
-                      : 'bg-red-700 hover:bg-red-800'
-                  }`}
+                  className={decision === 'APPROVE' ? ui.btnPrimary : ui.btnDanger}
                 >
                   {submitting
-                    ? '处理中...'
+                    ? '处理中'
                     : decision === 'APPROVE'
                     ? scheduleMode === 'SCHEDULED'
                       ? '确认预约发布'
-                      : '确认认可并立即发布'
+                      : '确认通过并立即发布'
                     : '确认打回稿件'}
                 </button>
               </div>

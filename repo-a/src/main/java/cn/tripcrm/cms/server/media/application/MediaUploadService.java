@@ -139,9 +139,6 @@ public class MediaUploadService {
 		String extension = (dot < 0 || dot == originalFilename.length() - 1)
 				? ""
 				: originalFilename.substring(dot + 1);
-		if ("webp".equalsIgnoreCase(extension)) {
-			throw new MediaRejectedException(MediaRejectedException.Reason.WEBP_NOT_ALLOWED, extension);
-		}
 		return MediaType.byExtension(extension)
 				.orElseThrow(() -> new MediaRejectedException(MediaRejectedException.Reason.UNSUPPORTED_TYPE,
 						extension));

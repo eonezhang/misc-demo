@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { ColumnItem, ColumnPayload } from '../../../entities/column';
-import { ToastContainer, type ToastMessage } from '../../../shared/ui';
-import { FolderTree, Plus, Trash2, Edit2, X } from 'lucide-react';
+import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
+import { CornerDownRight, FolderTree, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 export interface ColumnSaveRequest {
   editing: ColumnItem | null;
@@ -18,6 +18,39 @@ interface ColumnsViewProps {
   onSave: (request: ColumnSaveRequest) => Promise<boolean>;
   onDelete: (column: ColumnItem) => void;
 }
+
+const DisabledTag: React.FC = () => (
+  <span className="inline-flex items-center h-6 px-2 rounded-md bg-danger-soft text-xs text-danger whitespace-nowrap">已停用</span>
+);
+
+interface RowActionsProps {
+  column: ColumnItem;
+  onEdit: (column: ColumnItem) => void;
+  onDelete: (column: ColumnItem) => void;
+}
+
+const RowActions: React.FC<RowActionsProps> = ({ column, onEdit, onDelete }) => (
+  <>
+    <button
+      type="button"
+      onClick={() => onEdit(column)}
+      className={`${ui.btnGhost} ${ui.iconSm}`}
+      title="编辑"
+      aria-label={`编辑 ${column.name}`}
+    >
+      <Pencil className="w-4 h-4" strokeWidth={1.5} />
+    </button>
+    <button
+      type="button"
+      onClick={() => onDelete(column)}
+      className={`${ui.btnDangerGhost} ${ui.iconSm}`}
+      title="删除"
+      aria-label={`删除 ${column.name}`}
+    >
+      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+    </button>
+  </>
+);
 
 export const ColumnsView: React.FC<ColumnsViewProps> = ({
   columns,
@@ -83,220 +116,164 @@ export const ColumnsView: React.FC<ColumnsViewProps> = ({
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      {/* 头部 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2ebd9] pb-6">
-        <div>
-          <p className="text-[11px] font-bold text-terracotta tracking-wider uppercase mb-1">
-            Information Architecture / 站点信息架构
-          </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
-            栏目管理
-          </h1>
-          <p className="text-xs text-[#718573] mt-1">
-            维护最多两层的栏目树。前台导航树由此直接生成；停用栏目不影响其下已发布文章阅读。
-          </p>
-        </div>
+      <PageHeader
+        title="栏目管理"
+        description="维护最多两层的栏目树，前台导航由此直接生成；停用栏目不影响其下已发布文章的阅读"
+        actions={
+          canManage && (
+            <button type="button" onClick={() => handleOpenCreate()} className={ui.btnPrimary}>
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>新建顶级栏目</span>
+            </button>
+          )
+        }
+      />
 
-        {canManage && (
-          <button
-            type="button"
-            onClick={() => handleOpenCreate()}
-            className="inline-flex items-center gap-1.5 bg-forest hover:bg-forest-dark text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>新建顶级栏目</span>
-          </button>
-        )}
-      </div>
-
-      {/* 栏目树结构列表 */}
-      <div className="bg-white rounded-2xl border border-[#e1e9db] overflow-hidden shadow-sm">
+      {/* 栏目树 */}
+      <div className={`${ui.card} overflow-hidden`}>
         {loading ? (
-          <div className="py-20 text-center text-xs text-[#738875]">正在加载栏目架构...</div>
+          <div className={ui.empty}>正在加载栏目</div>
         ) : columns.length === 0 ? (
-          <div className="py-20 text-center text-xs text-[#718573]">
-            暂无栏目，请点击上方按钮新建。
-          </div>
+          <div className={ui.empty}>暂无栏目，点击右上角新建</div>
         ) : (
-          <div className="divide-y divide-[#edf2ea]">
+          <ul>
             {parentColumns.map(parent => {
               const children = columns.filter(c => c.parentCode === parent.code);
               return (
-                <div key={parent.id} className="p-4 sm:p-5 space-y-3">
-                  {/* 一级父栏目 */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <FolderTree className="w-5 h-5 text-forest" />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-serif font-bold text-sm text-ink">{parent.name}</span>
-                          <span className="text-[10px] font-mono bg-[#f0f4ec] text-[#5d7360] px-2 py-0.5 rounded">
-                            {parent.code}
-                          </span>
-                          {!parent.enabled && (
-                            <span className="text-[10px] bg-red-50 text-red-700 px-1.5 py-0.5 rounded font-bold">
-                              已停用
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[11px] text-[#869988]">排序值: {parent.sortOrder}</span>
-                      </div>
+                <li key={parent.id} className="px-5 py-3 border-b border-line last:border-b-0">
+                  {/* 一级栏目 */}
+                  <div className="flex items-center justify-between gap-4 h-10">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FolderTree className="w-4 h-4 shrink-0 text-fg-3" strokeWidth={1.5} />
+                      <span className="text-sm font-medium text-fg truncate">{parent.name}</span>
+                      <span className="font-mono text-meta text-fg-3">{parent.code}</span>
+                      {!parent.enabled && <DisabledTag />}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-meta text-fg-3 tabular-nums mr-2">排序 {parent.sortOrder}</span>
                       {canManage && (
                         <>
                           <button
                             type="button"
                             onClick={() => handleOpenCreate(parent)}
-                            className="text-xs text-forest hover:underline font-semibold"
+                            className={`${ui.btnGhost} ${ui.sm}`}
                           >
-                            + 子栏目
+                            <Plus className="w-4 h-4" strokeWidth={1.5} />
+                            <span>子栏目</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(parent)}
-                            className="p-1 text-[#6e8571] hover:text-ink"
-                            title="编辑"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDelete(parent)}
-                            className="p-1 text-red-600 hover:text-red-800"
-                            title="删除"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <RowActions column={parent} onEdit={handleOpenEdit} onDelete={onDelete} />
                         </>
                       )}
                     </div>
                   </div>
 
-                  {/* 二级子栏目列表 */}
+                  {/* 二级栏目 */}
                   {children.length > 0 && (
-                    <div className="pl-6 sm:pl-8 space-y-2 border-l-2 border-[#e7eee4] ml-2.5">
+                    <ul className="ml-2 pl-5 border-l border-line">
                       {children.map(child => (
-                        <div
-                          key={child.id}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-[#fafbf9] border border-[#e8efe5]"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-ink">{child.name}</span>
-                            <span className="text-[10px] font-mono text-[#829984]">({child.code})</span>
-                            <span className="text-[10px] text-[#8ea08f]">排序: {child.sortOrder}</span>
-                            {!child.enabled && (
-                              <span className="text-[9px] bg-red-50 text-red-700 px-1.5 py-0.5 rounded font-bold">
-                                已停用
-                              </span>
-                            )}
+                        <li key={child.id} className="flex items-center justify-between gap-4 h-10">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <CornerDownRight className="w-4 h-4 shrink-0 text-fg-3" strokeWidth={1.5} />
+                            <span className="text-sm text-fg truncate">{child.name}</span>
+                            <span className="font-mono text-meta text-fg-3">{child.code}</span>
+                            {!child.enabled && <DisabledTag />}
                           </div>
 
-                          {canManage && (
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(child)}
-                                className="p-1 text-[#6e8571] hover:text-ink"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onDelete(child)}
-                                className="p-1 text-red-600 hover:text-red-800"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-meta text-fg-3 tabular-nums mr-2">排序 {child.sortOrder}</span>
+                            {canManage && <RowActions column={child} onEdit={handleOpenEdit} onDelete={onDelete} />}
+                          </div>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </div>
 
       {/* 新建/编辑弹窗 */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full border border-[#dce5d8] overflow-hidden">
-            <div className="p-4 px-6 border-b border-[#e5ece0] flex items-center justify-between bg-[#f8faf6]">
-              <h3 className="font-bold text-sm text-ink font-serif">
-                {editingCol ? `编辑栏目: ${editingCol.name}` : parentCode ? `在 ${parentCode} 下添加子栏目` : '新建顶级栏目'}
+        <div className={ui.overlay}>
+          <div className={`${ui.dialog} max-w-md`} role="dialog" aria-modal="true" aria-labelledby="column-dialog-title">
+            <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-4">
+              <h3 id="column-dialog-title" className={ui.cardTitle}>
+                {editingCol ? `编辑栏目：${editingCol.name}` : parentCode ? `在 ${parentCode} 下添加子栏目` : '新建顶级栏目'}
               </h3>
-              <button type="button" onClick={() => setModalOpen(false)} className="text-[#869988] hover:text-ink">
-                <X className="w-4 h-4" />
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className={`${ui.btnGhost} ${ui.iconSm}`}
+                aria-label="关闭"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleSubmit} className="px-6 pb-6 space-y-4">
               <div>
-                <label className="block font-semibold text-[#48614c] mb-1">栏目标识码 (Code) *</label>
+                <label htmlFor="col-code" className={ui.label}>栏目编码</label>
                 <input
+                  id="col-code"
                   type="text"
                   required
-                  placeholder="例如: garden"
+                  placeholder="garden"
                   value={code}
                   onChange={e => setCode(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#d6e0d3] outline-none font-mono"
+                  className={`${ui.input} font-mono`}
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-[#48614c] mb-1">栏目名称 (Name) *</label>
+                <label htmlFor="col-name" className={ui.label}>栏目名称</label>
                 <input
+                  id="col-name"
                   type="text"
                   required
-                  placeholder="例如: 花园时光"
+                  placeholder="花园时光"
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#d6e0d3] outline-none"
+                  className={ui.input}
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-[#48614c] mb-1">排序优先级 (数字越小排越前)</label>
+                <label htmlFor="col-sort" className={ui.label}>排序</label>
                 <input
+                  id="col-sort"
                   type="number"
                   value={sortOrder}
                   onChange={e => setSortOrder(parseInt(e.target.value, 10) || 0)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#d6e0d3] outline-none"
+                  className={`${ui.input} tabular-nums`}
                 />
+                <p className={`${ui.hint} mt-1.5`}>数字越小越靠前</p>
               </div>
 
               {editingCol && (
-                <div className="flex items-center gap-2 pt-2">
+                <div className="flex items-start gap-2">
                   <input
                     type="checkbox"
                     id="col-enabled"
                     checked={enabled}
                     onChange={e => setEnabled(e.target.checked)}
-                    className="accent-forest"
+                    className="mt-1 accent-forest"
                   />
-                  <label htmlFor="col-enabled" className="text-xs text-ink font-medium">启用该栏目（停用后前台导航不显示，但已发文章可访问）</label>
+                  <label htmlFor="col-enabled" className="text-sm text-fg">
+                    启用该栏目
+                    <span className={`${ui.hint} block`}>停用后前台导航不显示，已发布文章仍可访问</span>
+                  </label>
                 </div>
               )}
 
-              <div className="pt-4 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#d6e0d3] text-[#6d8270]"
-                >
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button type="button" onClick={() => setModalOpen(false)} className={ui.btnSecondary}>
                   取消
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-forest hover:bg-forest-dark text-white font-semibold shadow disabled:opacity-50"
-                >
-                  {submitting ? '保存中...' : '确认保存'}
+                <button type="submit" disabled={submitting} className={ui.btnPrimary}>
+                  {submitting ? '保存中' : '保存'}
                 </button>
               </div>
             </form>

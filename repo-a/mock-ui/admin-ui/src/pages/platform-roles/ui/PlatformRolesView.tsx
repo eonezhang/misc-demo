@@ -1,13 +1,8 @@
 import React from 'react';
-import { ToastContainer, type ToastMessage } from '../../../shared/ui';
+import { roleLabel } from '../../../entities/session';
+import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
 import type { RolePermissions, SiteRoleName } from '../model/types';
-import {
-  Shield,
-  Save,
-  RefreshCw,
-  Lock,
-  Check,
-} from 'lucide-react';
+import { Save, RefreshCw, Lock, Check } from 'lucide-react';
 
 interface PermissionGroup {
   groupName: string;
@@ -44,7 +39,7 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
   {
     groupName: '分类、标签与栏目',
     permissions: [
-      { code: 'column:manage', label: '栏目治理', description: '维护两级栏目树、排序与SEO' },
+      { code: 'column:manage', label: '栏目治理', description: '维护两级栏目树、排序与 SEO' },
       { code: 'tag:attach', label: '贴标关联', description: '向文章打标签或新建标签' },
       { code: 'tag:rename', label: '标签重命名', description: '更新标签显示名称' },
       { code: 'tag:merge', label: '标签合并', description: '将冗余标签合并至目标标签' },
@@ -63,11 +58,11 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
-    groupName: '平台级特权 (系统保留硬约束)',
+    groupName: '平台级特权（系统保留硬约束）',
     permissions: [
-      { code: 'site:create', label: '创建站点', description: '仅 SUPER_ADMIN 独占，禁止授予站点角色', platformExclusive: true },
-      { code: 'site:disable', label: '停用站点', description: '仅 SUPER_ADMIN 独占，禁止授予站点角色', platformExclusive: true },
-      { code: 'siteMembership:manage', label: '跨站成员治理', description: '仅 SUPER_ADMIN 独占，管理全平台站点归属', platformExclusive: true },
+      { code: 'site:create', label: '创建站点', description: '仅平台超级管理员独占，禁止授予站点角色', platformExclusive: true },
+      { code: 'site:disable', label: '停用站点', description: '仅平台超级管理员独占，禁止授予站点角色', platformExclusive: true },
+      { code: 'siteMembership:manage', label: '跨站成员治理', description: '仅平台超级管理员独占，管理全平台站点归属', platformExclusive: true },
     ],
   },
 ];
@@ -104,38 +99,31 @@ export const PlatformRolesView: React.FC<PlatformRolesViewProps> = ({
   return (
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Shield className="w-6 h-6 text-indigo-600" />
-            全局角色权限矩阵 (RBAC)
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            定义站点内置角色 (ADMIN / AUDITOR / EDITOR) 拥有的细粒度权限码。平台级硬约束禁止将平台权限下放。
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onRefresh}
-            className="p-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
-            title="刷新"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-          <button
-            onClick={onSave}
-            disabled={saving || !canManage}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 shadow-sm"
-          >
-            <Save className="w-4 h-4" />
-            {saving ? '保存中...' : `保存 ${activeRole} 权限配置`}
-          </button>
-        </div>
-      </div>
 
-      {/* Role Tabs */}
-      <div className="bg-white rounded-xl border border-gray-200 p-2 shadow-sm flex items-center gap-2">
+      <PageHeader
+        title="全局角色权限矩阵"
+        description="定义站点内置角色（站点管理员、审核员、编辑）拥有的细粒度权限；平台级权限受硬约束保护，禁止下放给站点角色"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={onRefresh}
+              className={`${ui.btnSecondary} ${ui.icon}`}
+              title="刷新"
+              aria-label="刷新"
+            >
+              <RefreshCw className={`w-[18px] h-[18px] text-fg-3 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+            </button>
+            <button type="button" onClick={onSave} disabled={saving || !canManage} className={ui.btnPrimary}>
+              <Save className="w-4 h-4" strokeWidth={1.5} />
+              {saving ? '保存中' : `保存${roleLabel(activeRole)}权限配置`}
+            </button>
+          </>
+        }
+      />
+
+      {/* 角色切换：分段控件 */}
+      <div className="inline-flex items-center gap-1 rounded-lg bg-raised p-1">
         {(['ADMIN', 'AUDITOR', 'EDITOR'] as const).map((r) => {
           const isActive = activeRole === r;
           const roleData = roles.find((item) => item.role === r);
@@ -143,93 +131,76 @@ export const PlatformRolesView: React.FC<PlatformRolesViewProps> = ({
           return (
             <button
               key={r}
+              type="button"
               onClick={() => onRoleChange(r)}
-              className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-medium text-sm transition-all ${
+              aria-pressed={isActive}
+              className={`inline-flex items-center gap-2 h-8 px-3 rounded-md border text-sm transition-colors duration-150 ${
                 isActive
-                  ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-sm'
-                  : 'text-gray-600 hover:bg-gray-50 border border-transparent'
+                  ? 'bg-surface border-line text-fg font-medium'
+                  : 'border-transparent text-fg-2 hover:text-fg'
               }`}
             >
-              <Shield className={`w-4 h-4 ${isActive ? 'text-indigo-600' : 'text-gray-400'}`} />
-              <span>{r}</span>
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full ${
-                  isActive ? 'bg-indigo-200/60 text-indigo-800' : 'bg-gray-100 text-gray-500'
-                }`}
-              >
-                {count} 项
-              </span>
+              <span>{roleLabel(r)}</span>
+              <span className="text-xs font-normal text-fg-3 tabular-nums">{count} 项</span>
             </button>
           );
         })}
       </div>
 
-      {/* Permission groups */}
+      {/* 权限分组 */}
       <div className="space-y-6">
         {PERMISSION_GROUPS.map((group) => (
-          <div
-            key={group.groupName}
-            className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
-          >
-            <div className="px-6 py-4 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="font-semibold text-gray-900 text-sm">{group.groupName}</h3>
-              <span className="text-xs text-gray-500">{group.permissions.length} 个功能项</span>
+          <section key={group.groupName} className={ui.card}>
+            <div className={ui.cardHeader}>
+              <h2 className={ui.cardTitle}>{group.groupName}</h2>
+              <span className={`${ui.hint} tabular-nums`}>{group.permissions.length} 个功能项</span>
             </div>
-            <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {group.permissions.map((perm) => {
                 const isChecked = selectedPermissions.has(perm.code);
                 const isLocked = perm.platformExclusive;
 
                 return (
-                  <div
+                  <button
                     key={perm.code}
+                    type="button"
                     onClick={() => !isLocked && onTogglePermission(perm.code, perm.platformExclusive)}
-                    className={`relative flex items-start gap-3 p-3.5 rounded-lg border transition-all ${
+                    disabled={isLocked}
+                    aria-pressed={isLocked ? undefined : isChecked}
+                    className={`flex items-start gap-3 p-4 rounded-lg border text-left transition-colors duration-150 ${
                       isLocked
-                        ? 'bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed'
+                        ? 'bg-raised border-line cursor-not-allowed'
                         : isChecked
-                        ? 'bg-indigo-50/40 border-indigo-300 shadow-xs cursor-pointer'
-                        : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50/50 cursor-pointer'
+                        ? 'bg-forest-soft border-forest cursor-pointer'
+                        : 'bg-surface border-line hover:border-line-strong hover:bg-raised/60 cursor-pointer'
                     }`}
                   >
-                    <div className="pt-0.5">
+                    <span className="pt-0.5 shrink-0">
                       {isLocked ? (
-                        <div className="w-4 h-4 rounded bg-gray-200 flex items-center justify-center text-gray-500">
-                          <Lock className="w-3 h-3" />
-                        </div>
+                        <Lock className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
                       ) : (
-                        <div
-                          className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                            isChecked
-                              ? 'bg-indigo-600 border-indigo-600 text-white'
-                              : 'border-gray-300 bg-white'
+                        <span
+                          className={`w-4 h-4 rounded flex items-center justify-center border transition-colors duration-150 ${
+                            isChecked ? 'bg-forest border-forest text-white' : 'bg-surface border-line-strong'
                           }`}
                         >
-                          {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
-                        </div>
+                          {isChecked && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                        </span>
                       )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-gray-900">{perm.label}</span>
-                        {isLocked && (
-                          <span className="text-[10px] font-mono px-1.5 py-0.2 bg-red-100 text-red-700 rounded">
-                            平台保留
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-1">
-                        {perm.description}
-                      </p>
-                      <div className="text-[10px] font-mono text-gray-400 mt-1 select-all">
-                        {perm.code}
-                      </div>
-                    </div>
-                  </div>
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-center gap-2">
+                        <span className={`text-sm font-medium ${isLocked ? 'text-fg-2' : 'text-fg'}`}>{perm.label}</span>
+                        {isLocked && <span className={ui.tag}>平台保留</span>}
+                      </span>
+                      <span className="block mt-0.5 text-meta text-fg-3 line-clamp-1">{perm.description}</span>
+                      <span className={`block mt-1 ${ui.mono}`}>{perm.code}</span>
+                    </span>
+                  </button>
                 );
               })}
             </div>
-          </div>
+          </section>
         ))}
       </div>
     </div>

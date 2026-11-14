@@ -6,6 +6,12 @@ export function formatPublishedAt(publishedAt: string | null | undefined, style:
   return (style === 'long' ? longDate : shortDate).format(new Date(publishedAt));
 }
 
+const viewsFormat = new Intl.NumberFormat('zh-CN');
+
+export function formatViews(views: number): string {
+  return `${viewsFormat.format(views)} 次阅读`;
+}
+
 export function articlePath(slug: string): string {
   return `/articles/${slug}`;
 }

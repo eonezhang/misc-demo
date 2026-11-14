@@ -200,6 +200,34 @@ class PublicationApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void slugOfAPublishedArticleIsImmutableAndCannotBeChanged() throws Exception {
+		createSite(NEWS, "Publication Site");
+		addMember(NEWS, ADMIN, "ADMIN");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, AUDITOR, "AUDITOR");
+		long columnId = createColumn(NEWS, "news", "News");
+		long articleId = createDraft(EDITOR, draft("Slug Post", "slug-fixed", "Summary", columnId, "Body"));
+		submitAndApprove(articleId);  // → v3，PUBLISHED + APPROVED
+
+		// 改 slug 到不同的值 → 409 PUBLISHED_ARTICLE_SLUG_IMMUTABLE
+		login(EDITOR);
+		HttpResponse<String> refused = putJson(articlePath(articleId),
+				updateJson(3, "Slug Post", "slug-changed", columnId, "Body"));
+		assertThat(refused.statusCode()).as("已上线文章不允许修改 slug").isEqualTo(409);
+		Map<String, Object> error = jsonOf(refused);
+		assertThat(error).containsEntry("code", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
+		assertThat(error.get("errors").toString())
+				.contains("slug").contains("PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
+
+		// 保留原 slug → 编辑应正常通过
+		HttpResponse<String> accepted = putJson(articlePath(articleId),
+				updateJson(3, "Slug Post", "slug-fixed", columnId, "Updated body"));
+		assertThat(accepted.statusCode()).as("保留原 slug 的编辑允许通过").isEqualTo(200);
+		assertThat(jsonOf(accepted)).containsEntry("reviewState", "DRAFT")
+				.containsEntry("publicationState", "PUBLISHED");
+	}
+
+	@Test
 	void pruningAnOldPublishedVersionCleansItsVestigialTagRows() throws Exception {
 		createSite(NEWS, "Publication Site");
 		addMember(NEWS, ADMIN, "ADMIN");

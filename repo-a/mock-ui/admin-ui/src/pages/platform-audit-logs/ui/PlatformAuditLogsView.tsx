@@ -1,14 +1,8 @@
 import React from 'react';
-import { ToastContainer, type ToastMessage } from '../../../shared/ui';
+import { formatDateTime } from '../../../shared/lib';
+import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
 import type { AuditLogFilters, AuditLogItem } from '../model/types';
-import {
-  FileText,
-  RefreshCw,
-  User,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-} from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
 interface PlatformAuditLogsViewProps {
   logs: AuditLogItem[];
@@ -25,6 +19,9 @@ interface PlatformAuditLogsViewProps {
   onRefresh: () => void;
 }
 
+// 分页按钮：32px 见方的次要按钮
+const pagerButton = `${ui.btnSecondary} ${ui.iconSm}`;
+
 export const PlatformAuditLogsView: React.FC<PlatformAuditLogsViewProps> = ({
   logs,
   loading,
@@ -39,144 +36,109 @@ export const PlatformAuditLogsView: React.FC<PlatformAuditLogsViewProps> = ({
   onPageChange,
   onRefresh,
 }) => {
-  const getEventBadgeClass = (type: string) => {
-    if (type.includes('CREATE') || type.includes('PUBLISH') || type.includes('APPROVE')) {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    }
-    if (type.includes('DELETE') || type.includes('DISABLE') || type.includes('REJECT')) {
-      return 'bg-red-50 text-red-700 border-red-200';
-    }
-    if (type.includes('LOGIN') || type.includes('AUTH')) {
-      return 'bg-blue-50 text-blue-700 border-blue-200';
-    }
-    return 'bg-amber-50 text-amber-700 border-amber-200';
-  };
-
   return (
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <FileText className="w-6 h-6 text-indigo-600" />
-            跨站点安全审计日志
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            记录全平台与各站点内关键操作、提审审批、安全配置变动历史。不可篡改，追溯可查。
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader
+        title="跨站点安全审计日志"
+        description="记录全平台与各站点的关键操作、提审审批与安全配置变动；日志不可篡改，可追溯查询"
+        actions={
           <button
+            type="button"
             onClick={onRefresh}
-            className="p-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50"
+            className={`${ui.btnSecondary} ${ui.icon}`}
             title="刷新"
+            aria-label="刷新"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-[18px] h-[18px] text-fg-3 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.5} />
           </button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 筛选栏 */}
+      <div className={`${ui.card} p-4 grid grid-cols-1 sm:grid-cols-3 gap-4`}>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">站点标识 (Site Code)</label>
+          <label htmlFor="audit-filter-site" className={ui.label}>站点标识</label>
           <input
+            id="audit-filter-site"
             type="text"
-            placeholder="例如: huatian"
+            placeholder="例如 huatian"
             value={filters.siteCode}
             onChange={(e) => onFilterChange('siteCode', e.target.value)}
-            className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={`${ui.input} font-mono`}
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">事件类型 (Event Type)</label>
+          <label htmlFor="audit-filter-event" className={ui.label}>事件类型</label>
           <input
+            id="audit-filter-event"
             type="text"
-            placeholder="例如: ARTICLE_APPROVED"
+            placeholder="例如 ARTICLE_APPROVED"
             value={filters.eventType}
             onChange={(e) => onFilterChange('eventType', e.target.value)}
-            className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={`${ui.input} font-mono`}
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">操作员工 (Operator)</label>
+          <label htmlFor="audit-filter-operator" className={ui.label}>操作员工</label>
           <input
+            id="audit-filter-operator"
             type="text"
-            placeholder="例如: demo-admin"
+            placeholder="例如 demo-admin"
             value={filters.operator}
             onChange={(e) => onFilterChange('operator', e.target.value)}
-            className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className={ui.input}
           />
         </div>
       </div>
 
-      {/* Audit Log Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      {/* 审计日志表格 */}
+      <div className={`${ui.card} overflow-hidden`}>
         {loading ? (
-          <div className="p-12 text-center text-gray-400">
-            <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-indigo-500" />
-            加载审计日志中...
-          </div>
+          <div className={ui.empty}>正在加载审计日志</div>
         ) : logs.length === 0 ? (
-          <div className="p-12 text-center text-gray-400">
-            <FileText className="w-12 h-12 mx-auto mb-2 text-gray-300" />
-            未查询到符合条件的审计日志
-          </div>
+          <div className={ui.empty}>未查询到符合条件的审计日志</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-gray-600 font-medium border-b border-gray-200">
+            <table className="w-full text-left">
+              <thead>
                 <tr>
-                  <th className="py-3 px-4">日志 ID</th>
-                  <th className="py-3 px-4">事件类型</th>
-                  <th className="py-3 px-4">所属站点</th>
-                  <th className="py-3 px-4">操作员 / 目标</th>
-                  <th className="py-3 px-4">客户端 IP</th>
-                  <th className="py-3 px-4">发生时间</th>
+                  <th className={ui.th}>日志 ID</th>
+                  <th className={ui.th}>事件类型</th>
+                  <th className={ui.th}>所属站点</th>
+                  <th className={ui.th}>操作员 / 目标</th>
+                  <th className={ui.th}>客户端 IP</th>
+                  <th className={ui.th}>发生时间</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="[&>tr:last-child>td]:border-b-0">
                 {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-gray-50/80 transition-colors">
-                    <td className="py-3 px-4 text-gray-400 font-mono text-xs">#{log.id}</td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${getEventBadgeClass(
-                          log.eventType
-                        )}`}
-                      >
-                        {log.eventType}
-                      </span>
+                  <tr key={log.id} className={ui.tr}>
+                    <td className={`${ui.td} font-mono tabular-nums text-fg-3`}>#{log.id}</td>
+                    <td className={ui.td}>
+                      <span className={`${ui.tag} font-mono`}>{log.eventType}</span>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className={ui.td}>
                       {log.siteCode ? (
-                        <span className="font-mono text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
-                          {log.siteCode}
-                        </span>
+                        <span className={`${ui.tag} font-mono`}>{log.siteCode}</span>
                       ) : (
-                        <span className="text-xs text-gray-400 italic">平台全局</span>
+                        <span className="text-meta text-fg-3">平台全局</span>
                       )}
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-1.5 font-medium text-gray-900 text-xs">
-                        <User className="w-3.5 h-3.5 text-gray-400" />
-                        <span>{log.operatorUsername}</span>
+                    <td className={ui.td}>
+                      <div className="flex items-center gap-1.5 whitespace-nowrap">
+                        <span className="font-medium text-fg">{log.operatorUsername}</span>
                         {log.subjectUsername && (
-                          <span className="text-gray-400 font-normal">
-                            &rarr; {log.subjectUsername}
-                          </span>
+                          <>
+                            <ArrowRight className="w-4 h-4 shrink-0 text-fg-3" strokeWidth={1.5} aria-label="操作目标" />
+                            <span className="text-fg-3">{log.subjectUsername}</span>
+                          </>
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs text-gray-500">{log.clientIp}</td>
-                    <td className="py-3 px-4 text-xs font-mono text-gray-500">
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-gray-400" />
-                        {new Date(log.occurredAt).toLocaleString()}
-                      </div>
-                    </td>
+                    <td className={`${ui.td} font-mono tabular-nums`}>{log.clientIp}</td>
+                    <td className={`${ui.td} tabular-nums whitespace-nowrap`}>{formatDateTime(log.occurredAt)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -184,26 +146,30 @@ export const PlatformAuditLogsView: React.FC<PlatformAuditLogsViewProps> = ({
           </div>
         )}
 
-        {/* Pagination */}
-        <div className="p-4 border-t border-gray-200 bg-gray-50 flex items-center justify-between text-xs text-gray-600">
-          <div>
-            共 <span className="font-semibold text-gray-900">{totalCount}</span> 条记录，当前第{' '}
-            <span className="font-semibold text-gray-900">{page + 1}</span> / {Math.max(1, totalPages)} 页
+        {/* 分页 */}
+        <div className="px-5 py-3 border-t border-line flex items-center justify-between gap-4 text-meta text-fg-3">
+          <div className="tabular-nums">
+            共 <span className="font-medium text-fg">{totalCount}</span> 条记录，当前第{' '}
+            <span className="font-medium text-fg">{page + 1}</span> / {Math.max(1, totalPages)} 页
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => onPageChange(page - 1)}
               disabled={page <= 0}
-              className="p-1.5 border border-gray-300 rounded hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className={pagerButton}
+              aria-label="上一页"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
             </button>
             <button
+              type="button"
               onClick={() => onPageChange(page + 1)}
               disabled={page + 1 >= totalPages}
-              className="p-1.5 border border-gray-300 rounded hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className={pagerButton}
+              aria-label="下一页"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>

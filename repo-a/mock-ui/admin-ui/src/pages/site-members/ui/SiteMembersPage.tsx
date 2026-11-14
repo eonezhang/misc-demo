@@ -30,7 +30,7 @@ export const SiteMembersPage: React.FC = () => {
     async (payload: AddSiteMemberPayload) => {
       try {
         await addSiteMember({ siteCode: currentSite, payload }).unwrap();
-        addToast('success', '已将成员纳入本站并授予指定角色！');
+        addToast('success', '已将成员纳入本站并授予指定角色');
         return true;
       } catch (err: unknown) {
         addToast('error', errorMessage(err, '添加成员失败'));

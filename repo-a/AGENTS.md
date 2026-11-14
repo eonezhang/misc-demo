@@ -65,6 +65,7 @@ Rules:
 - No Spring, JPA, Redis, or HTTP types in the domain layer.
 - Prefer immutable, behavior-carrying objects with small APIs.
 - Split responsibilities into focused validators, mappers, assemblers, factories, policies, domain services, application services, repository adapters.
+- See `docs/coding-rule/java.md` for the concrete DDD rules (named predicates, typed failures, atomic invariants, conflict translation).
 
 Do not create: anemic domain models, business logic in controllers, giant/multi-purpose classes or methods, domain behavior in static utilities, unnecessary abstractions.
 

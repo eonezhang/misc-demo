@@ -61,7 +61,7 @@ export const MediaLibraryPage: React.FC = () => {
 
       try {
         await uploadMedia({ siteCode: currentSite, file }).unwrap();
-        addToast('success', `文件《${file.name}》上传成功并已同步生成缩略图！`);
+        addToast('success', `文件《${file.name}》上传成功并已同步生成缩略图`);
       } catch (err: unknown) {
         addToast('error', errorMessage(err, '上传失败'));
       }
@@ -78,7 +78,7 @@ export const MediaLibraryPage: React.FC = () => {
         addToast('success', '媒体删除成功');
       } catch (err: unknown) {
         if (isApiError(err) && err.status === 409) {
-          addToast('error', `删除被拒绝 (409)：该媒体已被草稿或线上文章引用，系统严格执行引用保护！`);
+          addToast('error', `删除被拒绝 (409)：该媒体已被草稿或线上文章引用，系统严格执行引用保护`);
         } else {
           addToast('error', errorMessage(err, '删除失败'));
         }

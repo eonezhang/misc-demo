@@ -48,7 +48,6 @@ public class MediaProblemAdvice {
 		return switch (rejected.reason()) {
 			case INVALID_FILENAME, EMPTY -> fieldProblem("file", rejected.reason().name());
 			case UNSUPPORTED_TYPE -> typeProblem(rejected, "EXTENSION_NOT_ALLOWED");
-			case WEBP_NOT_ALLOWED -> typeProblem(rejected, "WEBP_NOT_DECODABLE");
 			case DECODE_FAILED -> ProblemResponses.of(ApiErrorCode.MEDIA_DECODE_FAILED);
 			case THUMBNAIL_FAILED -> ProblemResponses.of(ApiErrorCode.MEDIA_THUMBNAIL_FAILED);
 			case SIGNATURE_MISMATCH -> ProblemResponses.of(ApiErrorCode.MEDIA_SIGNATURE_MISMATCH);

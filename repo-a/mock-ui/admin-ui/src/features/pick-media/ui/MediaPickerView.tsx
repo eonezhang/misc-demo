@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MediaItem, MediaType } from '../../../entities/media';
-import { X, Search, Video, Music, Upload, Check } from 'lucide-react';
+import { ui } from '../../../shared/ui';
+import { X, Search, Video, Music, Upload } from 'lucide-react';
 
 interface MediaPickerViewProps {
   items: MediaItem[];
@@ -15,6 +16,12 @@ interface MediaPickerViewProps {
   onSelect: (media: MediaItem) => void;
   onClose: () => void;
 }
+
+const TYPE_LABEL: Record<MediaType, string> = {
+  IMAGE: '图片',
+  VIDEO: '视频',
+  AUDIO: '音频',
+};
 
 export const MediaPickerView: React.FC<MediaPickerViewProps> = ({
   items,
@@ -35,34 +42,34 @@ export const MediaPickerView: React.FC<MediaPickerViewProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full border border-[#d8e2d4] overflow-hidden flex flex-col max-h-[85vh]">
+    <div className={ui.overlay}>
+      <div className={`${ui.dialog} max-w-4xl! overflow-hidden flex flex-col max-h-[85vh]`}>
         {/* 标题栏 */}
-        <div className="p-4 px-6 border-b border-[#e5ece1] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-4">
           <div>
-            <h3 className="font-semibold text-ink text-base">从媒体库选择素材</h3>
-            <p className="text-xs text-[#788c7b] mt-0.5">选取已上传的图片、视频或音频资产插入文章</p>
+            <h3 className={ui.cardTitle}>从媒体库选择素材</h3>
+            <p className={`${ui.hint} mt-0.5`}>选取已上传的图片、视频或音频插入文章</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-forest-soft text-[#738576]"
-          >
-            <X className="w-5 h-5" />
+          <button type="button" onClick={onClose} aria-label="关闭" className={`${ui.btnGhost} ${ui.icon} shrink-0`}>
+            <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* 筛选与快速上传工具条 */}
-        <div className="p-4 px-6 bg-[#f7f9f5] border-b border-[#e7eee4] flex items-center justify-between gap-4 flex-wrap">
+        <div className="px-6 py-4 bg-raised border-b border-line flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-            <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-[#d8e1d5] flex-1 text-xs">
-              <Search className="w-3.5 h-3.5 text-[#7c907f]" />
+            <div className="relative flex-1">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-3 pointer-events-none"
+                strokeWidth={1.5}
+              />
               <input
                 type="text"
-                placeholder="搜索原始文件名..."
+                placeholder="搜索文件名"
+                aria-label="搜索文件名"
                 value={query}
                 onChange={e => onQueryChange(e.target.value)}
-                className="w-full bg-transparent outline-none text-ink"
+                className={`${ui.input} pl-9`}
               />
             </div>
 
@@ -70,7 +77,8 @@ export const MediaPickerView: React.FC<MediaPickerViewProps> = ({
               <select
                 value={type}
                 onChange={e => onTypeChange(e.target.value as MediaType | '')}
-                className="bg-white text-xs px-2.5 py-1.5 rounded-lg border border-[#d8e1d5] outline-none text-ink"
+                aria-label="媒体类型"
+                className={`${ui.input} w-auto! cursor-pointer`}
               >
                 <option value="">全部类型</option>
                 <option value="IMAGE">图片</option>
@@ -80,14 +88,14 @@ export const MediaPickerView: React.FC<MediaPickerViewProps> = ({
             )}
           </div>
 
-          <label className="inline-flex items-center gap-1.5 bg-forest hover:bg-forest-dark text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer transition-colors shrink-0">
-            <Upload className="w-3.5 h-3.5" />
-            <span>{uploading ? '上传中...' : '上传新媒体'}</span>
+          <label className={`${ui.btnSecondary} shrink-0 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+            <Upload className="w-4 h-4" strokeWidth={1.5} />
+            <span>{uploading ? '上传中' : '上传新媒体'}</span>
             <input
               type="file"
               onChange={handleFileUpload}
               accept=".jpg,.jpeg,.png,.gif,.mp3,.wav,.mp4"
-              className="hidden"
+              className="sr-only"
               disabled={uploading}
             />
           </label>
@@ -96,50 +104,37 @@ export const MediaPickerView: React.FC<MediaPickerViewProps> = ({
         {/* 媒体素材网格 */}
         <div className="p-6 overflow-y-auto flex-1 min-h-[300px]">
           {loading ? (
-            <div className="py-20 text-center text-xs text-[#738776]">正在加载媒体素材...</div>
+            <div className={ui.empty}>正在加载媒体素材</div>
           ) : items.length === 0 ? (
-            <div className="py-20 text-center text-xs text-[#758a78]">
-              暂无匹配的媒体文件，请直接在右上方上传。
-            </div>
+            <div className={ui.empty}>暂无匹配的媒体文件，可在右上方上传</div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4">
               {items.map(item => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onSelect(item)}
-                  className="group relative rounded-xl border border-[#dfe7dc] bg-white overflow-hidden text-left hover:border-forest hover:shadow-md transition-all flex flex-col"
+                  aria-label={`选用 ${item.originalFilename}`}
+                  className="group rounded-xl border border-line bg-surface p-2 text-left flex flex-col transition-colors duration-150 hover:border-forest hover:bg-forest-soft cursor-pointer"
                 >
-                  <div className="aspect-[4/3] bg-[#edf3eb] overflow-hidden flex items-center justify-center relative">
+                  <div className="aspect-[4/3] rounded bg-raised overflow-hidden flex items-center justify-center relative">
                     {item.thumbnailUrl || (item.type === 'IMAGE' && item.url) ? (
-                      <img
-                        src={item.thumbnailUrl || item.url}
-                        alt={item.originalFilename}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
+                      <img src={item.thumbnailUrl || item.url} alt={item.originalFilename} className="w-full h-full object-cover" />
                     ) : item.type === 'VIDEO' ? (
-                      <Video className="w-8 h-8 text-[#6c8571]" />
+                      <Video className="w-6 h-6 text-fg-3" strokeWidth={1.5} />
                     ) : (
-                      <Music className="w-8 h-8 text-[#6c8571]" />
+                      <Music className="w-6 h-6 text-fg-3" strokeWidth={1.5} />
                     )}
-                    <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold bg-black/60 text-white px-1.5 py-0.5 rounded backdrop-blur">
-                      {item.type}
+                    <span className="absolute bottom-1 left-1 inline-flex items-center h-5 px-1.5 rounded bg-surface/90 text-xs text-fg-2">
+                      {TYPE_LABEL[item.type] ?? item.type}
                     </span>
                   </div>
 
-                  <div className="p-2 flex-1 flex flex-col justify-between">
-                    <span className="text-xs font-semibold text-ink line-clamp-1 block" title={item.originalFilename}>
+                  <div className="px-1 pt-2 flex-1 flex flex-col justify-between">
+                    <span className="block text-sm text-fg line-clamp-1" title={item.originalFilename}>
                       {item.originalFilename}
                     </span>
-                    <span className="text-[10px] text-[#8ea090] mt-1 font-mono">
-                      ID: #{item.id}
-                    </span>
-                  </div>
-
-                  <div className="absolute inset-0 bg-forest/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <span className="bg-white text-forest text-xs font-bold px-3 py-1 rounded-full shadow flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> 选用
-                    </span>
+                    <span className="mt-0.5 font-mono text-xs text-fg-3 tabular-nums">#{item.id}</span>
                   </div>
                 </button>
               ))}

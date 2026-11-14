@@ -90,7 +90,7 @@ export const TagsPage: React.FC = () => {
         addToast('success', `标签已彻底删除`);
       } catch (err: unknown) {
         if (isApiError(err) && err.status === 409) {
-          addToast('error', '删除被拒绝 (409)：该标签已被文章引用，系统严格禁止删除有引用的标签，请使用停用或合并功能！');
+          addToast('error', '删除被拒绝 (409)：该标签已被文章引用，系统严格禁止删除有引用的标签，请使用停用或合并功能');
         } else {
           addToast('error', errorMessage(err, '删除失败'));
         }

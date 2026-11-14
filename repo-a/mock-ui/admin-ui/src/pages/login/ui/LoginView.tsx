@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import type { LoginCredentials } from '../../../entities/session';
 import { errorMessage } from '../../../shared/api';
-import { Lock, User, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
+import { ui } from '../../../shared/ui';
+import { AlertCircle } from 'lucide-react';
 
 interface LoginViewProps {
   onLogin: (credentials: LoginCredentials) => Promise<void>;
 }
+
+// 仅 dev 环境预置的演示账号（见 mock-ui/AGENTS.md）
+const DEMO_ACCOUNTS = [
+  { username: 'superadmin', password: 'DevSuperAdmin123', role: '平台超级管理员' },
+  { username: 'demo-admin', password: 'DevDemoPassword123', role: '站点管理员' },
+  { username: 'demo-editor', password: 'DevDemoPassword123', role: '编辑' },
+  { username: 'demo-auditor', password: 'DevDemoPassword123', role: '审核员' },
+];
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
   const [username, setUsername] = useState('demo-editor');
@@ -34,117 +43,81 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f5] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <span className="w-12 h-12 rounded-2xl bg-forest text-white inline-grid place-items-center text-2xl font-serif shadow-md mb-3">
-          ✳
-        </span>
-        <h2 className="font-serif text-3xl font-bold tracking-tight text-ink">
-          TripCRM 内容管理后台
-        </h2>
-        <p className="mt-2 text-xs text-[#718573]">
-          登录以进入站点内容创作、审校、发布与系统治理工作台
-        </p>
-      </div>
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="w-8 h-8 rounded-lg bg-forest text-white grid place-items-center font-serif text-base font-semibold"
+          >
+            T
+          </span>
+          <span className="font-serif text-lg font-semibold text-fg">TripCRM CMS</span>
+        </div>
+        <h1 className="mt-8 font-serif text-2xl font-semibold text-fg">登录内容管理后台</h1>
+        <p className="mt-2 text-sm text-fg-2">撰写、审校、发布稿件，并管理站点与成员</p>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-6 shadow-xl rounded-2xl sm:px-10 border border-[#e2ebd9]">
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-semibold text-[#485e4c] mb-1">
-                用户名
-              </label>
-              <div className="relative rounded-xl border border-[#d6e0d3] focus-within:border-forest overflow-hidden flex items-center px-3 bg-[#fbfdfa]">
-                <User className="w-4 h-4 text-[#788e7b]" />
-                <input
-                  type="text"
-                  required
-                  value={username}
-                  onChange={e => setUsername(e.target.value)}
-                  className="w-full px-2.5 py-2.5 text-xs text-ink outline-none bg-transparent"
-                  placeholder="请输入后台登录名..."
-                />
-              </div>
+        <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
+          {error && (
+            <div className={ui.noticeDanger} role="alert">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+              <span>{error}</span>
             </div>
+          )}
 
-            <div>
-              <label className="block text-xs font-semibold text-[#485e4c] mb-1">
-                密码
-              </label>
-              <div className="relative rounded-xl border border-[#d6e0d3] focus-within:border-forest overflow-hidden flex items-center px-3 bg-[#fbfdfa]">
-                <Lock className="w-4 h-4 text-[#788e7b]" />
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  className="w-full px-2.5 py-2.5 text-xs text-ink outline-none bg-transparent"
-                  placeholder="请输入密码..."
-                />
-              </div>
-            </div>
+          <div>
+            <label htmlFor="login-username" className={ui.label}>
+              用户名
+            </label>
+            <input
+              id="login-username"
+              type="text"
+              autoComplete="username"
+              required
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              className={`${ui.input} h-10`}
+            />
+          </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 bg-forest hover:bg-forest-dark text-white py-2.5 px-4 rounded-xl text-xs font-bold tracking-wide shadow transition-colors disabled:opacity-50"
-            >
-              <span>{loading ? '正在验证身份...' : '登录工作台'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
+          <div>
+            <label htmlFor="login-password" className={ui.label}>
+              密码
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className={`${ui.input} h-10`}
+            />
+          </div>
 
-          {/* 开发环境快捷演示账号填充栏 */}
-          <div className="mt-8 pt-6 border-t border-[#edf2ea] space-y-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-terracotta uppercase tracking-wider">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>开发演示账号一键填入 (预置角色)</span>
-            </div>
+          <button type="submit" disabled={loading} className={`${ui.btnPrimary} w-full h-10`}>
+            {loading ? '正在登录' : '登录'}
+          </button>
+        </form>
 
-            <div className="grid grid-cols-2 gap-2 text-xs">
+        {/* 开发环境演示账号 */}
+        <div className="mt-10 pt-6 border-t border-line">
+          <div className="text-meta text-fg-3">开发环境演示账号，点击填入</div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {DEMO_ACCOUNTS.map(a => (
               <button
+                key={a.username}
                 type="button"
-                onClick={() => handleFillDemo('superadmin', 'DevSuperAdmin123')}
-                className="p-2.5 rounded-xl border border-[#e1e9dc] bg-[#fbfdfa] hover:bg-forest-soft text-left transition-colors"
+                onClick={() => handleFillDemo(a.username, a.password)}
+                aria-pressed={username === a.username}
+                className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                  username === a.username ? 'border-forest/40 bg-forest-soft' : 'border-line bg-surface hover:bg-raised'
+                }`}
               >
-                <div className="font-bold text-ink">superadmin</div>
-                <div className="text-[10px] text-terracotta">平台超级管理员</div>
+                <div className="font-mono text-meta text-fg">{a.username}</div>
+                <div className="mt-0.5 text-xs text-fg-3">{a.role}</div>
               </button>
-
-              <button
-                type="button"
-                onClick={() => handleFillDemo('demo-admin', 'DevDemoPassword123')}
-                className="p-2.5 rounded-xl border border-[#e1e9dc] bg-[#fbfdfa] hover:bg-forest-soft text-left transition-colors"
-              >
-                <div className="font-bold text-ink">demo-admin</div>
-                <div className="text-[10px] text-forest">站点管理员 (ADMIN)</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleFillDemo('demo-editor', 'DevDemoPassword123')}
-                className="p-2.5 rounded-xl border border-[#e1e9dc] bg-[#fbfdfa] hover:bg-forest-soft text-left transition-colors"
-              >
-                <div className="font-bold text-ink">demo-editor</div>
-                <div className="text-[10px] text-[#4f6b53]">内容创作者 (EDITOR)</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleFillDemo('demo-auditor', 'DevDemoPassword123')}
-                className="p-2.5 rounded-xl border border-[#e1e9dc] bg-[#fbfdfa] hover:bg-forest-soft text-left transition-colors"
-              >
-                <div className="font-bold text-ink">demo-auditor</div>
-                <div className="text-[10px] text-[#2b5a91]">审核专员 (AUDITOR)</div>
-              </button>
-            </div>
+            ))}
           </div>
         </div>
       </div>

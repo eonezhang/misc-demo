@@ -7,14 +7,15 @@ import java.util.Optional;
  * 上传白名单里的媒体格式（工单 07）。每个格式自己持有：扩展名、粗粒度类别、
  * 以及音视频文件头的签名规则——判定逻辑跟着类型走，不散在控制器或适配器里。
  *
- * <p>图片以"能否被解码"为唯一判定（由 ThumbnailGenerator 用 JDK ImageIO 完成），
- * 因此这里不为图片定义文件头签名；webp 不在白名单内（JDK 与所选缩略图实现都无法解码）。
+ * <p>图片以"能否被解码"为唯一判定（由 ThumbnailGenerator 经 ImageIO 完成），
+ * 因此这里不为图片定义文件头签名。
  */
 public enum MediaType {
 
 	JPG("jpg", MediaCategory.IMAGE),
 	PNG("png", MediaCategory.IMAGE),
 	GIF("gif", MediaCategory.IMAGE),
+	WEBP("webp", MediaCategory.IMAGE),
 	MP3("mp3", MediaCategory.AUDIO),
 	WAV("wav", MediaCategory.AUDIO),
 	MP4("mp4", MediaCategory.VIDEO);

@@ -1,14 +1,9 @@
 import React from 'react';
 import type { AdminArticle } from '../../../entities/article';
 import type { ColumnItem } from '../../../entities/column';
-import { ToastContainer, type ToastMessage } from '../../../shared/ui';
+import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
 import type { HomepageModuleType, ModuleItemCommand } from '../model/types';
-import {
-  ArrowUp,
-  ArrowDown,
-  Trash2,
-  Save,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, Save, Trash2 } from 'lucide-react';
 
 interface HomepageLayoutViewProps {
   version: number;
@@ -28,6 +23,14 @@ interface HomepageLayoutViewProps {
   onToggleFeaturedArticle: (index: number, articleId: number, checked: boolean) => void;
   onToggleBanner: (index: number, articleId: number) => void;
 }
+
+const MODULE_META: Record<HomepageModuleType, { label: string; hint: string }> = {
+  FEATURED: { label: '精选模块', hint: '带大幅封面横幅' },
+  LATEST: { label: '最新文章', hint: '按发布时间滚动展示' },
+  COLUMN: { label: '栏目专题', hint: '展示指定栏目的文章' },
+};
+
+const ADDABLE_MODULES: HomepageModuleType[] = ['FEATURED', 'LATEST', 'COLUMN'];
 
 export const HomepageLayoutView: React.FC<HomepageLayoutViewProps> = ({
   version,
@@ -51,100 +54,80 @@ export const HomepageLayoutView: React.FC<HomepageLayoutViewProps> = ({
     <div className="space-y-6">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      {/* 头部 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e2ebd9] pb-6">
-        <div>
-          <p className="text-[11px] font-bold text-terracotta tracking-wider uppercase mb-1">
-            Homepage Arrangement / 首页编排中心
-          </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
-            首页版式编排器
-          </h1>
-          <p className="text-xs text-[#718573] mt-1">
-            按模块顺序动态拼装前台首页。当前版式版本号: <span className="font-mono font-bold text-forest">v{version}</span>
-          </p>
-        </div>
-
-        {canManage && (
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onSave}
-            className="inline-flex items-center gap-2 bg-forest hover:bg-forest-dark text-white px-5 py-2.5 rounded-xl text-xs font-semibold shadow transition-colors disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? '保存中...' : '保存版式并发布'}</span>
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="首页编排"
+        description={
+          <>
+            按模块顺序拼装前台首页，当前版本 <span className="font-mono text-fg tabular-nums">v{version}</span>
+          </>
+        }
+        actions={
+          canManage && (
+            <button type="button" disabled={saving} onClick={onSave} className={ui.btnPrimary}>
+              <Save className="w-4 h-4" strokeWidth={1.5} />
+              <span>{saving ? '保存中' : '保存并发布'}</span>
+            </button>
+          )
+        }
+      />
 
       {/* 模块列表 */}
       <div className="space-y-4">
         {loading ? (
-          <div className="py-20 text-center text-xs text-[#738875]">正在加载首页版式...</div>
+          <div className={ui.empty}>正在加载首页版式</div>
         ) : modules.length === 0 ? (
-          <div className="py-16 text-center bg-white rounded-2xl border border-[#e1e9db] p-8 text-xs text-[#778d79]">
-            暂无编排模块，请从下方选择添加模块。
-          </div>
+          <div className={`${ui.card} ${ui.empty}`}>暂无模块，从下方添加</div>
         ) : (
           modules.map((mod, idx) => (
-            <div
-              key={idx}
-              className="bg-white rounded-2xl border border-[#e2ebd9] p-5 shadow-sm space-y-4"
-            >
-              <div className="flex items-center justify-between border-b border-[#edf3ea] pb-3">
-                <div className="flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-full bg-[#edf4eb] text-forest font-bold text-xs grid place-items-center">
-                    {idx + 1}
-                  </span>
-                  <div>
-                    <span className="font-serif font-bold text-sm text-ink">
-                      {mod.type === 'FEATURED'
-                        ? '★ 特刊精选模块 (FEATURED - 带大幅封面 Banner)'
-                        : mod.type === 'LATEST'
-                        ? '◷ 最新文章流动流 (LATEST)'
-                        : '▧ 栏目专题精选 (COLUMN)'}
-                    </span>
-                    <span className="text-[10px] font-mono text-[#869988] ml-2">[{mod.type}]</span>
-                  </div>
+            <section key={idx} className={ui.card}>
+              <div className={ui.cardHeader}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className={`${ui.tag} tabular-nums`}>{idx + 1}</span>
+                  <h2 className={ui.cardTitle}>{MODULE_META[mod.type].label}</h2>
+                  <span className={`${ui.hint} hidden sm:inline`}>{MODULE_META[mod.type].hint}</span>
+                  <span className="font-mono text-meta text-fg-3">{mod.type}</span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => onMoveModule(idx, -1)}
-                    className="p-1 rounded-lg hover:bg-forest-soft text-[#617765] disabled:opacity-30"
+                    className={`${ui.btnGhost} ${ui.iconSm}`}
                     title="上移"
+                    aria-label="上移"
                   >
-                    <ArrowUp className="w-4 h-4" />
+                    <ChevronUp className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                   <button
                     type="button"
                     disabled={idx === modules.length - 1}
                     onClick={() => onMoveModule(idx, 1)}
-                    className="p-1 rounded-lg hover:bg-forest-soft text-[#617765] disabled:opacity-30"
+                    className={`${ui.btnGhost} ${ui.iconSm}`}
                     title="下移"
+                    aria-label="下移"
                   >
-                    <ArrowDown className="w-4 h-4" />
+                    <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                   <button
                     type="button"
                     onClick={() => onRemoveModule(idx)}
-                    className="p-1 rounded-lg hover:bg-red-50 text-red-600 ml-2"
+                    className={`${ui.btnDangerGhost} ${ui.iconSm} ml-2`}
                     title="移除"
+                    aria-label="移除"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
 
-              {/* 模块具体配置项 */}
-              <div className="text-xs space-y-3">
+              {/* 模块配置 */}
+              <div className="px-5 py-4">
                 {mod.type === 'LATEST' && (
-                  <div className="flex items-center gap-4">
-                    <label className="font-semibold text-[#48614c]">展示条数 (1-20):</label>
+                  <div className="max-w-40">
+                    <label htmlFor={`mod-${idx}-size`} className={ui.label}>展示条数</label>
                     <input
+                      id={`mod-${idx}-size`}
                       type="number"
                       min={1}
                       max={20}
@@ -153,49 +136,54 @@ export const HomepageLayoutView: React.FC<HomepageLayoutViewProps> = ({
                         const val = parseInt(e.target.value, 10) || 6;
                         onUpdateModule(idx, { size: val });
                       }}
-                      className="w-20 px-3 py-1.5 rounded-lg border border-[#d6e0d3] outline-none"
+                      className={`${ui.input} tabular-nums`}
                     />
+                    <p className={`${ui.hint} mt-1.5`}>1–20 条</p>
                   </div>
                 )}
 
                 {mod.type === 'COLUMN' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
                     <div>
-                      <label className="block font-semibold text-[#48614c] mb-1">选择专题栏目:</label>
+                      <label htmlFor={`mod-${idx}-column`} className={ui.label}>栏目</label>
                       <select
+                        id={`mod-${idx}-column`}
                         value={mod.columnCode || ''}
                         onChange={e => onUpdateModule(idx, { columnCode: e.target.value })}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#d6e0d3] outline-none"
+                        className={ui.input}
                       >
                         {columns.map(c => (
                           <option key={c.id} value={c.code}>
-                            {c.name} ({c.code})
+                            {c.name}（{c.code}）
                           </option>
                         ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-[#48614c] mb-1">展示条数 (1-20):</label>
+                      <label htmlFor={`mod-${idx}-size`} className={ui.label}>展示条数</label>
                       <input
+                        id={`mod-${idx}-size`}
                         type="number"
                         min={1}
                         max={20}
                         value={mod.size || 4}
                         onChange={e => onUpdateModule(idx, { size: parseInt(e.target.value, 10) || 4 })}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#d6e0d3] outline-none"
+                        className={`${ui.input} tabular-nums`}
                       />
+                      <p className={`${ui.hint} mt-1.5`}>1–20 条</p>
                     </div>
 
-                    <div className="flex items-center pt-5">
-                      <label className="flex items-center gap-2 cursor-pointer">
+                    <div>
+                      <span className={ui.label}>范围</span>
+                      <label className="flex items-center gap-2 h-9 cursor-pointer text-sm text-fg">
                         <input
                           type="checkbox"
                           checked={mod.includeChildren ?? true}
                           onChange={e => onUpdateModule(idx, { includeChildren: e.target.checked })}
                           className="accent-forest"
                         />
-                        <span className="text-ink">包含子栏目文章</span>
+                        <span>包含子栏目文章</span>
                       </label>
                     </div>
                   </div>
@@ -203,20 +191,18 @@ export const HomepageLayoutView: React.FC<HomepageLayoutViewProps> = ({
 
                 {mod.type === 'FEATURED' && (
                   <div className="space-y-3">
-                    <p className="text-[11px] text-[#718573]">
-                      勾选想要展示在精选区已上线的文章，并可点选“横幅主图位（Banner）”：
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2 bg-[#f8faf6] rounded-xl border border-[#e1e9db]">
+                    <p className={ui.hint}>勾选要在精选区展示的已上线文章，可将其中一篇设为横幅主图</p>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-52 overflow-y-auto">
                       {publishedArticles.map(art => {
                         const selected = mod.articles?.find(a => a.articleId === art.id);
                         return (
-                          <div
+                          <li
                             key={art.id}
-                            className={`p-2 rounded-lg border text-xs flex items-center justify-between ${
-                              selected ? 'bg-forest-soft border-forest' : 'bg-white border-[#e2ebd9]'
+                            className={`h-10 pl-3 pr-1 rounded-lg border flex items-center justify-between gap-2 transition-colors duration-150 ${
+                              selected ? 'bg-forest-soft border-forest' : 'bg-surface border-line'
                             }`}
                           >
-                            <label className="flex items-center gap-2 truncate cursor-pointer flex-1">
+                            <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer text-sm text-fg">
                               <input
                                 type="checkbox"
                                 checked={Boolean(selected)}
@@ -230,51 +216,39 @@ export const HomepageLayoutView: React.FC<HomepageLayoutViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onToggleBanner(idx, art.id)}
-                                className={`text-[10px] px-2 py-0.5 rounded ml-2 font-bold ${
-                                  selected.banner ? 'bg-forest text-white' : 'bg-[#e5ece1] text-[#4f6b53]'
+                                aria-pressed={Boolean(selected.banner)}
+                                className={`inline-flex items-center h-7 px-2 rounded-md text-xs shrink-0 transition-colors duration-150 ${
+                                  selected.banner
+                                    ? 'bg-forest text-white hover:bg-forest-deep'
+                                    : 'bg-surface text-fg-2 border border-line-strong hover:bg-raised'
                                 }`}
                               >
-                                {selected.banner ? '★ 横幅主位' : '设为横幅'}
+                                {selected.banner ? '横幅主图' : '设为横幅'}
                               </button>
                             )}
-                          </div>
+                          </li>
                         );
                       })}
-                    </div>
+                    </ul>
                   </div>
                 )}
               </div>
-            </div>
+            </section>
           ))
         )}
       </div>
 
-      {/* 底部新增模块按钮 */}
+      {/* 新增模块 */}
       {canManage && (
-        <div className="p-4 bg-white rounded-2xl border border-[#e2ebd9] flex items-center justify-between gap-3 text-xs">
-          <span className="font-semibold text-ink">添加新首页板块:</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onAddModule('FEATURED')}
-              className="px-3.5 py-2 rounded-xl bg-forest-soft hover:bg-forest-light text-forest font-semibold"
-            >
-              + 精选模块 (FEATURED)
-            </button>
-            <button
-              type="button"
-              onClick={() => onAddModule('LATEST')}
-              className="px-3.5 py-2 rounded-xl bg-forest-soft hover:bg-forest-light text-forest font-semibold"
-            >
-              + 最新文章模块 (LATEST)
-            </button>
-            <button
-              type="button"
-              onClick={() => onAddModule('COLUMN')}
-              className="px-3.5 py-2 rounded-xl bg-forest-soft hover:bg-forest-light text-forest font-semibold"
-            >
-              + 栏目模块 (COLUMN)
-            </button>
+        <div className={`${ui.card} px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
+          <span className="text-sm font-medium text-fg">添加模块</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {ADDABLE_MODULES.map(type => (
+              <button key={type} type="button" onClick={() => onAddModule(type)} className={ui.btnSecondary}>
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                <span>{MODULE_META[type].label}</span>
+              </button>
+            ))}
           </div>
         </div>
       )}

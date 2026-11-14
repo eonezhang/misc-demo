@@ -27,12 +27,12 @@
   不落测试堆），全量读进内存的实现会 OOM，只有流式能回 201；同任务再验 201MB 被 413 中止。
   把堆约束放在独立任务，是为了不把它施加给整个套件（`startAnotherApplication` 会短暂起两个上下文）。
 
-- **缩略图用 JDK ImageIO，不新增依赖。** 规格 §运行时把 Thumbnailator 列为"唯一新增的第三方
+- **缩略图用 JDK ImageIO；webp 由 `org.sejda.imageio:webp-imageio` 补齐解码/编码。** 规格 §运行时把 Thumbnailator 列为"唯一新增的第三方
   功能依赖"，但工单 07 的验收全是行为（能否解码、480px JPEG、失败即拒），没有库约束。
-  纯 JDK `ImageIO.read` 解码即校验（读不出图/损坏即 `DECODE_FAILED`，webp 无 reader 更不可能），
+  `ImageIO.read` 解码即校验（读不出图/损坏即 `DECODE_FAILED`），
   `Graphics2D` 等比缩到长边 ≤480（与 Thumbnailator `.size` 一样只缩不放）、白底合成透明、
-  `ImageIO.write(..., "jpg", ...)` 统一 JPEG；gif 取静帧。这样零新依赖、零构建/联网风险，
-  与 AGENTS.md"非必要不改 build settings"一致。webp 由白名单明确拒绝（`WEBP_NOT_DECODABLE`）。
+  `ImageIO.write(..., "jpg", ...)` 统一 JPEG；gif 取静帧。JDK 不含 webp reader，因此新增唯一的图片编解码依赖
+  `webp-imageio`（版本 0.1.6，经 `gradle/libs.versions.toml` 管理）；webp 与其他图片格式走同一条解码判定与缩略图路径。
   若将来换实现，只需替换 `ThumbnailGenerator` 的适配器，端口与流水线不变。
 
 - **缩略图相对地址是一份独立的真实文件，不是 `{媒体相对地址}/thumbnail`。** 规格 §媒体与存储

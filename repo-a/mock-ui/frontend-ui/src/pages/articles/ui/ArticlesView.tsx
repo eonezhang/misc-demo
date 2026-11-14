@@ -2,8 +2,9 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { ArticleCard, type PublicArticleSummary } from '../../../entities/article';
 import type { ColumnOption } from '../../../entities/site';
 import type { PageResponse } from '../../../shared/api';
+import { LoadingState, StatePanel, buttonClass } from '../../../shared/ui';
 import type { ArticleListParamKey, ArticleListParams } from '../model/useArticleListParams';
-import { Search, LayoutGrid, ListFilter, ArrowLeft, ArrowRight, RotateCcw, AlertCircle } from 'lucide-react';
+import { Search, LayoutGrid, List, ArrowLeft, ArrowRight, X } from 'lucide-react';
 
 interface SearchBarProps {
   initialValue: string;
@@ -28,27 +29,45 @@ const SearchBar: React.FC<SearchBarProps> = React.memo(({ initialValue, onSearch
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex-1 flex items-center gap-2 bg-[#f4f7f0] rounded-xl px-4 py-2.5 border border-[#dee6da] focus-within:border-forest">
-      <Search className="w-4 h-4 text-[#738875]" />
+    <form
+      onSubmit={handleSubmit}
+      role="search"
+      className="flex-1 flex items-center gap-2 h-10 px-3 rounded-lg bg-surface border border-line focus-within:border-line-strong transition-colors duration-150"
+    >
+      <Search className="size-4 text-fg-3 shrink-0" strokeWidth={1.5} />
       <input
         type="search"
-        placeholder="按标题搜索文章..."
+        aria-label="按标题搜索"
+        placeholder="按标题搜索"
         value={value}
         onChange={e => setValue(e.target.value)}
-        className="bg-transparent text-xs sm:text-sm w-full outline-none text-ink placeholder:text-[#8ea090]"
+        className="bg-transparent text-sm w-full outline-none text-fg placeholder:text-fg-3"
       />
       {value ? (
-        <button
-          type="button"
-          onClick={handleClear}
-          className="text-xs text-[#8da08e] hover:text-ink"
-        >
+        <button type="button" onClick={handleClear} className="text-meta text-fg-3 hover:text-fg transition-colors duration-150">
           清空
         </button>
       ) : null}
     </form>
   );
 });
+
+const chipClass = (active: boolean) =>
+  `inline-flex items-center h-8 px-3 rounded-lg text-sm shrink-0 transition-colors duration-150 ${
+    active ? 'bg-accent-soft text-accent-ink font-medium' : 'text-fg-2 hover:text-fg hover:bg-raised'
+  }`;
+
+const viewButtonClass = (active: boolean) =>
+  `inline-flex items-center justify-center size-8 rounded-md transition-colors duration-150 ${
+    active ? 'bg-surface text-fg shadow-sm shadow-black/5' : 'text-fg-3 hover:text-fg'
+  }`;
+
+const FilterTag: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <span className="inline-flex items-center gap-1 h-7 px-2 rounded-md bg-raised text-meta">
+    <span className="text-fg-3">{label}</span>
+    <span className="text-fg">{value}</span>
+  </span>
+);
 
 interface ArticlesViewProps {
   filters: ArticleListParams;
@@ -83,75 +102,57 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
   const hasActiveFilter = Boolean(columnCode || tagSlug || qParam);
 
   return (
-    <div className="space-y-8">
-      {/* 头部标题区 */}
-      <div className="border-b border-[#e1e9db] pb-6">
-        <p className="text-[11px] font-bold text-terracotta tracking-widest uppercase mb-1">
-          Articles & Archives
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-fg">全部文章</h1>
+        <p className="text-sm text-fg-2">
+          本站已发布的文章
+          {articlesData ? <span className="tabular-nums">，共 {articlesData.total} 篇</span> : null}
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink">
-          内容文章库
-        </h1>
-        <p className="text-xs text-[#718672] mt-2 font-sans">
-          浏览全站已上线的深度图文、专栏特写与生活故事。
-        </p>
-      </div>
+      </header>
 
-      {/* 筛选与检索栏 */}
-      <div className="bg-white p-5 rounded-2xl border border-[#e3ebdd] shadow-sm space-y-4">
-        {/* 顶部搜索与排序 */}
-        <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+      <div className="flex flex-col gap-4 pb-6 border-b border-line">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
           <SearchBar initialValue={qParam} onSearch={handleSearch} />
 
           <div className="flex items-center gap-3 shrink-0">
-            {/* 排序选择器 */}
             <select
+              aria-label="排序"
               value={sortParam}
               onChange={e => updateParam('sort', e.target.value)}
-              className="text-xs bg-[#f4f7f0] border border-[#dee6da] rounded-xl px-3 py-2.5 text-ink outline-none cursor-pointer focus:border-forest"
+              className="h-10 px-3 rounded-lg bg-surface border border-line text-sm text-fg outline-none cursor-pointer focus:border-line-strong"
             >
-              <option value="-publishedAt">最新上线 (降序)</option>
-              <option value="publishedAt">最早发布 (升序)</option>
-              <option value="-views">阅读量最多</option>
-              <option value="views">阅读量最少</option>
+              <option value="-publishedAt">最新发布</option>
+              <option value="publishedAt">最早发布</option>
+              <option value="-views">阅读最多</option>
+              <option value="views">阅读最少</option>
             </select>
 
-            {/* 视图切换 */}
-            <div className="flex items-center bg-[#f4f7f0] border border-[#dee6da] rounded-xl p-1 gap-1">
+            <div className="flex items-center gap-1 h-10 p-1 rounded-lg bg-raised border border-line" role="group" aria-label="视图">
               <button
                 type="button"
                 onClick={() => setViewMode('card')}
-                className={`p-1.5 rounded-lg text-xs transition-colors ${
-                  viewMode === 'card' ? 'bg-white shadow text-forest-dark' : 'text-[#8da08e] hover:text-ink'
-                }`}
-                title="网格卡片视图"
+                className={viewButtonClass(viewMode === 'card')}
+                aria-label="卡片视图"
+                aria-pressed={viewMode === 'card'}
               >
-                <LayoutGrid className="w-4 h-4" />
+                <LayoutGrid className="size-4" strokeWidth={1.5} />
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-lg text-xs transition-colors ${
-                  viewMode === 'list' ? 'bg-white shadow text-forest-dark' : 'text-[#8da08e] hover:text-ink'
-                }`}
-                title="紧凑列表视图"
+                className={viewButtonClass(viewMode === 'list')}
+                aria-label="列表视图"
+                aria-pressed={viewMode === 'list'}
               >
-                <ListFilter className="w-4 h-4" />
+                <List className="size-4" strokeWidth={1.5} />
               </button>
             </div>
           </div>
         </div>
 
-        {/* 栏目快捷过滤胶囊 */}
-        <div className="pt-2 border-t border-[#f0f4ee] flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          <span className="text-[#889d8a] font-semibold shrink-0 mr-1 text-[11px]">栏目:</span>
-          <button
-            type="button"
-            onClick={() => updateParam('column', null)}
-            className={`px-3 py-1.5 rounded-full font-medium shrink-0 transition-colors ${
-              !columnCode ? 'bg-forest text-white' : 'bg-[#f0f4eb] text-[#5b735e] hover:bg-[#e4ecde]'
-            }`}
-          >
+        <div className="flex items-center gap-1 overflow-x-auto -mx-1 px-1" role="group" aria-label="栏目">
+          <button type="button" onClick={() => updateParam('column', null)} className={chipClass(!columnCode)}>
             全部栏目
           </button>
           {allColumns.map(col => (
@@ -159,88 +160,69 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
               key={col.code}
               type="button"
               onClick={() => updateParam('column', col.code)}
-              className={`px-3 py-1.5 rounded-full font-medium shrink-0 transition-colors ${
-                columnCode === col.code ? 'bg-forest text-white' : 'bg-[#f0f4eb] text-[#5b735e] hover:bg-[#e4ecde]'
-              }`}
+              className={`${chipClass(columnCode === col.code)} ${col.depth > 0 ? 'text-meta' : ''}`}
             >
-              {col.depth > 0 ? `↳ ${col.name}` : col.name}
+              {col.name}
             </button>
           ))}
         </div>
 
-        {/* 活跃筛选指示 */}
         {hasActiveFilter ? (
-          <div className="pt-2 flex items-center justify-between text-xs text-[#6e8571] bg-forest-soft/60 px-3 py-1.5 rounded-lg">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span>当前筛选条件:</span>
-              {columnCode ? <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">栏目: {activeColumnName}</span> : null}
-              {tagSlug ? <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">标签: #{tagSlug}</span> : null}
-              {qParam ? <span className="bg-white px-2 py-0.5 rounded border border-[#dce6d8]">标题包含: "{qParam}"</span> : null}
-            </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {columnCode ? <FilterTag label="栏目" value={activeColumnName} /> : null}
+            {tagSlug ? <FilterTag label="标签" value={`#${tagSlug}`} /> : null}
+            {qParam ? <FilterTag label="标题包含" value={qParam} /> : null}
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-terracotta hover:underline inline-flex items-center gap-1 font-semibold"
+              className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-meta text-fg-2 hover:text-fg hover:bg-raised transition-colors duration-150"
             >
-              <RotateCcw className="w-3 h-3" /> 重置所有
+              <X className="size-3.5" strokeWidth={1.5} />
+              清除筛选
             </button>
           </div>
         ) : null}
       </div>
 
-      {/* 文章列表展示区 */}
       {loading && !articlesData ? (
-        <div className="py-20 text-center">
-          <div className="inline-block w-8 h-8 border-3 border-forest border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-xs text-[#7e9281]">正在加载文章内容...</p>
-        </div>
+        <LoadingState message="正在加载文章" />
       ) : error && !articlesData ? (
-        <div className="py-20 text-center bg-white rounded-2xl border border-[#ebd7ce] p-8 max-w-md mx-auto">
-          <AlertCircle className="w-10 h-10 text-terracotta mx-auto mb-3" />
-          <h3 className="font-serif text-lg font-bold text-ink mb-1">加载文章列表失败</h3>
-          <p className="text-xs text-[#718774] mb-4">{error}</p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="text-xs font-semibold bg-forest text-white px-4 py-2 rounded-full hover:bg-forest-dark transition-colors"
-          >
-            重试加载
-          </button>
-        </div>
+        <StatePanel
+          tone="danger"
+          title="文章列表加载失败"
+          description={error}
+          action={<button type="button" onClick={onRetry} className={buttonClass('primary')}>重新加载</button>}
+        />
       ) : !articlesData || articlesData.items.length === 0 ? (
-        <div className="py-20 text-center bg-white rounded-2xl border border-[#e1e9db] p-8">
-          <span className="text-4xl text-[#92a895] font-serif block mb-3">⌕</span>
-          <h3 className="font-serif text-xl font-bold text-ink mb-1">未找到匹配的内容</h3>
-          <p className="text-xs text-[#718774] mb-4">您可以尝试更换搜索词或重置筛选条件。</p>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="text-xs font-semibold bg-forest text-white px-4 py-2 rounded-full hover:bg-forest-dark"
-          >
-            清空所有筛选
-          </button>
-        </div>
+        <StatePanel
+          title="没有符合条件的文章"
+          description="换一个搜索词，或清除筛选后再看看"
+          action={
+            hasActiveFilter ? (
+              <button type="button" onClick={handleResetFilters} className={buttonClass('secondary')}>清除筛选</button>
+            ) : undefined
+          }
+        />
       ) : (
-        <div className={`space-y-8 transition-opacity duration-200 ${loading ? 'opacity-60 pointer-events-none' : ''}`}>
+        <div className={`flex flex-col gap-12 transition-opacity duration-200 ${loading ? 'opacity-60 pointer-events-none' : ''}`}>
           {viewMode === 'card' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
               {articlesData.items.map(art => (
                 <ArticleCard key={art.slug} article={art} variant="card" />
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-[#e3ecde] p-2 sm:p-4 divide-y divide-[#edf3eb]">
+            <div className="max-w-3xl -mt-6">
               {articlesData.items.map(art => (
                 <ArticleCard key={art.slug} article={art} variant="list" />
               ))}
             </div>
           )}
 
-          {/* 分页控制条 */}
           {articlesData.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-6 border-t border-[#e2e9dc] text-xs">
-              <span className="text-[#728775]">
-                共 {articlesData.total} 篇文章 · 当前第 {articlesData.page + 1} / {articlesData.totalPages} 页
+            <nav className="flex items-center justify-between gap-4" aria-label="分页">
+              <span className="text-meta text-fg-3 tabular-nums">
+                第 {articlesData.page + 1} / {articlesData.totalPages} 页
               </span>
 
               <div className="flex items-center gap-2">
@@ -248,20 +230,22 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
                   type="button"
                   disabled={articlesData.page <= 0}
                   onClick={() => updateParam('page', String(articlesData.page - 1))}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#dbe4d7] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-forest-soft text-ink font-medium"
+                  className={buttonClass('secondary')}
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" /> 上一页
+                  <ArrowLeft className="size-4" strokeWidth={1.5} />
+                  上一页
                 </button>
                 <button
                   type="button"
                   disabled={articlesData.page >= articlesData.totalPages - 1}
                   onClick={() => updateParam('page', String(articlesData.page + 1))}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#dbe4d7] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-forest-soft text-ink font-medium"
+                  className={buttonClass('secondary')}
                 >
-                  下一页 <ArrowRight className="w-3.5 h-3.5" />
+                  下一页
+                  <ArrowRight className="size-4" strokeWidth={1.5} />
                 </button>
               </div>
-            </div>
+            </nav>
           )}
         </div>
       )}

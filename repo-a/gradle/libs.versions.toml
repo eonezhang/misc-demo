@@ -4,6 +4,7 @@ springdoc = "3.2.0"
 # the dependency-management plugin does not follow that nested import for direct coordinates.
 testcontainers = "2.0.5"
 testcontainers-redis = "2.2.4"
+webp-imageio = "0.1.6"
 
 [libraries]
 # Spring Boot starters (versions managed by the Spring Boot BOM via dependencyManagement)
@@ -20,6 +21,8 @@ caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine" }
 lombok = { group = "org.projectlombok", name = "lombok" }
 postgresql = { group = "org.postgresql", name = "postgresql" }
 flyway-database-postgresql = { group = "org.flywaydb", name = "flyway-database-postgresql" }
+# JDK ImageIO 不含 webp 编解码器；提供 ImageIO reader/writer（媒体缩略图）
+webp-imageio = { group = "org.sejda.imageio", name = "webp-imageio", version.ref = "webp-imageio" }
 
 # Spring Boot test starters
 spring-boot-starter-actuator-test = { group = "org.springframework.boot", name = "spring-boot-starter-actuator-test" }

@@ -32,7 +32,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (!error) return this.props.children;
     if (this.props.fallback) return this.props.fallback(error);
     return (
-      <div className="py-20 text-center text-sm text-terracotta">
+      <div className="py-24 text-center text-sm text-danger">
         页面渲染出错：{error.message}（完整堆栈见浏览器控制台）
       </div>
     );
