@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>花田日和 — 首页（静态演示）</title>
+    <meta name="description" content="cms-server 前台的静态界面演示：首页三栏布局、Hero 轮播与无图文章流。" />
+    <link rel="stylesheet" href="cms-demo.css" />
+  </head>
+  <body class="page-home">
+    <a class="skip-link" href="#main">跳转至正文</a>
+    <div id="site-topbar"></div>
+
+    <main class="container" id="main">
+      <div class="layout home-layout">
+        <aside class="sidebar home-sidebar home-topics-sidebar">
+          <h3>本期索引</h3>
+          <ul id="topic-nav">
+            <li><a class="active" href="#main">为你推荐</a></li>
+          </ul>
+          <p class="note">从一束光开始，找到今天值得读的故事。</p>
+        </aside>
+
+        <div class="home-main">
+          <section class="editorial-intro" aria-labelledby="editorial-title">
+            <div class="editorial-intro-top"><span>花田日和 · 内容档案</span><span>VOL. 06 / 2026</span></div>
+            <p class="editorial-eyebrow"><span></span>为日常，留一点版面</p>
+            <h1 id="editorial-title">好好生活，<br><em>慢慢记录。</em></h1>
+            <div class="editorial-intro-bottom">
+              <p>关于花园、餐桌与远方的小型出版物。<br>在这里，发现值得收藏的生活片段。</p>
+              <a href="cms-articles.html" class="editorial-link">浏览全部故事 <span aria-hidden="true">↗</span></a>
+            </div>
+            <span class="intro-stamp" aria-hidden="true">READ<br>WELL<br>LIVE SLOW</span>
+          </section>
+          <div id="hero"></div>
+          <section class="home-text-section" aria-labelledby="home-text-title">
+            <div class="module-head home-text-head">
+              <div>
+                <h2 id="home-text-title">日常片段</h2>
+                <p>没有图片，也有值得慢慢读完的故事。</p>
+              </div>
+              <a href="cms-articles.html">查看全部 →</a>
+            </div>
+            <div id="text-articles" class="text-card-list"></div>
+          </section>
+          <div id="modules" class="home-origin-content"></div>
+        </div>
+
+        <aside class="sidebar home-sidebar home-columns-sidebar">
+          <h3>内容栏目</h3>
+          <ul id="column-nav"></ul>
+          <div class="sidebar-issue"><span>本期主题</span><strong>日常里的<br>微小发现</strong><a href="cms-explore.html">探索话题 ↗</a></div>
+        </aside>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="cms-demo.js"></script>
+    <script>
+      (function () {
+        const D = window.CMS_DEMO;
+        D.restoreTheme();
+
+        document.getElementById("site-topbar").innerHTML = D.topbar("cms-home.html");
+        document.getElementById("site-footer").innerHTML = D.footer();
+
+        const columns = document.getElementById("column-nav");
+        columns.innerHTML = D.columns
+          .map((c) => '<li><a href="cms-articles.html?column=' + encodeURIComponent(c.code) + '">' + D.esc(c.name) + "</a></li>")
+          .join("");
+
+        const topics = document.getElementById("topic-nav");
+        const tags = [];
+        D.articles.forEach((a) => D.tagsOf(a).forEach((t) => { if (tags.indexOf(t) < 0) tags.push(t); }));
+        topics.insertAdjacentHTML(
+          "beforeend",
+          tags
+            .slice(1)
+            .map((t) => '<li><a href="cms-tags.html?tag=' + encodeURIComponent(t) + '">' + D.esc(t) + "</a></li>")
+            .join("")
+        );
+
+        const modules = D.homepageModules;
+        const heroItems = modules[0].items;
+        const heroSlides = heroItems
+          .map(function (article, index) {
+            return (
+              '<article class="hero-slide' + (index === 0 ? " is-active" : "") + '" data-hero-slide' +
+              (index === 0 ? ' aria-hidden="false"' : ' aria-hidden="true" hidden') +
+              ' role="group" aria-roledescription="幻灯片" aria-label="' + (index + 1) + " / " + heroItems.length + '">' +
+              '<img class="hero-image" src="' + D.coverOrPlaceholder(article) + '" alt="" ' +
+              (index === 0 ? 'fetchpriority="high"' : 'loading="lazy"') + '>' +
+              '<div class="hero-copy">' +
+              '<p class="kicker">' + D.esc(D.columnName(article.columnCode)) + "</p>" +
+              (index === 0 ? '<h1>' : '<h2>') + '<a href="' + D.articlePath(article.slug) + '">' + D.esc(article.title) + "</a>" + (index === 0 ? "</h1>" : "</h2>") +
+              '<p class="summary">' + D.esc(article.summary) + "</p>" +
+              '<p class="meta"><span>' + D.formatDate(article.publishedAt) + "</span><span>" + D.viewsLabel(article.views) + "</span>" +
+              D.tagsOf(article).map((tag) => '<span class="tag">' + D.esc(tag) + "</span>").join("") +
+              "</p>" +
+              '<a class="btn" href="' + D.articlePath(article.slug) + '">阅读全文 →</a>' +
+              "</div>" +
+              "</article>"
+            );
+          })
+          .join("");
+        const heroDots = heroItems
+          .map((article, index) => '<button class="hero-dot' + (index === 0 ? " is-active" : "") + '" type="button" data-hero-go="' + index + '" aria-label="显示第 ' + (index + 1) + " 篇：" + D.esc(article.title) + '" aria-pressed="' + (index === 0) + '"></button>')
+          .join("");
+        const hero =
+          '<section class="hero" aria-label="精选文章轮播" aria-roledescription="轮播">' +
+          '<div class="hero-track" aria-live="polite">' + heroSlides + "</div>" +
+          '<div class="hero-controls">' +
+          '<button class="hero-arrow" type="button" data-hero-step="-1" aria-label="上一篇精选文章">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>' +
+          '<div class="hero-dots" role="group" aria-label="选择精选文章">' + heroDots + "</div>" +
+          '<button class="hero-arrow" type="button" data-hero-step="1" aria-label="下一篇精选文章">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>' +
+          "</div>" +
+          "</section>";
+        document.getElementById("hero").innerHTML = hero;
+
+        const heroRoot = document.querySelector(".hero");
+        const heroSlidesElements = Array.from(heroRoot.querySelectorAll("[data-hero-slide]"));
+        const heroDotsElements = Array.from(heroRoot.querySelectorAll("[data-hero-go]"));
+        let activeHero = 0;
+        function showHero(index) {
+          activeHero = (index + heroSlidesElements.length) % heroSlidesElements.length;
+          heroSlidesElements.forEach(function (slide, slideIndex) {
+            const active = slideIndex === activeHero;
+            slide.hidden = !active;
+            slide.setAttribute("aria-hidden", String(!active));
+            slide.classList.toggle("is-active", active);
+          });
+          heroDotsElements.forEach(function (dot, dotIndex) {
+            const active = dotIndex === activeHero;
+            dot.classList.toggle("is-active", active);
+            dot.setAttribute("aria-pressed", String(active));
+          });
+        }
+        heroRoot.querySelectorAll("[data-hero-step]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            showHero(activeHero + Number(button.dataset.heroStep));
+          });
+        });
+        heroDotsElements.forEach(function (button) {
+          button.addEventListener("click", function () {
+            showHero(Number(button.dataset.heroGo));
+          });
+        });
+
+        document.getElementById("text-articles").innerHTML = D.homeTextArticles.map(D.textCard).join("");
+
+        const moduleTitles = {
+          LATEST: ["发现新视角", "最新发布"],
+          COLUMN: ["栏目精选", null],
+          FEATURED: ["编辑精选", "推荐阅读"],
+        };
+        const rendered = modules
+          .map(function (module, index) {
+            if (!module.items.length) return "";
+            const titles = moduleTitles[module.type] || ["模块", null];
+            const title = module.type === "COLUMN"
+              ? D.columnName(module.columnCode) + (module.includeChildren ? "（含子栏目）" : "")
+              : titles[1];
+            const body = module.type === "FEATURED"
+              ? '<div class="banner-grid" data-banner-grid>' + module.items.map(function (item) {
+                  return (
+                    '<article class="banner-card' + (item.banner ? " is-banner" : "") + '">' +
+                    '<a class="cover" href="' + D.articlePath(item.slug) + '" title="' + D.esc(item.title) + '" tabindex="-1" aria-hidden="true">' +
+                    '<img src="' + D.coverOrPlaceholder(item) + '" alt="" loading="lazy">' +
+                    "</a>" +
+                    '<div class="banner-body">' +
+                    '<p class="banner-top"><span class="banner-tag">' + D.esc(D.columnName(item.columnCode)) + "</span>" +
+                    (item.banner ? '<span class="banner-flag">横幅位</span>' : "") +
+                    "</p>" +
+                    '<h3><a href="' + D.articlePath(item.slug) + '" title="' + D.esc(item.title) + '">' + D.esc(item.title) + "</a></h3>" +
+                    '<p class="banner-summary">' + D.esc(item.summary) + "</p>" +
+                    '<p class="banner-meta"><span>' + D.formatDate(item.publishedAt) + "</span><span>" + D.viewsLabel(item.views) + "</span></p>" +
+                    "</div>" +
+                    "</article>"
+                  );
+                }).join("") + "</div>"
+              : '<div class="card-grid">' + module.items.map(D.card).join("") + "</div>";
+            const toggle = module.type === "FEATURED"
+              ? '<div class="view-toggle" role="group" aria-label="版式切换">' +
+                '<button type="button" class="toggle-btn" data-layout="stack" aria-pressed="true">上图下字</button>' +
+                '<button type="button" class="toggle-btn" data-layout="side" aria-pressed="false">左图右字</button>' +
+                "</div>"
+              : "";
+            return (
+              '<section class="module" id="module-' + index + '">' +
+              '<div class="module-head"><div>' +
+              '<p class="kicker">' + D.esc(titles[0]) + "</p><h2>" + D.esc(title) + "</h2></div>" +
+              '<div class="module-actions">' + toggle + '<a href="cms-articles.html">查看全部文章 →</a></div></div>' +
+              body +
+              "</section>"
+            );
+          })
+          .join("");
+        document.getElementById("modules").innerHTML = rendered;
+
+        const BANNER_LAYOUT_KEY = "cms-demo-banner-layout";
+        function applyBannerLayout(layout) {
+          document.querySelectorAll("[data-banner-grid]").forEach(function (grid) {
+            grid.classList.toggle("mode-side", layout === "side");
+            grid.classList.toggle("mode-stack", layout !== "side");
+          });
+          document.querySelectorAll(".toggle-btn").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", String(btn.dataset.layout === layout));
+          });
+          try {
+            localStorage.setItem(BANNER_LAYOUT_KEY, layout);
+          } catch (e) {
+            /* 演示站忽略存储失败 */
+          }
+        }
+        let savedLayout = "stack";
+        try {
+          savedLayout = localStorage.getItem(BANNER_LAYOUT_KEY) || "stack";
+        } catch (e) {
+          /* 演示站忽略存储失败 */
+        }
+        applyBannerLayout(savedLayout);
+        document.querySelectorAll(".toggle-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            applyBannerLayout(btn.dataset.layout);
+          });
+        });
+
+        D.mount();
+      })();
+    </script>
+  </body>
+</html>

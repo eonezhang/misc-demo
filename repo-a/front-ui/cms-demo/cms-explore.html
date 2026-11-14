@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>探索话题 — 花田日和（静态演示）</title>
+    <link rel="stylesheet" href="cms-demo.css" />
+  </head>
+  <body class="page-explore">
+    <a class="skip-link" href="#main">跳转至正文</a>
+    <div id="site-topbar"></div>
+
+    <main class="container" id="main">
+      <div class="layout">
+        <aside class="sidebar">
+          <h3>每日灵感</h3>
+          <ul id="topic-nav"></ul>
+          <p class="note">“每个话题下，都藏着一段温柔的时间。”</p>
+        </aside>
+        <div>
+          <p class="breadcrumb">首页 <span>/</span> 探索</p>
+          <div class="module-head" style="margin-bottom:22px">
+            <div>
+              <p class="kicker">按话题浏览</p>
+              <h2>探索话题</h2>
+            </div>
+          </div>
+          <div id="topics" class="explore-modules"></div>
+        </div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="cms-demo.js"></script>
+    <script>
+      (function () {
+        const D = window.CMS_DEMO;
+        D.restoreTheme();
+        document.getElementById("site-topbar").innerHTML = D.topbar("cms-explore.html");
+        document.getElementById("site-footer").innerHTML = D.footer();
+
+        const topics = [];
+        D.articles.forEach((a) => D.tagsOf(a).forEach((t) => { if (topics.indexOf(t) < 0) topics.push(t); }));
+
+        document.getElementById("topic-nav").innerHTML = topics
+          .map((t) => '<li><a href="cms-tags.html?tag=' + encodeURIComponent(t) + '">' + D.esc(t) + "</a></li>")
+          .join("");
+
+        document.getElementById("topics").innerHTML = topics
+          .map(function (t) {
+            const items = D.articles.filter((a) => D.tagsOf(a).indexOf(t) >= 0);
+            return (
+              '<section class="module explore-module">' +
+              '<div class="module-head"><div class="explore-module-title"><h2>' + D.esc(t) + '</h2><span class="explore-module-count">' + items.length + " 篇</span></div>" +
+              '<a href="cms-tags.html?tag=' + encodeURIComponent(t) + '">查看全部 →</a></div>' +
+              '<div class="row-list explore-row-list">' + items.map(D.rowItem).join("") + "</div>" +
+              "</section>"
+            );
+          })
+          .join("");
+
+        D.mount();
+      })();
+    </script>
+  </body>
+</html>
