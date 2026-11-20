@@ -1,0 +1,11 @@
+{
+  "sealedAt": "2026-11-19 11:13:20",
+  "sealedBy": "team-lead-final-r5",
+  "note": "单文件导出的封版基线。任一条目变化时构建会拒绝出包。",
+  "files": {
+    "design-system.html": "95f9fdc8cedd1cae069a0900448f700e",
+    "design-tokens.css": "a63d8b0fbad9124576e4ea2c1c2bce1e",
+    "design-system.css": "1d8ec76bc02a34707a5a9d05a613726a",
+    "design-system.js": "64615c51e3a9bdee95dbf8fbacd907c0"
+  }
+}

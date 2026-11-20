@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" height="620" role="img" aria-label="专注阅读">
+<defs><clipPath id="c"><rect width="1000" height="620" rx="24"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="1000" height="620" fill="#d9eee9"/>
+<circle cx="820" cy="140" r="150" fill="#66b3a3" opacity=".42"/>
+<circle cx="150" cy="520" r="190" fill="#2c6e60" opacity=".14"/>
+<path d="M0 470 Q 190 350 380 450 T 760 410 T 1000 460 V620 H0Z" fill="#2c6e60" opacity=".22"/>
+<rect x="90" y="170" width="430" height="280" rx="20" fill="#fffdf8" opacity=".92"/>
+<rect x="120" y="210" width="240" height="14" rx="7" fill="#2c6e60" opacity=".75"/>
+<rect x="120" y="242" width="330" height="9" rx="4.5" fill="#65706b" opacity=".38"/>
+<rect x="120" y="264" width="290" height="9" rx="4.5" fill="#65706b" opacity=".28"/>
+<rect x="120" y="304" width="140" height="40" rx="10" fill="#66b3a3" opacity=".85"/>
+<circle cx="675" cy="340" r="86" fill="#66b3a3" opacity=".72"/>
+<path d="M628 340 L675 292 L722 340 Z" fill="#fffdf8" opacity=".88"/>
+</g></svg>
