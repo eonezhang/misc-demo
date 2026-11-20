@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@import "../../../../theme.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* 长文排版：正文是这个站点的主角之一 */
+.article-prose {
+  color: var(--color-fg);
+  line-height: 1.9;
+  font-size: 1.0625rem;
+}
+
+.article-prose h1,
+.article-prose h2,
+.article-prose h3 {
+  font-family: var(--font-serif);
+  color: var(--color-fg);
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.article-prose h1 { font-size: 1.75rem; }
+.article-prose h2 { font-size: 1.5rem; }
+.article-prose h3 { font-size: 1.25rem; }
+
+.article-prose p { margin-bottom: 1.5rem; }
+
+.article-prose a {
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 4px;
+}
+
+.article-prose a:hover { text-decoration-color: currentColor; }
+
+.article-prose blockquote {
+  border-left: 2px solid var(--color-kicker);
+  padding: 4px 0 4px 20px;
+  margin: 2rem 0;
+  font-family: var(--font-serif);
+  color: var(--color-fg-2);
+}
+
+.article-prose ul,
+.article-prose ol { margin: 1rem 0 1.5rem 1.5rem; }
+.article-prose ul { list-style-type: disc; }
+.article-prose ol { list-style-type: decimal; }
+.article-prose li { margin-bottom: 0.5rem; }
+.article-prose li::marker { color: var(--color-fg-3); }
+
+.article-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2rem 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.article-prose th,
+.article-prose td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+}
+
+.article-prose th {
+  font-weight: 500;
+  color: var(--color-fg-2);
+  border-bottom-color: var(--color-line-strong);
+}
+
+.article-prose img {
+  border-radius: 12px;
+  max-width: 100%;
+  height: auto;
+  margin: 2rem auto;
+}
+
+.article-prose video,
+.article-prose audio {
+  width: 100%;
+  border-radius: 12px;
+  margin: 2rem 0;
+}
+
+.article-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: var(--color-raised);
+  padding: 2px 6px;
+  border-radius: 4px;
+}

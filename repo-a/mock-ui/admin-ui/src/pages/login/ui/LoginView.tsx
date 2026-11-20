@@ -1,0 +1,126 @@
+import React, { useState } from 'react';
+import type { LoginCredentials } from '../../../entities/session';
+import { errorMessage } from '../../../shared/api';
+import { ui } from '../../../shared/ui';
+import { AlertCircle } from 'lucide-react';
+
+interface LoginViewProps {
+  onLogin: (credentials: LoginCredentials) => Promise<void>;
+}
+
+// 仅 dev 环境预置的演示账号（见 mock-ui/AGENTS.md）
+const DEMO_ACCOUNTS = [
+  { username: 'superadmin', password: 'DevSuperAdmin123', role: '平台超级管理员' },
+  { username: 'demo-admin', password: 'DevDemoPassword123', role: '站点管理员' },
+  { username: 'demo-editor', password: 'DevDemoPassword123', role: '编辑' },
+  { username: 'demo-auditor', password: 'DevDemoPassword123', role: '审核员' },
+];
+
+export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
+  const [username, setUsername] = useState('demo-editor');
+  const [password, setPassword] = useState('DevDemoPassword123');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      await onLogin({ username, password });
+    } catch (err: unknown) {
+      setError(errorMessage(err, '登录失败，请检查账号密码'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFillDemo = (u: string, p: string) => {
+    setUsername(u);
+    setPassword(p);
+    setError(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="w-8 h-8 rounded-lg bg-forest text-white grid place-items-center font-serif text-base font-semibold"
+          >
+            T
+          </span>
+          <span className="font-serif text-lg font-semibold text-fg">TripCRM CMS</span>
+        </div>
+        <h1 className="mt-8 font-serif text-2xl font-semibold text-fg">登录内容管理后台</h1>
+        <p className="mt-2 text-sm text-fg-2">撰写、审校、发布稿件，并管理站点与成员</p>
+
+        <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
+          {error && (
+            <div className={ui.noticeDanger} role="alert">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="login-username" className={ui.label}>
+              用户名
+            </label>
+            <input
+              id="login-username"
+              type="text"
+              autoComplete="username"
+              required
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              className={`${ui.input} h-10`}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="login-password" className={ui.label}>
+              密码
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className={`${ui.input} h-10`}
+            />
+          </div>
+
+          <button type="submit" disabled={loading} className={`${ui.btnPrimary} w-full h-10`}>
+            {loading ? '正在登录' : '登录'}
+          </button>
+        </form>
+
+        {/* 开发环境演示账号 */}
+        <div className="mt-10 pt-6 border-t border-line">
+          <div className="text-meta text-fg-3">开发环境演示账号，点击填入</div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {DEMO_ACCOUNTS.map(a => (
+              <button
+                key={a.username}
+                type="button"
+                onClick={() => handleFillDemo(a.username, a.password)}
+                aria-pressed={username === a.username}
+                className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                  username === a.username ? 'border-forest/40 bg-forest-soft' : 'border-line bg-surface hover:bg-raised'
+                }`}
+              >
+                <div className="font-mono text-meta text-fg">{a.username}</div>
+                <div className="mt-0.5 text-xs text-fg-3">{a.role}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

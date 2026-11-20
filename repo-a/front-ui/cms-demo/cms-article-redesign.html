@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>文章详情 — 花田日和（静态演示）</title>
+    <link rel="stylesheet" href="cms-demo.css" />
+    <link rel="stylesheet" href="cms-redesign.css" />
+  </head>
+  <body class="redesign">
+    <a class="skip-link" href="#main">跳转至正文</a>
+    <div id="site-topbar"></div>
+
+    <main class="container" id="main">
+      <div class="layout">
+        <aside class="sidebar">
+          <h3>栏目</h3>
+          <ul id="column-nav"></ul>
+          <p class="note">“阅读是通往别处的门。”</p>
+        </aside>
+        <div id="article-root"></div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="cms-demo.js"></script>
+    <script src="cms-redesign.js"></script>
+    <script>
+      (function () {
+        const D = window.CMS_DEMO;
+        D.restoreTheme();
+        document.getElementById("site-topbar").innerHTML = D.topbar("cms-articles.html");
+        document.getElementById("site-footer").innerHTML = D.footer();
+
+        document.getElementById("column-nav").innerHTML = D.columns
+          .map(
+            (c) =>
+              '<li><a href="cms-articles.html?column=' + encodeURIComponent(c.code) + '">' + D.esc(c.name) + "</a></li>"
+          )
+          .join("");
+
+        const slug = new URLSearchParams(location.search).get("slug");
+        const article = slug ? D.bySlug(slug) : null;
+        const root = document.getElementById("article-root");
+
+        if (!article) {
+          root.innerHTML =
+            '<p class="notice">未找到该文章，请从 <a href="cms-articles.html">文章列表</a> 进入。</p>';
+          D.mount();
+          return;
+        }
+
+        const paragraphs = [
+          article.summary,
+          "这是一段示例正文，用来演示正文的排版层级、段间距与行高。真实内容由后台撰写并通过 Markdown 渲染后输出。",
+          "演示站内的所有文章、栏目与标签都是示例数据，不代表真实站点内容；版式与交互保持与线上前台一致。",
+          article.accessPolicy === "PROTECTED"
+            ? "该文章为订阅可见内容，演示页直接展示完整正文以便查看排版效果。"
+            : "欢迎在文末留言，编辑部会挑选部分来信分享在下期特刊里。",
+        ];
+
+        const related = D.related(article.columnCode, article.slug);
+
+        root.innerHTML =
+          '<p class="breadcrumb">首页 <span>/</span> ' +
+          D.esc(D.columnName(article.columnCode)) +
+          " <span>/</span> 正文</p>" +
+          '<article>' +
+          '<p class="kicker">' + D.esc(D.columnName(article.columnCode)) + "</p>" +
+          '<h1 class="serif" style="font-size:24px;line-height:1.3;margin:8px 0 10px;font-weight:600">' +
+          D.esc(article.title) +
+          "</h1>" +
+          '<p class="meta">' +
+          "<span>" + D.formatDate(article.publishedAt) + "</span>" +
+          "<span>" + D.viewsLabel(article.views) + "</span>" +
+          '<span class="tag">' + (article.accessPolicy === "PROTECTED" ? "订阅可见" : "公开") + "</span>" +
+          "</p>" +
+          '<div style="margin-top:16px;border-radius:4px;overflow:hidden;background:var(--raised)">' +
+          '<img src="' + D.coverOrPlaceholder(article) + '" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover">' +
+          "</div>" +
+          '<div class="serif" style="font-size:15px;line-height:1.9;margin-top:18px;color:var(--fg-2)">' +
+          paragraphs.map((p) => "<p>" + D.esc(p) + "</p>").join("") +
+          "</div>" +
+          '<div class="tag-list" style="margin-top:18px">' +
+          D.tagsOf(article)
+            .map((t) => '<a href="cms-tags.html?tag=' + encodeURIComponent(t) + '">#' + D.esc(t) + "</a>")
+            .join("") +
+          "</div>" +
+          "</article>" +
+          (related.length
+            ? '<section class="module"><div class="module-head"><div><p class="kicker">相关阅读</p><h2>同栏目文章</h2></div></div>' +
+              '<div class="card-grid">' + related.map(D.card).join("") + "</div></section>"
+            : "");
+
+        D.mount();
+      })();
+    </script>
+  </body>
+</html>

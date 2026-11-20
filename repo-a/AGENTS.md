@@ -1,0 +1,139 @@
+# AGENTS.md — cms-server
+
+Take Chinese(中文) as the primary language for the interactions to the AI agent.
+
+## Project
+`cms-server`: multi-site headless CMS.
+- Group `cn.tripcrm.cms`; root package `cn.tripcrm.cms.server`
+- Java 25 (Gradle Toolchain), Spring Boot 4.1.x, Gradle Kotlin DSL
+- PostgreSQL + Spring Data JPA; Flyway is the only schema authority; Hibernate `ddl-auto=none`
+- Spring Security 7; Redis-backed cookie sessions (Spring Session)
+- Spring Cache, Actuator, springdoc-openapi
+- Virtual threads for request processing; HikariCP max pool size 20
+- Lombok annotation processing
+- Companion Web UIs under `mock-ui/`: `frontend-ui` (port 5173) and `admin-ui` (port 5174) with React 19 + TypeScript + Vite + Tailwind CSS v4
+
+Do not change dependency versions, container images, build settings, or connection-pool settings unless explicitly required.
+
+## Commands
+Docker must be running before `./gradlew test`.
+```bash
+./gradlew build          # runs `check`, which also runs `mediaHeapUploadTest` in a separate 320m-heap JVM
+./gradlew test
+./gradlew test --tests "cn.tripcrm.cms.server.<ClassName>"
+./gradlew test --tests "cn.tripcrm.cms.server.<ClassName>.<methodName>"
+./gradlew bootJar
+
+# Local dev: Postgres :5433, Redis :6380, Nginx media :8081
+docker compose -f docker-compose.dev.yml up -d
+POSTGRES_URL=jdbc:postgresql://localhost:5433/cms_dev REDIS_PORT=6380 \
+  ./gradlew bootRun --args='--spring.profiles.active=dev'   # serves on :38080
+```
+The `dev` profile defaults to Postgres 5432 / Redis 6379; override them as above when using `docker-compose.dev.yml`. The `dev` profile also seeds demo data (`common/seed`).
+
+## Mock UI (Frontends)
+Before working under `mock-ui/`, read `mock-ui/AGENTS.md`: commands, proxy/ports, auth/CSRF wiring, demo accounts.
+
+## Database
+- Every schema change MUST be a Flyway migration.
+- Keep `ddl-auto=none`. Never use Hibernate/JPA to create or update schema.
+- DB concurrency is bounded by the 20-connection pool; virtual threads do not increase DB capacity.
+- Do not hold transactions while waiting on unrelated concurrent work.
+
+## Logging and Security
+Default profile MUST NOT log: SQL, parameter bindings, request bodies, secrets/tokens/credentials/password hashes. MUST NOT write application logs to files.
+- Keep dev diagnostics only in `application-dev.yml`; never enable them in default or production config.
+
+## Testing
+HTTP seam tests (`src/test/java/.../support/HttpApiSeamTest.java`) use:
+- Real Spring application context
+- Testcontainers `postgres:17` and `redis:7-alpine`
+- Real `java.net.http.HttpClient`
+
+Tests run concurrently (`src/test/resources/junit-platform.properties`). `MethodLevelIsolationExtension` gives each test method its own Flyway-migrated schema and Redis key prefix, so tests stay independent; use `uniqueSiteCode(...)` for site codes.
+
+Rules:
+- Test end-to-end HTTP behavior through the HTTP seam; do not replace it with mocked controller/repository tests.
+- Add or update tests when behavior changes.
+- Run the smallest relevant test first, then broader tests when practical.
+
+## Architecture (DDD, SOLID, SRP)
+- Domain: owns business rules, invariants, state transitions.
+- Application services: orchestrate use cases and ports.
+- Controllers: HTTP, validation, mapping only.
+- Infrastructure: persistence and external adapters.
+- No Spring, JPA, Redis, or HTTP types in the domain layer.
+- Prefer immutable, behavior-carrying objects with small APIs.
+- Split responsibilities into focused validators, mappers, assemblers, factories, policies, domain services, application services, repository adapters.
+- See `docs/coding-rule/java.md` for the concrete DDD rules (named predicates, typed failures, atomic invariants, conflict translation).
+
+Do not create: anemic domain models, business logic in controllers, giant/multi-purpose classes or methods, domain behavior in static utilities, unnecessary abstractions.
+
+## Package Structure (Package by Feature)
+Organized by feature / business capability (vertical slices):
+```text
+cn.tripcrm.cms.server
+├── <feature>       # e.g., article, column, homepage, media, site, staff, tag
+│   ├── domain          # entities, value objects, aggregates, events, policies, domain services, repository ports
+│   ├── application     # use cases, application services, commands, queries, transactions, port orchestration
+│   ├── infrastructure  # JPA entities, repository adapters, caches, feature external adapters
+│   └── interfaces      # controllers, DTOs, validation, mapping, HTTP exception handling (or api)
+└── common          # shared cross-cutting concerns: platform security, request context, shared configs, base web responses
+```
+- Package by feature: group by business capability at the top level; keep DDD layers internal to each feature package.
+- Dependencies within a feature point inward: `interfaces -> application -> domain`; `infrastructure -> application/domain`.
+- Cross-feature dependencies: communicate only via application services or domain ports; never access another feature's internal infrastructure or controllers directly. Do not introduce circular dependencies between features.
+- Cross-cutting concerns (e.g., security context, shared error handling, framework configs) reside in `common`.
+- Wire adapters through Spring configuration.
+- Use `api` instead of `interfaces` only if the module already does; never mix both within the same feature.
+
+## Java 25
+- Use records, sealed types, pattern matching, enhanced `switch`, text blocks, virtual threads, structured concurrency, `ScopedValue` when they improve clarity or correctness — not for novelty.
+- Prefer records for immutable DTOs, commands, queries, events.
+- No deprecated APIs.
+- Do not change Toolchain, compiler flags, or preview settings unless explicitly required.
+- Use `StructuredTaskScope` only if the current build supports it.
+
+## Concurrency
+- Blocking concurrent work: `Executors.newVirtualThreadPerTaskExecutor()`, `Thread.startVirtualThread(...)`, or Spring-managed virtual-thread executors.
+- Use `StructuredTaskScope` for supported fan-out/join workflows.
+- Every concurrent workflow MUST define: concurrency bounds, timeouts, cancellation, exception propagation, resource cleanup.
+- Do not: create ad hoc platform-thread pools, add executors without documented need, start unbounded work, wait indefinitely, share mutable non-thread-safe state, assume virtual threads increase DB capacity.
+
+## Request Context
+- Use `ScopedValue` for project-owned immutable request context: current user, current site/tenant, correlation ID.
+- No custom `ThreadLocal` propagation for these values.
+- Replace project-owned `ThreadLocal` context only when compatible and within task scope.
+- Do not modify context handling inside Spring, logging frameworks, or third-party libraries.
+
+## Multi-Site Rules
+This file does NOT define: site/tenant relationships, data isolation, cache/session isolation, authorization boundaries, site-context resolution.
+Before changing these areas:
+1. Read the relevant issue and specification.
+2. Check `GLOSSARY.md` and `docs/adr/`.
+3. Reuse existing terminology and behavior.
+4. Ask for clarification if still undefined.
+
+Never invent tenancy or isolation rules.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked as local Markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+This repo uses single-context domain docs in root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
+
+## Execution Rules
+- Make only task-required changes.
+- Do not guess business, security, persistence, tenancy, or compatibility rules.
+- Ask before any undefined decision affecting domain model, schema, security, public API, or compatibility.
+- Add/update tests when behavior changes; run relevant tests after changes.
+- Report executed commands, actual results, and unverified items accurately.
+- Never claim an unexecuted build, test, or validation passed.

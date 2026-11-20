@@ -1,0 +1,33 @@
+# 本地开发档：./gradlew bootRun --args='--spring.profiles.active=dev'
+# 打开 SQL 与参数绑定日志，并把日志同时写进文件，方便对着库核对行为。
+# 默认档不带这些：SQL 参数里含密码散列等内容，生产不允许落盘。
+#
+# 连接默认值仍是 localhost:5432/6379；仓库自有的 docker-compose.dev.yml 映射到
+# 5433/6380（避开相邻项目），使用它时需以 POSTGRES_URL / REDIS_PORT 覆盖（沿用默认档同一组变量名）。
+# 集成测试不走这里，由 Testcontainers 随机端口注入。
+server:
+  port: ${SERVER_PORT:38080}
+spring:
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/cms_dev}
+  data:
+    redis:
+      port: ${REDIS_PORT:6379}
+
+cms:
+  security:
+    super-admin:
+      # 仅本地开发档的演示口令；生产档没有这个默认值，必须通过环境变量注入。
+      password: ${CMS_SUPER_ADMIN_PASSWORD:DevSuperAdmin123}
+    cors:
+      # 本地开发档允许前端开发服务器跨源请求；生产档不在此配置，从环境变量注入。
+      allowed-origins: ${CMS_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174}
+
+logging:
+  level:
+    org.hibernate:
+      sql: INFO
+      orm.jdbc.bind: INFO
+    cn.tripcrm.cms: INFO
+  file:
+    name: build/app.log

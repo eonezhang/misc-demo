@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>文章列表 — 花田日和（静态演示）</title>
+    <link rel="stylesheet" href="cms-demo.css" />
+    <link rel="stylesheet" href="cms-redesign.css" />
+  </head>
+  <body class="redesign">
+    <a class="skip-link" href="#main">跳转至正文</a>
+    <div id="site-topbar"></div>
+
+    <main class="container" id="main">
+      <div class="layout">
+        <aside class="sidebar">
+          <h3>栏目</h3>
+          <ul id="column-nav"></ul>
+          <p class="note">“好内容值得慢慢读。”</p>
+        </aside>
+        <div>
+          <p class="breadcrumb">首页 <span>/</span> 文章</p>
+          <div class="module-head" style="margin-bottom:20px">
+            <div>
+              <p class="kicker">全部文章</p>
+              <h2 id="list-title">最新发布</h2>
+            </div>
+            <p class="meta" id="list-count"></p>
+          </div>
+          <div id="list"></div>
+          <p class="notice">演示页使用内联示例数据，支持通过 <code>?column=</code> 过滤栏目。</p>
+        </div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="cms-demo.js"></script>
+    <script src="cms-redesign.js"></script>
+    <script>
+      (function () {
+        const D = window.CMS_DEMO;
+        D.restoreTheme();
+        document.getElementById("site-topbar").innerHTML = D.topbar("cms-articles.html");
+        document.getElementById("site-footer").innerHTML = D.footer();
+
+        document.getElementById("column-nav").innerHTML = D.columns
+          .map(
+            (c) =>
+              '<li><a href="cms-articles.html?column=' + encodeURIComponent(c.code) + '">' + D.esc(c.name) + "</a></li>"
+          )
+          .join("");
+
+        const params = new URLSearchParams(location.search);
+        const column = params.get("column");
+        const items = column ? D.articles.filter((a) => a.columnCode === column) : D.articles;
+
+        document.getElementById("list-title").textContent = column
+          ? D.columnName(column)
+          : "最新发布";
+        document.getElementById("list-count").textContent = "共 " + items.length + " 篇";
+
+        document.getElementById("list").innerHTML = items.length
+          ? '<div class="card-grid">' + items.map(D.card).join("") + "</div>"
+          : '<p class="notice">该栏目下暂无文章。</p>';
+
+        D.mount();
+      })();
+    </script>
+  </body>
+</html>

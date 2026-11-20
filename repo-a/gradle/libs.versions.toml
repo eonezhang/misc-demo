@@ -1,0 +1,43 @@
+[versions]
+springdoc = "3.2.0"
+# Mirrors the version spring-boot-dependencies 4.1.2 imports transitively via testcontainers-bom;
+# the dependency-management plugin does not follow that nested import for direct coordinates.
+testcontainers = "2.0.5"
+testcontainers-redis = "2.2.4"
+webp-imageio = "0.1.6"
+
+[libraries]
+# Spring Boot starters (versions managed by the Spring Boot BOM via dependencyManagement)
+spring-boot-starter-actuator = { group = "org.springframework.boot", name = "spring-boot-starter-actuator" }
+spring-boot-starter-cache = { group = "org.springframework.boot", name = "spring-boot-starter-cache" }
+spring-boot-starter-data-jpa = { group = "org.springframework.boot", name = "spring-boot-starter-data-jpa" }
+spring-boot-starter-flyway = { group = "org.springframework.boot", name = "spring-boot-starter-flyway" }
+spring-boot-starter-restclient = { group = "org.springframework.boot", name = "spring-boot-starter-restclient" }
+spring-boot-starter-security = { group = "org.springframework.boot", name = "spring-boot-starter-security" }
+spring-boot-starter-session-data-redis = { group = "org.springframework.boot", name = "spring-boot-starter-session-data-redis" }
+spring-boot-starter-webmvc = { group = "org.springframework.boot", name = "spring-boot-starter-webmvc" }
+springdoc-openapi-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine" }
+lombok = { group = "org.projectlombok", name = "lombok" }
+postgresql = { group = "org.postgresql", name = "postgresql" }
+flyway-database-postgresql = { group = "org.flywaydb", name = "flyway-database-postgresql" }
+# JDK ImageIO 不含 webp 编解码器；提供 ImageIO reader/writer（媒体缩略图）
+webp-imageio = { group = "org.sejda.imageio", name = "webp-imageio", version.ref = "webp-imageio" }
+
+# Spring Boot test starters
+spring-boot-starter-actuator-test = { group = "org.springframework.boot", name = "spring-boot-starter-actuator-test" }
+spring-boot-starter-cache-test = { group = "org.springframework.boot", name = "spring-boot-starter-cache-test" }
+spring-boot-starter-data-jpa-test = { group = "org.springframework.boot", name = "spring-boot-starter-data-jpa-test" }
+spring-boot-starter-restclient-test = { group = "org.springframework.boot", name = "spring-boot-starter-restclient-test" }
+spring-boot-starter-security-test = { group = "org.springframework.boot", name = "spring-boot-starter-security-test" }
+spring-boot-starter-session-data-redis-test = { group = "org.springframework.boot", name = "spring-boot-starter-session-data-redis-test" }
+spring-boot-starter-webmvc-test = { group = "org.springframework.boot", name = "spring-boot-starter-webmvc-test" }
+spring-boot-testcontainers = { group = "org.springframework.boot", name = "spring-boot-testcontainers" }
+testcontainers-junit-jupiter = { group = "org.testcontainers", name = "testcontainers-junit-jupiter", version.ref = "testcontainers" }
+testcontainers-postgresql = { group = "org.testcontainers", name = "testcontainers-postgresql", version.ref = "testcontainers" }
+testcontainers-redis = { module = "com.redis:testcontainers-redis", version.ref = "testcontainers-redis" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version = "4.1.2" }
+spring-dependency-management = { id = "io.spring.dependency-management", version = "1.1.7" }
