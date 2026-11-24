@@ -23,12 +23,20 @@ const DOT: Record<Tone, string> = {
   rejected: 'bg-status-rejected',
 };
 
+const MARK: Record<Tone, string> = {
+  live: 'bg-success-surface text-success-ink',
+  review: 'bg-info-surface text-info-ink',
+  scheduled: 'bg-info-surface text-info-ink',
+  draft: 'bg-warning-surface text-warning-ink',
+  rejected: 'bg-danger-surface text-danger-ink',
+};
+
 export const StatusDot: React.FC<{ tone: Tone; className?: string }> = ({ tone, className = '' }) => (
-  <span aria-hidden className={`inline-block w-[var(--spacing-6)] h-[var(--spacing-6)] rounded-full shrink-0 ${DOT[tone]} ${className}`} />
+  <span aria-hidden="true" className={`inline-block size-[var(--spacing-6)] shrink-0 rounded-circle ${DOT[tone]} ${className}`} />
 );
 
 const Mark: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, children }) => (
-  <span className="inline-flex items-center gap-[var(--spacing-6)] h-[var(--spacing-24)] px-[var(--spacing-8)] rounded-md bg-raised text-xs text-fg-2 whitespace-nowrap">
+  <span className={`inline-flex shrink-0 items-center gap-[var(--spacing-6)] whitespace-nowrap rounded-pill px-[var(--spacing-10)] py-[var(--spacing-4)] text-xs font-semibold ${MARK[tone]}`}>
     <StatusDot tone={tone} />
     {children}
   </span>

@@ -30,8 +30,8 @@
 | `--ds-tracking-{name}` | `--tracking-{name}` | `tracking-{name}` | `tracking-snug` |
 | `--ds-ease-{name}` | `--ease-{name}` | `ease-{name}` | `ease-base` |
 | `--ds-duration-{name}` | `--duration-{name}` | `duration-{name}` | `duration-fast` |
-| `--ds-bp-{name}` | `--breakpoint-{name}` | `{name}:` 变体 | `md:grid-cols-2`（md = **820px**） |
-| `--ds-z-{name}` | `--z-{name}` | 无原生类，用 `z-[var(--z-name)]` | `z-[var(--z-modal)]` |
+| `--ds-bp-{name}` | `--breakpoint-{name}` | `{name}:` 变体 | `md:grid-cols-2`（md = **760px**） |
+| `--ds-z-{name}` | `--z-{name}` + `--z-index-{name}` | `z-{name}` | `--z-index-sidebar` → `z-sidebar`；`--z-index-*` 是 Tailwind v4 必需命名空间 |
 | `--ds-nav-item-height` 等组件规格 | `--button-height-md` 等 | 无原生类，用 `h-[var(--button-height-md)]` | 见 tokens.css 末段 |
 | `--ds-btn-disabled-opacity` | `--button-disabled-opacity` | 无原生类，用 `disabled:opacity-[var(--button-disabled-opacity)]` | `.48`，禁用态只用 opacity 不换色（B1）|
 
@@ -92,7 +92,7 @@ Tailwind 默认 `p-2` = 8px。本系统 **`p-2` = 2px**（`--spacing-2: 2px`）�
 |---|---|---|
 | 字号 md | 14px | 14px（一致），但 Tailwind 默认 `text-md` 不存在，本层新增 |
 | 字号 sm | 13px | 13px（覆盖 Tailwind 默认 14px） |
-| 断点 md | 820px | **820px**（覆盖 Tailwind 默认 768px） |
+| 断点 md | 760px | **760px**（文章表在此切换为卡片） |
 | 间距 `p-2` | 2px | 2px（覆盖 Tailwind 默认 8px） |
 | 字重 `font-medium` | 550 | 550（覆盖默认 500）；`font-semibold` = 700（覆盖默认 600） |
 | 焦点环 | 3px 实色 accent + 2px offset | 同，写在 `index.css` 的 `:focus-visible` |

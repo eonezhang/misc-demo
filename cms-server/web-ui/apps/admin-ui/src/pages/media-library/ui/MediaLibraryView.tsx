@@ -15,6 +15,9 @@ import {
   ExternalLink,
   ArrowLeft,
   ArrowRight,
+  Files,
+  Images,
+  Film,
 } from 'lucide-react';
 
 interface MediaLibraryViewProps {
@@ -71,6 +74,8 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
   onCopySnippet,
 }) => {
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
+  const imageCount = data.items.filter(item => item.type === 'IMAGE').length;
+  const audioVideoCount = data.items.length - imageCount;
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;
@@ -83,8 +88,10 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
     <div className="space-y-[var(--spacing-24)]">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      <PageHeader
-        title="媒体素材库"
+      <div>
+        <p className="mb-[var(--spacing-6)] text-xs font-bold text-accent">内容管理</p>
+        <PageHeader
+        title="媒体库"
         description={
           <>
             上传后由服务端生成缩略图并直接分发，正文统一以 <span className="font-mono text-fg">media://</span> 占位引用
@@ -104,11 +111,30 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
               />
             </label>
           )
-        }
-      />
+          }
+        />
+      </div>
+
+      <section className="grid grid-cols-1 gap-[var(--spacing-14)] sm:grid-cols-3" aria-label="媒体库概览">
+        {[
+          { label: '全部素材', value: data.total, icon: Files, tone: 'bg-aux-pink text-aux-pink-ink' },
+          { label: '当前页图片', value: imageCount, icon: Images, tone: 'bg-aux-blue text-aux-blue-ink' },
+          { label: '当前页音视频', value: audioVideoCount, icon: Film, tone: 'bg-aux-apricot text-aux-apricot-ink' },
+        ].map(stat => (
+          <div key={stat.label} className={`${ui.card} flex items-center gap-[var(--spacing-12)] p-[var(--spacing-16)]`}>
+            <span className={`grid size-[var(--spacing-40)] shrink-0 place-items-center rounded-md ${stat.tone}`}>
+              <stat.icon className="size-[var(--icon-size-md)]" strokeWidth={1.8} aria-hidden="true" />
+            </span>
+            <span>
+              <strong className="block text-xl text-ink tabular-nums">{stat.value}</strong>
+              <small className="text-xs text-ink-tertiary">{stat.label}</small>
+            </span>
+          </div>
+        ))}
+      </section>
 
       {/* 筛选与检索工具栏 */}
-      <div className="flex flex-col sm:flex-row gap-[var(--spacing-16)] items-stretch sm:items-center justify-between">
+      <div className={`${ui.card} flex flex-col gap-[var(--spacing-16)] p-[var(--spacing-16)] sm:flex-row sm:items-center sm:justify-between`}>
         <div className="flex items-center gap-[var(--spacing-8)] flex-1">
           <div className="relative flex-1 max-w-sm">
             <Search
@@ -167,13 +193,13 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({
       ) : data.items.length === 0 ? (
         <div className={`${ui.card} ${ui.empty}`}>暂无匹配的媒体文件，可在右上角上传素材</div>
       ) : viewMode === 'card' ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-[var(--spacing-16)]">
+        <div className="grid grid-cols-2 gap-[var(--spacing-14)] md:grid-cols-3 xl:grid-cols-4">
           {data.items.map(item => (
             <div
               key={item.id}
               className={`${ui.card} p-[var(--spacing-8)] flex flex-col transition-colors duration-150 hover:border-line-strong`}
             >
-              <div className="aspect-square rounded bg-raised relative overflow-hidden flex items-center justify-center">
+              <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-sm bg-sunken">
                 {hasPreview(item) ? (
                   <img src={item.thumbnailUrl || item.url} alt={item.originalFilename} className="w-full h-full object-cover" />
                 ) : item.type === 'VIDEO' ? (

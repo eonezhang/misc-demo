@@ -11,7 +11,7 @@ import {
 import { formatDateTime } from '@/shared/lib';
 import { PageHeader, ToastContainer, ui, type ToastMessage } from '@/shared/ui';
 import { INITIAL_REVIEW_DECISION_FORM, type ReviewDecisionForm } from '../model/reviewDecision';
-import { Calendar, History, ShieldAlert, X } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock3, FileStack, History, ShieldAlert, UserRoundX, X } from 'lucide-react';
 
 interface ReviewQueueViewProps {
   queue: AdminArticle[];
@@ -100,12 +100,36 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
   const revisionReviewState = selectedArticle
     ? selectedArticle.activeRevision?.reviewState || selectedArticle.reviewState
     : undefined;
+  const selfSubmittedCount = queue.filter(item => currentStaffId != null && currentStaffId === item.authorId).length;
+  const reviewableCount = Math.max(0, queue.length - selfSubmittedCount);
+  const reviewStats = [
+    { label: '待审核', value: total, detail: '等待处理的全部稿件', icon: Clock3, tone: 'bg-aux-blue text-aux-blue-ink' },
+    { label: '当前页', value: queue.length, detail: '本次加载的任务', icon: FileStack, tone: 'bg-aux-pink text-aux-pink-ink' },
+    { label: '本人提交', value: selfSubmittedCount, detail: '不得审核自己的稿件', icon: UserRoundX, tone: 'bg-aux-apricot text-aux-apricot-ink' },
+    { label: '可处理', value: reviewableCount, detail: '当前页可独立审校', icon: CheckCircle2, tone: 'bg-aux-mint text-aux-mint-ink' },
+  ];
 
   return (
     <div className="space-y-[var(--spacing-24)]">
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
-      <PageHeader title="待审任务队列" description="按提审时间倒序排列，在此对送审稿件进行冻结审校与发布裁决" />
+      <div>
+        <p className="mb-[var(--spacing-6)] text-xs font-bold text-accent">内容管理</p>
+        <PageHeader title="文章审核" description="审阅待发布内容，记录审核裁决并通过或驳回作者提交的文章。" />
+      </div>
+
+      <section className="grid grid-cols-1 gap-[var(--spacing-14)] sm:grid-cols-2 xl:grid-cols-4" aria-label="审核概览">
+        {reviewStats.map(stat => (
+          <div key={stat.label} className={`${ui.card} p-[var(--spacing-20)]`}>
+            <span className={`grid size-[var(--spacing-40)] place-items-center rounded-md ${stat.tone}`}>
+              <stat.icon className="size-[var(--icon-size-md)]" strokeWidth={1.8} aria-hidden="true" />
+            </span>
+            <p className="mt-[var(--spacing-14)] text-sm text-ink-tertiary">{stat.label}</p>
+            <strong className="mt-[var(--spacing-4)] block text-[calc(var(--spacing)*30)] font-semibold leading-none text-ink tabular-nums">{loading ? '—' : stat.value}</strong>
+            <p className="mt-[var(--spacing-8)] text-xs text-ink-tertiary">{stat.detail}</p>
+          </div>
+        ))}
+      </section>
 
       {/* 待审队列列表 */}
       <section className={`${ui.card} overflow-hidden`}>
@@ -130,8 +154,15 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
               return (
                 <li
                   key={item.id}
-                  className="px-[var(--spacing-20)] py-[var(--spacing-16)] flex flex-col sm:flex-row sm:items-center justify-between gap-[var(--spacing-16)] border-b border-line last:border-b-0 transition-colors duration-150 hover:bg-raised/60"
+                  className="flex flex-col gap-[var(--spacing-14)] border-b border-border-subtle px-[var(--spacing-20)] py-[var(--spacing-16)] transition-colors duration-150 last:border-b-0 hover:bg-surface-hover sm:flex-row sm:items-center"
                 >
+                  {item.coverMediaUrl ? (
+                    <img src={item.coverMediaUrl} alt="" loading="lazy" width={104} height={76} className="h-[56px] w-[72px] shrink-0 rounded-md border border-border-subtle object-cover sm:h-[76px] sm:w-[104px]" />
+                  ) : (
+                    <span className="grid h-[56px] w-[72px] shrink-0 place-items-center rounded-md border border-border-subtle bg-sunken sm:h-[76px] sm:w-[104px]" aria-hidden="true">
+                      <FileStack className="size-[var(--icon-size-lg)] text-ink-tertiary" strokeWidth={1.5} />
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-[var(--spacing-8)] flex-wrap">
                       <span className="text-sm font-medium text-fg">{item.title}</span>

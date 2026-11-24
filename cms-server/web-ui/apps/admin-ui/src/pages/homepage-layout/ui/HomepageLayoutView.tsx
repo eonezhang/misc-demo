@@ -219,7 +219,7 @@ export const HomepageLayoutView: React.FC<HomepageLayoutViewProps> = ({
                                 aria-pressed={Boolean(selected.banner)}
                                 className={`inline-flex items-center h-[var(--spacing-28)] px-[var(--spacing-8)] rounded-md text-xs shrink-0 transition-colors duration-150 ${
                                   selected.banner
-                                    ? 'bg-forest text-white hover:bg-forest-deep'
+                                    ? 'bg-accent text-on-accent hover:bg-accent-hover'
                                     : 'bg-surface text-fg-2 border border-line-strong hover:bg-raised'
                                 }`}
                               >

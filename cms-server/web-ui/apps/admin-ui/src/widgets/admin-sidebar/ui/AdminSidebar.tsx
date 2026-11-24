@@ -6,9 +6,12 @@ import { AdminSidebarView } from './AdminSidebarView';
 
 interface AdminSidebarProps {
   open: boolean;
+  collapsed: boolean;
+  onRequestExpand: () => void;
+  onNavigate: () => void;
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ open }) => {
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, collapsed, onRequestExpand, onNavigate }) => {
   const { hasPermission, isSuperAdmin } = useSession();
   const { pathname } = useLocation();
 
@@ -26,5 +29,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ open }) => {
     [pathname]
   );
 
-  return <AdminSidebarView open={open} sections={sections} isActive={isActive} />;
+  return (
+    <AdminSidebarView
+      open={open}
+      collapsed={collapsed}
+      sections={sections}
+      isActive={isActive}
+      onRequestExpand={onRequestExpand}
+      onNavigate={onNavigate}
+    />
+  );
 };

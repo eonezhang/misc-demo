@@ -181,7 +181,7 @@ export const PlatformRolesView: React.FC<PlatformRolesViewProps> = ({
                       ) : (
                         <span
                           className={`w-[var(--spacing-16)] h-[var(--spacing-16)] rounded flex items-center justify-center border transition-colors duration-150 ${
-                            isChecked ? 'bg-forest border-forest text-white' : 'bg-surface border-line-strong'
+                            isChecked ? 'border-accent bg-accent text-on-accent' : 'bg-surface border-line-strong'
                           }`}
                         >
                           {isChecked && <Check className="w-[var(--spacing-12)] h-[var(--spacing-12)]" strokeWidth={2.5} />}

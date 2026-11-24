@@ -47,14 +47,18 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-[var(--spacing-10)]">
           <span
-            aria-hidden
-            className="w-[var(--spacing-32)] h-[var(--spacing-32)] rounded-lg bg-forest text-white grid place-items-center font-serif text-base font-semibold"
+            aria-hidden="true"
+            className="grid size-[var(--spacing-32)] -rotate-3 place-items-center rounded-md bg-accent text-on-accent"
           >
-            T
+            <span className="flex flex-col gap-[var(--spacing-4)]">
+              <span className="block h-[3px] w-[var(--spacing-14)] rounded-pill bg-current" />
+              <span className="block h-[3px] w-[var(--spacing-18)] rounded-pill bg-current" />
+              <span className="block h-[3px] w-[var(--spacing-10)] rounded-pill bg-current" />
+            </span>
           </span>
-          <span className="font-serif text-lg font-semibold text-fg">TripCRM CMS</span>
+          <span className="text-xl font-bold text-ink">知间 <span className="text-sm text-ink-tertiary">CMS</span></span>
         </div>
-        <h1 className="mt-[var(--spacing-32)] font-serif text-2xl font-semibold text-fg">登录内容管理后台</h1>
+        <h1 className="mt-[var(--spacing-32)] text-3xl font-semibold text-ink">登录内容管理后台</h1>
         <p className="mt-[var(--spacing-8)] text-sm text-fg-2">撰写、审校、发布稿件，并管理站点与成员</p>
 
         <form className="mt-[var(--spacing-32)] space-y-[var(--spacing-16)]" onSubmit={handleSubmit}>

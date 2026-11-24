@@ -4,10 +4,11 @@ import { useLogout } from '@/features/auth';
 import { AdminHeaderView } from './AdminHeaderView';
 
 interface AdminHeaderProps {
+  sidebarExpanded: boolean;
   onToggleSidebar: () => void;
 }
 
-export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => {
+export const AdminHeader: React.FC<AdminHeaderProps> = ({ sidebarExpanded, onToggleSidebar }) => {
   const { identity, currentSite, setCurrentSite, roleInCurrentSite, isSuperAdmin } = useSession();
   const logout = useLogout();
 
@@ -22,6 +23,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
       siteName={membership?.siteName || membership?.siteCode || currentSite}
       roleLabel={isSuperAdmin ? '平台超级管理员' : roleLabel(roleInCurrentSite)}
       isSuperAdmin={isSuperAdmin}
+      sidebarExpanded={sidebarExpanded}
       onSelectSite={setCurrentSite}
       onLogout={logout}
       onToggleSidebar={onToggleSidebar}

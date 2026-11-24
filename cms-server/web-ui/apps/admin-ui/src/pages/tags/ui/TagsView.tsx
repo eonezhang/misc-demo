@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { StatusPill, statusTone } from '../../../components';
 import type { TagItem } from '@/entities/tag';
 import { PageHeader, ToastContainer, ui, type ToastMessage } from '@/shared/ui';
 import { Plus } from 'lucide-react';
@@ -100,15 +101,15 @@ export const TagsView: React.FC<TagsViewProps> = ({
       />
 
       {/* 标签列表 */}
-      <div className={`${ui.card} overflow-hidden`}>
+      <div className="overflow-visible bg-transparent md:overflow-hidden md:rounded-xl md:border md:border-border-subtle md:bg-surface md:shadow-e3">
         {loading ? (
           <div className={ui.empty}>正在加载标签</div>
         ) : tags.length === 0 ? (
           <div className={ui.empty}>暂无标签</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
+          <div className="overflow-visible md:overflow-x-auto">
+            <table className="block w-full md:table">
+              <thead className="hidden md:table-header-group">
                 <tr>
                   <th className={ui.th}>标签名称</th>
                   <th className={ui.th}>归一化标识</th>
@@ -117,66 +118,72 @@ export const TagsView: React.FC<TagsViewProps> = ({
                   <th className={`${ui.th} text-right`}>操作</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="grid gap-[var(--spacing-12)] md:table-row-group">
                 {tags.map(item => (
-                  <tr key={item.id} className={ui.tr}>
-                    <td className={`${ui.td} font-medium text-fg`}>{item.name}</td>
-                    <td className={ui.td}>
-                      <span className="font-mono text-meta text-fg-3">{item.normalizedName}</span>
+                  <tr
+                    key={item.id}
+                    className={`${ui.tr} grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-[var(--spacing-10)] rounded-lg border border-border-subtle bg-surface p-[var(--spacing-16)] shadow-e1 md:table-row md:rounded-none! md:border-0! md:bg-transparent! md:p-0! md:shadow-none!`}
+                  >
+                    <td className={`${ui.td} col-start-1 row-start-1 min-w-0 max-md:border-0! max-md:p-0! font-medium text-ink md:table-cell`}>
+                      <span className="block text-md font-semibold leading-snug break-words">{item.name}</span>
                     </td>
-                    <td className={`${ui.td} tabular-nums`}>{item.referencedCount} 篇</td>
-                    <td className={ui.td}>
-                      {item.active ? (
-                        <span className="inline-flex items-center gap-[var(--spacing-8)] text-fg-2">
-                          <span aria-hidden className="w-[var(--spacing-6)] h-[var(--spacing-6)] rounded-full bg-forest" />
-                          可用
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-[var(--spacing-8)] text-fg-3">
-                          <span aria-hidden className="w-[var(--spacing-6)] h-[var(--spacing-6)] rounded-full bg-fg-3" />
-                          已停用，不可选
-                        </span>
-                      )}
+                    <td className={`${ui.td} col-span-2 max-md:grid! max-md:grid-cols-[var(--spacing-80)_minmax(0,1fr)] max-md:items-baseline max-md:gap-x-[var(--spacing-12)] max-md:border-0! max-md:p-0! md:table-cell`}>
+                      <span className="text-xs text-ink-tertiary md:hidden">归一化标识</span>
+                      <span className="block min-w-0 break-words font-mono text-meta text-ink-tertiary">{item.normalizedName}</span>
                     </td>
-                    <td className={`${ui.td} text-right whitespace-nowrap`}>
+                    <td className={`${ui.td} col-span-2 tabular-nums max-md:grid! max-md:grid-cols-[var(--spacing-80)_minmax(0,1fr)] max-md:items-baseline max-md:gap-x-[var(--spacing-12)] max-md:border-0! max-md:p-0! md:table-cell`}>
+                      <span className="text-xs text-ink-tertiary md:hidden">文章引用</span>
+                      <span className="text-sm text-ink-secondary">{item.referencedCount} 篇</span>
+                    </td>
+                    <td className={`${ui.td} col-start-2 row-start-1 justify-self-end max-md:border-0! max-md:p-0! md:table-cell`}>
+                      <StatusPill
+                        tone={statusTone[item.active ? 'active' : 'inactive']}
+                        title={item.active ? '可用' : '已停用，不可选'}
+                      >
+                        {item.active ? '可用' : '已停用'}
+                      </StatusPill>
+                    </td>
+                    <td className={`${ui.td} col-span-2 text-right whitespace-nowrap max-md:border-0! max-md:p-0! ${canManage ? '' : 'max-md:hidden'} md:table-cell`}>
                       {canManage && (
-                        <div className="inline-flex items-center gap-[var(--spacing-4)]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTagName(item.name);
-                              setRenameModal(item);
-                            }}
-                            className={`${ui.btnGhost} ${ui.sm}`}
-                          >
-                            重命名
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMergeModal(item);
-                              setTargetTagId(undefined);
-                            }}
-                            className={`${ui.btnGhost} ${ui.sm}`}
-                          >
-                            合并
-                          </button>
-                          {item.active && (
+                        <div className="border-t border-border-subtle pt-[var(--spacing-10)] md:border-t-0 md:pt-0">
+                          <div className="grid grid-flow-col auto-cols-fr gap-[var(--spacing-4)] md:inline-flex md:items-center">
                             <button
                               type="button"
-                              onClick={() => onDeactivate(item)}
-                              className={`${ui.btnGhost} ${ui.sm}`}
+                              onClick={() => {
+                                setTagName(item.name);
+                                setRenameModal(item);
+                              }}
+                              className={`${ui.btnGhost} ${ui.sm} min-w-0 w-full max-md:border-border-input! max-md:bg-raised! max-md:px-[var(--spacing-4)]! max-md:shadow-e1 md:w-auto md:border-transparent! md:bg-transparent! md:shadow-none!`}
                             >
-                              停用
+                              重命名
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onDelete(item)}
-                            className={`${ui.btnDangerGhost} ${ui.sm}`}
-                          >
-                            删除
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMergeModal(item);
+                                setTargetTagId(undefined);
+                              }}
+                              className={`${ui.btnGhost} ${ui.sm} min-w-0 w-full max-md:border-border-input! max-md:bg-raised! max-md:px-[var(--spacing-4)]! max-md:shadow-e1 md:w-auto md:border-transparent! md:bg-transparent! md:shadow-none!`}
+                            >
+                              合并
+                            </button>
+                            {item.active && (
+                              <button
+                                type="button"
+                                onClick={() => onDeactivate(item)}
+                                className={`${ui.btnGhost} ${ui.sm} min-w-0 w-full max-md:border-border-input! max-md:bg-raised! max-md:px-[var(--spacing-4)]! max-md:shadow-e1 md:w-auto md:border-transparent! md:bg-transparent! md:shadow-none!`}
+                              >
+                                停用
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onDelete(item)}
+                              className={`${ui.btnDangerGhost} ${ui.sm} min-w-0 w-full max-md:border-danger-border! max-md:bg-danger-surface! max-md:px-[var(--spacing-4)]! max-md:shadow-e1 md:w-auto md:border-transparent! md:bg-transparent! md:shadow-none!`}
+                            >
+                              删除
+                            </button>
+                          </div>
                         </div>
                       )}
                     </td>

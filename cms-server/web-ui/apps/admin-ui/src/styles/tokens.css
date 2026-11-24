@@ -279,8 +279,8 @@
 
   /* ---- 断点：sm/md/lg/xl 变体 ---------------------------------------- */
   --breakpoint-sm: 640px;
-  --breakpoint-md: 820px;
-  --breakpoint-lg: 1020px;
+  --breakpoint-md: 760px;
+  --breakpoint-lg: 980px;
   --breakpoint-xl: 1180px;
 
   /* ---- 布局 / 焦点 / 图标 -------------------------------------------- */
@@ -317,16 +317,16 @@
 
   /* ---- 组件规格（无原生 Tailwind 命名空间，用 var() 取值）-------------- */
   --button-radius: var(--radius-md); --button-gap: var(--spacing-8); --button-weight: var(--font-weight-semibold);
-  --button-disabled-opacity: 0.48; /* 禁用态只用 opacity 不换色（B1）；值来自 tokens.json component.button.disabled.opacity */
-  --button-height-sm: 32px;
-  --button-height-md: 36px;
-  --button-height-lg: 40px;
-  --button-padding-x-sm: var(--spacing-12);
-  --button-padding-x-md: var(--spacing-12);
-  --button-padding-x-lg: var(--spacing-14);
+  --button-disabled-opacity: 0.48; /* 禁用态只用 opacity 不换色（B1）；值来自原型 .button 交互契约 */
+  --button-height-sm: 38px;
+  --button-height-md: 40px;
+  --button-height-lg: 44px;
+  --button-padding-x-sm: var(--spacing-14);
+  --button-padding-x-md: var(--spacing-14);
+  --button-padding-x-lg: var(--spacing-18);
   --input-height-sm: 32px;
-  --input-height-md: 36px;
-  --input-height-lg: 40px;
+  --input-height-md: 40px;
+  --input-height-lg: 44px;
   --input-padding-x: var(--spacing-12);
   --card-padding: var(--spacing-16); --modal-padding: var(--spacing-20);
   --table-cell-padding-y: var(--spacing-8); --pill-padding-y: var(--spacing-4);

@@ -32,15 +32,21 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    title: '工作空间',
+    title: '工作台',
     tone: 'default',
     items: [
-      { to: '/dashboard', label: '管理概览', icon: LayoutDashboard },
+      { to: '/dashboard', label: '概览', icon: LayoutDashboard },
+    ],
+  },
+  {
+    title: '内容管理',
+    tone: 'default',
+    items: [
       { to: '/articles', label: '文章管理', icon: FileText, requires: { anyPermission: ['article:create', 'article:readAny'] } },
-      { to: '/reviews', label: '审校队列', icon: CheckSquare, requires: { anyPermission: ['article:approve', 'article:reject'] } },
-      { to: '/media', label: '媒体素材库', icon: Image, requires: { anyPermission: ['media:upload', 'media:readAny'] } },
+      { to: '/reviews', label: '文章审核', icon: CheckSquare, requires: { anyPermission: ['article:approve', 'article:reject'] } },
+      { to: '/media', label: '媒体库', icon: Image, requires: { anyPermission: ['media:upload', 'media:readAny'] } },
       { to: '/columns', label: '栏目管理', icon: FolderTree, requires: { anyPermission: ['column:manage'] } },
-      { to: '/tags', label: '标签治理', icon: Tags, requires: { anyPermission: ['tag:attach', 'tag:rename'] } },
+      { to: '/tags', label: '分类与标签', icon: Tags, requires: { anyPermission: ['tag:attach', 'tag:rename'] } },
     ],
   },
   {

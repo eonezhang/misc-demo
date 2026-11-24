@@ -275,28 +275,28 @@ components:
     textColor: "{colors.on-accent}"
     shadow: "{shadows.accent}"
     rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    minHeight: 40px
+    padding: "0 14px"
     fontWeight: 700
   button-secondary:
     backgroundColor: "{colors.bg-surface}"
     textColor: "{colors.ink}"
     borderColor: "{colors.border-subtle}"
     rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    minHeight: 40px
+    padding: "0 14px"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.ink-secondary}"
     rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    minHeight: 40px
+    padding: "0 14px"
   button-danger:
     backgroundColor: "{colors.danger-solid}"
     textColor: "{colors.on-danger-solid}"
     rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    minHeight: 40px
+    padding: "0 14px"
   button-link:
     backgroundColor: "transparent"
     textColor: "{colors.accent}"
@@ -305,7 +305,7 @@ components:
     borderColor: "{colors.border-input}"
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
-    height: 36px
+    height: 40px
     paddingX: 12px
   card-elevated:
     backgroundColor: "{colors.bg-surface}"
@@ -336,9 +336,10 @@ components:
 # DESIGN.md — 知间 Atlas UI 设计系统权威规则
 
 > **加载条件**：本文件由 `mock-ui/AGENTS.md` 按需引用。仅当任务涉及 UI / 组件 / 样式 / 设计令牌 / 主题 / 无障碍时读取；纯后端、构建、依赖、文档等非 UI 任务无需加载。  
-> **适用对象**：Claude Code / Cursor / Copilot 等 AI coding agent，以及维护本仓库的开发者。  
-> **权威地位**：本文件是**设计系统在前端代码工程中的唯一权威契约**。当口述需求与本文件冲突时，严格以本文件为准；若需调整规范，必须先更新本文件并得到确认，再行推进代码修改。  
-> **上游标准真源**：`../docs/design-system/DESIGN-SYSTEM.md`（语义决策与规范正文）、`../docs/design-system/tokens.json`（机器可读令牌真源）、`../docs/design-system/design-tokens.css`（CSS 变量真源）。
+> **适用对象**：Claude Code / Cursor / Copilot 等 AI coding agent，以及维护本仓库的开发者。
+> **视觉真源**：仓库中的 `cms-design/admin.html`、`cms-design/admin.css`、`cms-design/styles.css` 是后台视觉与交互的唯一真源。布局、尺寸、文案层级、颜色语义、状态表现、响应式行为均以原型运行结果为准。
+> **派生规范**：本文件、`cms-design/docs/design-system/`、`src/styles/tokens.css` 与画廊只负责把原型固化为工程契约。若它们与原型冲突，必须先按原型修正规范，再修改 React 实现，不得反向改写原型。
+> **兼容别名**：`canvas / fg / forest`、`font-serif` 与 `shared/ui/styles.ts` 的 `ui.*` 仅为历史实现兼容层。新代码必须直接使用语义 token 与 `src/components/primitives/`，不得继续扩张旧别名或旧样式配方。
 
 ---
 
@@ -351,6 +352,14 @@ components:
 * **文字墨色体系（Ink Spectrum）**：放弃刺眼的纯黑 `#000000`，正文采用饱满沉稳的石墨色 `{colors.ink}`（`#292b2a`），辅以次级灰色 `{colors.ink-secondary}`（`#59625e`）与标注色 `{colors.ink-tertiary}`（`#6d7571`），字级清晰分明。
 * **双主题架构（Dual-Theme Engine）**：全站所有语义颜色均包含 Light / Dark 已解析对偶值。主题切换通过 `html[data-theme-resolved="dark|light"]` 触发，组件层严禁手写 `dark:` 类，样式工具类自动随底层语义变量平滑切换。
 * **三语容错（CJK Internationalization）**：系统在排版与布局上全面兼容中、英、日三种语言。英文与日文在相同信息密度下长度膨胀 1.3–1.6 倍，所有控件严禁固定宽度硬截断。
+
+### 1.1 后台应用壳契约
+
+* **品牌**：产品名称固定为「知间」，后台徽标为 `CMS`；不得沿用 `TripCRM` 或字母 `T` 占位标。
+* **结构**：左侧 248px 全高侧栏与右侧主工作区组成应用壳；侧栏包含品牌、树形导航、返回前台与当前用户信息。
+* **顶栏**：主工作区顶部固定 72px，包含侧栏切换、当前站点、面包屑、全局搜索、通知、主题和账号菜单。
+* **Rail / 抽屉**：宽于 980px 时支持 78px 图标 Rail；980px 及以下改为固定抽屉、遮罩和焦点归还，不得挤压主内容。
+* **内容区**：默认内边距为 `34px 32px 72px`，最大宽度 1500px；页面标题使用系统无衬线，桌面上限 34px。
 
 ---
 
@@ -433,10 +442,10 @@ components:
 | 实体状态 (Status) | 语义色调 (Tone) | 表面底色与文字类组合 |
 |---|---|---|
 | `published` / `approved` / `active` | `success` | `bg-success-surface text-success-ink` |
-| `pending` | `warning` | `bg-warning-surface text-warning-ink` |
-| `reviewing` | `info` | `bg-info-surface text-info-ink` |
+| `pending` / `reviewing` | `info` | `bg-info-surface text-info-ink` |
+| `draft` | `warning` | `bg-warning-surface text-warning-ink` |
 | `rejected` / `spam` | `danger` | `bg-danger-surface text-danger-ink` |
-| `draft` / `inactive` | `neutral` | `bg-sunken text-ink-secondary` |
+| `inactive` | `neutral` | `bg-sunken text-ink-secondary` |
 
 ---
 
@@ -476,10 +485,10 @@ components:
 ### 6.2 Button 基元 (`src/components/primitives/Button.tsx`)
 * **变体**：`primary`（每屏最多 1 个）、`secondary`（次要/取消）、`ghost`（工具条/图标动作）、`danger`（破坏性操作）、`link`（纯文本外链）。
 * **尺寸档位**：
-  * `sm`: 高度 32px (`min-h-[var(--button-height-sm)]`)，内距 12px，字号 `text-sm`
-  * `md`: 高度 36px (`min-h-[var(--button-height-md)]`)，内距 12px，字号 `text-md`
-  * `lg`: 高度 40px (`min-h-[var(--button-height-lg)]`)，内距 14px，字号 `text-lg`
-  * `icon`: 正方形 36×36px (`size-[var(--button-height-md)]`)
+  * `sm`: 原型后台紧凑按钮，高度 38px (`min-h-[var(--button-height-sm)]`)，内距 14px，字号 `text-sm`
+  * `md`: 顶栏与常规控件，高度 40px (`min-h-[var(--button-height-md)]`)，内距 14px，字号 `text-md`
+  * `lg`: 表单提交与完整按钮，高度 44px (`min-h-[var(--button-height-lg)]`)，内距 18px，字号 `text-md`
+  * `icon`: 正方形 40×40px (`size-[var(--button-height-md)]`)
 * **禁用与 Loading 铁律**：
   * **禁用态**：使用原生 `disabled` 属性 + `opacity-[var(--button-disabled-opacity)]`（0.48），**不改背景色**（遵循规范 B1）。
   * **加载态**：`loading` 触发 spinner 动画，使用 `aria-busy` + `aria-disabled` 阻止交互，**严禁使用原生 disabled**（防止焦点脱出 Tab 序列导致读屏器丢失上下文）。
@@ -518,10 +527,10 @@ components:
 ## 8. 响应式与多语种容错（Responsive & Internationalization）
 
 ### 8.1 断点标准
-* `sm`: `640px` — 移动端竖屏到横屏边界，侧栏收起为移动抽屉。
-* `md`: `820px` — 平板竖屏，表格紧凑化，卡片网格降级为 2 列。
-* `lg`: `1020px` — 桌面端紧凑视图，侧栏默认折叠为 78px 图标栏。
-* `xl`: `1180px` — 完整桌面视图，侧栏展开为 248px 标准态，内容区最大宽度 `1200px`（`--container-shell`）。
+* `sm`: `640px` — 小屏操作区换行，评论与表单纵向重排。
+* `md`: `760px` — 文章管理表格切换为卡片，媒体选择器接近全屏。
+* `lg`: `980px` — 侧栏在此以下变为移动抽屉；在此以上支持 78px Rail。
+* `xl`: `1180px` — 完整桌面布局；统计区恢复 4 列，图表恢复双栏，侧栏使用 248px。
 
 ### 8.2 三语容错法则
 * **弹性容器**：含文本的按钮与卡片必须声明 `min-w-*` 而非固定 `w-[Npx]`。
