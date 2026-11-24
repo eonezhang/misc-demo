@@ -12,7 +12,7 @@ import { cn } from '@/lib/cn'
  */
 export const cardVariants = cva(
   [
-    'grid min-w-0 gap-[var(--spacing-12)] rounded-xl border border-border-subtle bg-surface',
+    'grid min-w-[calc(var(--spacing)*0)] gap-[var(--spacing-12)] rounded-xl border border-border-subtle bg-surface',
     'transition-transform',
   ],
   {
@@ -23,7 +23,7 @@ export const cardVariants = cva(
         interactive: 'shadow-e1 hover:-translate-y-[var(--spacing-2)]',
       },
       padding: {
-        none: 'p-0',
+        none: 'p-[calc(var(--spacing)*0)]',
         sm: 'p-[var(--spacing-16)]',
         md: 'p-[var(--spacing-20)]',
         lg: 'p-[var(--spacing-24)]',

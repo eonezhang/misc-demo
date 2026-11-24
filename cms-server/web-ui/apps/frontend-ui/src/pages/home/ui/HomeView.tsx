@@ -51,7 +51,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             summary: a.summary || '',
             image: a.coverMediaUrl || '/assets/images/thumb-culture-1794800697.svg',
             time: '刚刚',
-            hot: Math.floor(Math.random() * 40) + 60,
+            hot: Math.max(60, 96 - allBackendArticles.length * 3),
             readMinutes: 6,
           });
         });
@@ -63,7 +63,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ? [...allBackendArticles.slice(1), ...SHOWCASE_ARTICLES]
       : SHOWCASE_ARTICLES;
 
-    const hot = [...feed].sort((a, b) => b.hot - a.hot).slice(0, 5);
+    const hot = [...feed].sort((a, b) => b.hot - a.hot).slice(0, 3);
 
     return {
       featuredArticle: featured,
@@ -78,7 +78,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   if (errorMessage && !homepage) {
     return (
-      <div className="w-[min(calc(100%-48px),1200px)] mx-auto py-12">
+      <div className="shell py-[var(--spacing-48)]">
         <StatePanel
           tone="danger"
           title="首页加载遇到问题"
@@ -90,7 +90,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }
 
   return (
-    <div className="w-[min(calc(100%-48px),1200px)] mx-auto pb-[48px]">
+    <div className="shell page-shell">
       {/* 1. 顶部 Hero 区域 */}
       <HeroSection
         featuredArticle={featuredArticle}
@@ -104,8 +104,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <TopicStrip />
 
       {/* 4. 双栏内容信息流与侧边栏 */}
-      <div id="contentFeed" className="py-[48px] border-t border-border-subtle scroll-mt-[80px]">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_296px] gap-[36px] lg:gap-[56px] items-start">
+      <div id="contentFeed" className="py-[var(--spacing-56)] border-t border-border-subtle scroll-mt-[calc(var(--spacing)*80)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--layout-content-rail)] gap-[calc(var(--spacing)*36)] lg:gap-[var(--spacing-56)] items-start">
           <ContentFeed articles={feedArticles} />
           <ContentSidebar hotArticles={hotArticles} />
         </div>

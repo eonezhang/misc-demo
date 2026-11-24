@@ -15,7 +15,7 @@
 | Prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `variant` | `'primary' \| 'secondary' \| 'ghost' \| 'danger' \| 'link'` | `'primary'` | 视觉语义，见下表 |
-| `size` | `'sm' \| 'md' \| 'lg' \| 'icon'` | `'md'` | 32 / 36 / 40 / 36px |
+| `size` | `'sm' \| 'md' \| 'lg' \| 'icon'` | `'md'` | 38 / 44 / 48 / 40px |
 | `loading` | `boolean` | `false` | spinner + 阻止点击 + `aria-busy` + `aria-disabled`，仍可聚焦 |
 | `icon` | `ReactNode` | — | 前置图标；调用方给图标写 `aria-hidden="true"` |
 | 其余 | `ButtonHTMLAttributes<HTMLButtonElement>` | — | 含 `disabled`、`type`、`aria-label` 等 |
@@ -30,12 +30,12 @@
 
 | size | 高度 | 横向内距 | 字号 |
 |---|---|---|---|
-| sm | 32px (`min-h-[var(--button-height-sm)]`) | 12px (`px-[var(--button-padding-x-sm)]`) | 13px (`text-sm`) |
-| md | 36px (`min-h-[var(--button-height-md)]`) | 12px (`px-[var(--button-padding-x-md)]`) | 14px (`text-md`) |
-| lg | 40px (`min-h-[var(--button-height-lg)]`) | 14px (`px-[var(--button-padding-x-lg)]`) | 16px (`text-lg`) |
-| icon | 36×36 (`size-[var(--button-height-md)]`) | 0 | — |
+| sm | 38px (`min-h-[var(--button-height-sm)]`) | 14px (`px-[var(--button-padding-x-sm)]`) | 13px (`text-sm`) |
+| md | 44px (`min-h-[var(--button-height-md)]`) | 18px (`px-[var(--button-padding-x-md)]`) | 14px (`text-md`) |
+| lg | 48px (`min-h-[var(--button-height-lg)]`) | 20px (`px-[var(--button-padding-x-lg)]`) | 14px (`text-md`) |
+| icon | 40×40 (`size-[var(--button-size-icon)]`) | 0 | — |
 
-状态：hover 由各 variant 定义；focus-visible 由全局 `:focus-visible` 基线统一提供（3px `--color-focus-ring` 环 + 2px 偏移），组件不重复声明；active 无额外位移；disabled = 原生 `disabled` + `opacity-[var(--button-disabled-opacity)]`（0.48）+ `cursor-not-allowed`（不换色，规范 B1）；loading 见上表。
+状态：hover 由各 variant 定义；focus-visible 由全局 `:focus-visible` 基线统一提供（3px `--color-focus-ring` 环 + 3px 偏移），组件不重复声明；active 使用 1px 位移与 `scale(0.985)`；disabled = 原生 `disabled` + `opacity-[var(--button-disabled-opacity)]`（0.48）+ `cursor-not-allowed`（不换色，规范 B1）；loading 见上表。
 
 ---
 
@@ -48,7 +48,7 @@
 
 | Prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
-| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 32 / 36 / 40px |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 36 / 46 / 48px |
 | `invalid` | `boolean` | `false` | 描边转 danger；错误文案由调用方渲染 |
 | `leadingIcon` | `ReactNode` | — | 前置图标，自动让出 `pl-10` |
 | `kbd` | `string` | — | 右上角快捷键提示，自动让出 `pr-12` |

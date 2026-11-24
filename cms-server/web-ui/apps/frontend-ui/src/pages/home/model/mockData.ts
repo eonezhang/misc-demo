@@ -27,10 +27,10 @@ export interface TopicItem {
 }
 
 export const TOPICS: TopicItem[] = [
-  { name: '城市漫游', updateText: '12 篇更新 · 9 篇深度', tone: 'amber' },
-  { name: '文化现场', updateText: '18 篇更新 · 14 篇深度', tone: 'coral' },
-  { name: '科技观察', updateText: '15 篇更新 · 11 篇深度', tone: 'blue' },
-  { name: '生活方式', updateText: '20 篇更新 · 16 篇深度', tone: 'green' },
+  { name: '科技观察', updateText: '新工具与新想法', tone: 'coral' },
+  { name: '文化现场', updateText: '展览、书籍与城市', tone: 'blue' },
+  { name: '生活方式', updateText: '把日子过得舒展', tone: 'green' },
+  { name: '城市漫游', updateText: '发现附近的新鲜', tone: 'amber' },
 ];
 
 export const CAROUSEL_SLIDES: CarouselSlide[] = [
@@ -41,7 +41,7 @@ export const CAROUSEL_SLIDES: CarouselSlide[] = [
     category: '生活方式',
     summary: '从放下手机到进入状态，用三个小步骤重新找回专注感，让阅读重新变得轻盈。',
     image: '/assets/images/slide-focus-1794800750.svg',
-    meta: '生活方式 · 8 分钟阅读 · 420 次阅读',
+    meta: '生活方式 · 6 分钟阅读',
   },
   {
     id: 'c2',
@@ -50,7 +50,7 @@ export const CAROUSEL_SLIDES: CarouselSlide[] = [
     category: '城市漫游',
     summary: '不设目的地，只跟着光线和声音走，城市会给出一些平时不会留意的答案。',
     image: '/assets/images/slide-city-1794800750.svg',
-    meta: '城市漫游 · 6 分钟阅读 · 380 次阅读',
+    meta: '城市漫游 · 7 分钟阅读',
   },
   {
     id: 'c3',
@@ -59,16 +59,16 @@ export const CAROUSEL_SLIDES: CarouselSlide[] = [
     category: '生活方式',
     summary: '少安排一件事，多留出一段时间。休息也可以被认真设计，而不是被填满。',
     image: '/assets/images/slide-weekend-1794800750.svg',
-    meta: '生活方式 · 10 分钟阅读 · 512 次阅读',
+    meta: '生活方式 · 5 分钟阅读',
   },
   {
     id: 'c4',
     slug: 'tools-and-judgment-ai-era',
-    title: '当工具越来越懂我们，如何保持自己的判断',
+    title: '让工具退回工具的位置：一份轻量数字生活清单',
     category: '科技观察',
-    summary: '智能建议正在进入日常决策。便利之外，我们仍然需要理解工具为何给出这样的答案。',
+    summary: '从通知设置开始，减少被打断的时刻，把注意力留给自己。',
     image: '/assets/images/slide-tech-1794800750.svg',
-    meta: '科技观察 · 7 分钟阅读 · 630 次阅读',
+    meta: '科技观察 · 8 分钟阅读',
   },
 ];
 
@@ -77,7 +77,7 @@ export const HERO_FEATURED_ARTICLE: ShowcaseArticle = {
   slug: 'slow-reading-in-city',
   title: '把日常过成值得记录的故事：城市里的慢阅读',
   category: '生活方式',
-  summary: '在快节奏的信息流里，重新找回专注读完一篇文章的快乐。从街角书店到晨光里的公园长椅，记录那些被文字温暖的片刻。',
+  summary: '在快节奏的信息流里，重新找回专注读完一篇文章的快乐。',
   image: '/assets/images/hero-featured-1794800697.svg',
   time: '今天 09:30',
   hot: 99,

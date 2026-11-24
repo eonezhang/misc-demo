@@ -1,0 +1,25 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:zhijian.example:site:reader-portal",
+      "displayName": "知间公开内容发现目录",
+      "type": "application/ai-catalog+json",
+      "url": "https://zhijian.example/.well-known/ard.json",
+      "capabilities": [
+        "DiscoverPublishedContent",
+        "BrowseContentColumns",
+        "SearchArticles",
+        "ReadArticleDetails",
+        "InspectSiteMap"
+      ],
+      "description": "可浏览公开文章、栏目、分类、标签、作者主页、归档与站点地图的内容阅读入口。",
+      "representativeQueries": [
+        "查找最近发布的科技观察文章",
+        "浏览生活方式栏目下的内容",
+        "通过标签查找慢阅读相关文章",
+        "查看知间作者与栏目结构"
+      ]
+    }
+  ]
+}

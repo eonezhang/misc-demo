@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { useSiteCode } from '../../../entities/site';
+import { cn } from '../../../lib/cn';
 import { useSwitchSite } from '../model/useSwitchSite';
 
 interface SiteSwitcherViewProps {
@@ -45,7 +46,7 @@ const SiteSwitcherView: React.FC<SiteSwitcherViewProps> = ({ currentSite, onSele
 
   return (
     <div
-      className="relative shrink-0 z-50"
+      className="relative shrink-0 z-[var(--z-dropdown)]"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
@@ -54,19 +55,19 @@ const SiteSwitcherView: React.FC<SiteSwitcherViewProps> = ({ currentSite, onSele
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-haspopup="true"
-        className="inline-flex items-center gap-2 h-7 px-2 rounded-md text-meta text-fg-2 hover:text-fg hover:bg-raised transition-colors duration-150 cursor-pointer"
+        className="inline-flex items-center gap-[var(--spacing-8)] min-h-[var(--button-height-sm)] px-[var(--button-padding-x-sm)] rounded-[var(--button-radius)] text-sm text-ink-secondary hover:text-ink hover:bg-raised transition-colors duration-fast cursor-pointer"
       >
-        <span className="text-fg-3">站点</span>
-        <span className="text-fg">{currentInfo.name}</span>
-        <span className="font-mono text-xs text-fg-3">{currentInfo.code}</span>
-        <ChevronDown className="size-4 text-fg-3" strokeWidth={1.5} />
+        <span className="hidden sm:inline text-ink-tertiary">站点</span>
+        <span className="text-ink">{currentInfo.name}</span>
+        <span className="hidden xl:inline font-mono text-xs text-ink-tertiary">{currentInfo.code}</span>
+        <ChevronDown className="size-[var(--icon-size-xs)] text-ink-tertiary" strokeWidth={1.5} aria-hidden="true" />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full pt-2 w-72">
-          <div className="rounded-xl bg-surface border border-line shadow-lg shadow-black/5 p-1">
-            <p className="px-3 pt-2 pb-1 text-meta text-fg-3">切换站点</p>
-            <div className="flex flex-col gap-0.5">
+        <div className="absolute right-[calc(var(--spacing)*0)] top-full pt-[var(--spacing-10)] w-[calc(var(--spacing)*288)]">
+          <div className="rounded-xl bg-surface border border-border-subtle shadow-e3 p-[var(--spacing-6)]">
+            <p className="px-[var(--spacing-12)] pt-[var(--spacing-8)] pb-[var(--spacing-4)] text-xs text-ink-tertiary">切换站点</p>
+            <div className="flex flex-col gap-[calc(var(--spacing)*2)]">
               {PRESET_SITES.map(site => {
                 const active = currentSite === site.code;
                 return (
@@ -74,32 +75,33 @@ const SiteSwitcherView: React.FC<SiteSwitcherViewProps> = ({ currentSite, onSele
                     key={site.code}
                     type="button"
                     onClick={() => select(site.code)}
-                    className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer ${
-                      active ? 'bg-accent-soft' : 'hover:bg-raised'
-                    }`}
+                    className={cn(
+                      'w-full text-left px-[var(--spacing-12)] py-[var(--spacing-8)] rounded-lg flex items-center justify-between gap-[var(--spacing-12)] transition-colors duration-fast cursor-pointer hover:bg-raised',
+                      active && 'bg-accent-subtle'
+                    )}
                   >
                     <span>
-                      <span className="block text-sm text-fg">{site.name}</span>
-                      <span className="block text-meta text-fg-3">{site.desc}</span>
+                      <span className="block text-sm text-ink">{site.name}</span>
+                      <span className="block text-xs text-ink-tertiary">{site.desc}</span>
                     </span>
-                    {active && <Check className="size-4 text-accent-ink shrink-0" strokeWidth={1.5} />}
+                    {active && <Check className="size-[var(--icon-size-xs)] text-accent shrink-0" strokeWidth={1.5} aria-hidden="true" />}
                   </button>
                 );
               })}
             </div>
 
-            <form onSubmit={handleCustomSubmit} className="flex gap-2 items-center border-t border-line mt-1 p-2">
+            <form onSubmit={handleCustomSubmit} className="flex gap-[var(--spacing-8)] items-center border-t border-border-subtle mt-[var(--spacing-4)] p-[var(--spacing-8)]">
               <input
                 type="text"
                 aria-label="站点标识码"
                 placeholder="站点标识码"
                 value={customInput}
                 onChange={e => setCustomInput(e.target.value)}
-                className="flex-1 min-w-0 h-8 px-2 rounded-md bg-raised border border-line text-sm text-fg placeholder:text-fg-3 outline-none focus:border-line-strong"
+                className="flex-1 min-w-[calc(var(--spacing)*0)] h-[var(--input-height-sm)] px-[var(--input-padding-x)] rounded-[var(--button-radius)] bg-input border border-border-input text-sm text-ink placeholder:text-ink-placeholder focus:border-border-focus"
               />
               <button
                 type="submit"
-                className="h-8 px-3 rounded-md bg-action text-on-action text-sm font-medium hover:bg-action-hover transition-colors duration-150 cursor-pointer"
+                className="h-[var(--input-height-sm)] px-[var(--spacing-12)] rounded-[var(--button-radius)] bg-accent text-on-accent text-sm font-semibold hover:bg-accent-hover transition-colors duration-fast cursor-pointer"
               >
                 进入
               </button>

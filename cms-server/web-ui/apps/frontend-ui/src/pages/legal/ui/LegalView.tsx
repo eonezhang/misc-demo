@@ -16,19 +16,19 @@ export const LegalView: React.FC = () => {
   };
 
   return (
-    <div className="w-[min(calc(100%-48px),1200px)] mx-auto py-[46px] pb-[80px]">
+    <div className="shell page-shell">
       {/* 面包屑 */}
-      <nav className="flex items-center gap-[10px] text-xs text-ink-tertiary mb-[30px] select-none" aria-label="面包屑">
+      <nav className="flex items-center gap-[calc(var(--spacing)*10)] text-xs text-ink-tertiary mb-[calc(var(--spacing)*30)] select-none" aria-label="面包屑">
         <Link to="/" className="hover:text-accent transition-colors">首页</Link>
         <span>/</span>
         <span className="text-ink font-medium">法律文档与规则</span>
       </nav>
 
       {/* 头部标题 */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[24px] pb-[34px] border-b border-border-subtle">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[calc(var(--spacing)*24)] pb-[calc(var(--spacing)*34)] border-b border-border-subtle">
         <div>
           <Eyebrow>Compliance</Eyebrow>
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-ink mb-[10px] tracking-tight">
+          <h1 className="text-fluid-1 font-bold text-ink mb-[calc(var(--spacing)*10)] tracking-tight">
             平台规则与隐私政策
           </h1>
           <p className="text-sm sm:text-base text-ink-secondary max-w-xl leading-relaxed">
@@ -39,14 +39,14 @@ export const LegalView: React.FC = () => {
       </div>
 
       {/* 双栏布局：左侧吸顶导航，右侧正文 */}
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-[36px] lg:gap-[64px] py-[38px] items-start">
-        <aside className="lg:sticky lg:top-[96px] grid gap-[8px] select-none">
-          <h2 className="text-lg font-bold text-ink mb-2">文档目录</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-[calc(var(--spacing)*240)_minmax(0,1fr)] gap-[calc(var(--spacing)*36)] lg:gap-[calc(var(--spacing)*64)] py-[calc(var(--spacing)*38)] items-start">
+        <aside className="lg:sticky lg:top-[calc(var(--spacing)*96)] grid gap-[calc(var(--spacing)*8)] select-none">
+          <h2 className="text-lg font-bold text-ink mb-[calc(var(--spacing)*8)]">文档目录</h2>
           <button
             type="button"
             onClick={() => switchDoc('terms')}
             className={cn(
-              'min-h-[44px] px-[16px] rounded-[10px] text-left text-sm font-semibold transition-colors cursor-pointer',
+              'min-h-[calc(var(--spacing)*44)] px-[calc(var(--spacing)*16)] rounded-[calc(var(--spacing)*10)] text-left text-sm font-semibold transition-colors cursor-pointer',
               activeDoc === 'terms'
                 ? 'border border-border-subtle bg-surface text-accent shadow-sm'
                 : 'text-ink-secondary hover:bg-surface-hover hover:text-ink'
@@ -58,7 +58,7 @@ export const LegalView: React.FC = () => {
             type="button"
             onClick={() => switchDoc('privacy')}
             className={cn(
-              'min-h-[44px] px-[16px] rounded-[10px] text-left text-sm font-semibold transition-colors cursor-pointer',
+              'min-h-[calc(var(--spacing)*44)] px-[calc(var(--spacing)*16)] rounded-[calc(var(--spacing)*10)] text-left text-sm font-semibold transition-colors cursor-pointer',
               activeDoc === 'privacy'
                 ? 'border border-border-subtle bg-surface text-accent shadow-sm'
                 : 'text-ink-secondary hover:bg-surface-hover hover:text-ink'
@@ -67,7 +67,7 @@ export const LegalView: React.FC = () => {
             隐私与信息保护政策
           </button>
 
-          <p className="mt-4 pt-4 border-t border-border-subtle text-2xs text-ink-tertiary leading-relaxed">
+          <p className="mt-[calc(var(--spacing)*16)] pt-[calc(var(--spacing)*16)] border-t border-border-subtle text-2xs text-ink-tertiary leading-relaxed">
             如对上述条款有任何疑问，可联系法务邮箱 legal@zhijian.me
           </p>
         </aside>
@@ -75,11 +75,11 @@ export const LegalView: React.FC = () => {
         {/* 法律文档正文 */}
         <div className="article-prose max-w-[72ch] text-sm sm:text-base leading-relaxed text-ink-secondary">
           {activeDoc === 'terms' ? (
-            <section className="space-y-[24px]">
-              <h2 className="text-2xl sm:text-3xl font-bold text-ink mb-1">
+            <section className="space-y-[calc(var(--spacing)*24)]">
+              <h2 className="text-2xl sm:text-3xl font-bold text-ink mb-[calc(var(--spacing)*4)]">
                 知间内容平台用户服务协议
               </h2>
-              <p className="text-xs text-ink-tertiary pb-4 border-b border-border-subtle">
+              <p className="text-xs text-ink-tertiary pb-[calc(var(--spacing)*16)] border-b border-border-subtle">
                 最后更新：2026 年 11 月 01 日 · 适用所有知间访问者及注册用户
               </p>
 
@@ -104,11 +104,11 @@ export const LegalView: React.FC = () => {
               </p>
             </section>
           ) : (
-            <section className="space-y-[24px]">
-              <h2 className="text-2xl sm:text-3xl font-bold text-ink mb-1">
+            <section className="space-y-[calc(var(--spacing)*24)]">
+              <h2 className="text-2xl sm:text-3xl font-bold text-ink mb-[calc(var(--spacing)*4)]">
                 知间隐私与个人信息保护政策
               </h2>
-              <p className="text-xs text-ink-tertiary pb-4 border-b border-border-subtle">
+              <p className="text-xs text-ink-tertiary pb-[calc(var(--spacing)*16)] border-b border-border-subtle">
                 最后更新：2026 年 11 月 01 日 · 适用所有个人信息处理场景
               </p>
 

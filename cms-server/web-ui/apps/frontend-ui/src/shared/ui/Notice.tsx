@@ -39,8 +39,8 @@ export const Notice: React.FC = () => {
       role="status"
       aria-live="polite"
       className={cn(
-        'fixed z-[100] left-1/2 bottom-[24px] -translate-x-1/2 max-w-[min(520px,calc(100%-32px))]',
-        'bg-ink text-ink-inverse border border-border-subtle rounded-[12px] px-[var(--spacing-18)] py-[var(--spacing-12)]',
+        'fixed z-[100] left-1/2 bottom-[calc(var(--spacing)*24)] -translate-x-1/2 max-w-[min(calc(var(--spacing)*520),calc(100%-calc(var(--spacing)*32)))]',
+        'bg-ink text-ink-inverse border border-border-subtle rounded-[calc(var(--spacing)*12)] px-[var(--spacing-18)] py-[var(--spacing-12)]',
         'shadow-e4 text-sm text-center animate-in fade-in slide-in-from-bottom-2 duration-200'
       )}
     >

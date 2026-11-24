@@ -44,10 +44,10 @@ export const Pagination: React.FC<PaginationProps> = ({
         type="button"
         disabled={currentPage <= 1}
         onClick={() => onPageChange(currentPage - 1)}
-        className="size-[38px] grid place-items-center rounded-[10px] border border-border-subtle bg-surface text-ink-secondary hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="size-[calc(var(--spacing)*38)] grid place-items-center rounded-[calc(var(--spacing)*10)] border border-border-subtle bg-surface text-ink-secondary hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         aria-label="上一页"
       >
-        <ChevronLeft className="size-[16px]" strokeWidth={2} aria-hidden="true" />
+        <ChevronLeft className="size-[calc(var(--spacing)*16)]" strokeWidth={2} aria-hidden="true" />
       </button>
 
       {pageNumbers.map((page, index) => {
@@ -55,7 +55,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           return (
             <span
               key={`ellipsis-${index}`}
-              className="size-[38px] grid place-items-center text-ink-tertiary text-sm"
+              className="size-[calc(var(--spacing)*38)] grid place-items-center text-ink-tertiary text-sm"
               aria-hidden="true"
             >
               …
@@ -72,7 +72,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             aria-current={isCurrent ? 'page' : undefined}
             onClick={() => onPageChange(page)}
             className={cn(
-              'size-[38px] grid place-items-center rounded-[10px] text-sm font-medium border transition-colors',
+              'size-[calc(var(--spacing)*38)] grid place-items-center rounded-[calc(var(--spacing)*10)] text-sm font-medium border transition-colors',
               isCurrent
                 ? 'border-accent bg-accent text-on-accent font-bold shadow-accent'
                 : 'border-border-subtle bg-surface text-ink hover:border-border-strong hover:bg-raised'
@@ -87,10 +87,10 @@ export const Pagination: React.FC<PaginationProps> = ({
         type="button"
         disabled={currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
-        className="size-[38px] grid place-items-center rounded-[10px] border border-border-subtle bg-surface text-ink-secondary hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="size-[calc(var(--spacing)*38)] grid place-items-center rounded-[calc(var(--spacing)*10)] border border-border-subtle bg-surface text-ink-secondary hover:border-accent hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         aria-label="下一页"
       >
-        <ChevronRight className="size-[16px]" strokeWidth={2} aria-hidden="true" />
+        <ChevronRight className="size-[calc(var(--spacing)*16)]" strokeWidth={2} aria-hidden="true" />
       </button>
     </nav>
   );

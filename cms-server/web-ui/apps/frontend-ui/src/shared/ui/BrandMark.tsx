@@ -7,9 +7,9 @@ interface BrandMarkProps {
 }
 
 const sizeClasses = {
-  sm: 'size-[24px] rounded-[7px]',
-  md: 'size-[30px] rounded-[9px]',
-  lg: 'size-[36px] rounded-[11px]',
+  sm: 'size-[calc(var(--spacing)*24)] rounded-[calc(var(--spacing)*7)]',
+  md: 'size-[calc(var(--spacing)*30)] rounded-[calc(var(--spacing)*9)]',
+  lg: 'size-[calc(var(--spacing)*36)] rounded-[calc(var(--spacing)*11)]',
 };
 
 /**
@@ -26,9 +26,9 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ className, size = 'md' }) 
       )}
       aria-hidden="true"
     >
-      <i className="absolute w-[44%] h-[3px] rounded-full bg-bg-mark-bar -translate-y-[5px]" />
-      <i className="absolute w-[54%] h-[3px] rounded-full bg-bg-mark-bar" />
-      <i className="absolute w-[34%] h-[3px] rounded-full bg-bg-mark-bar translate-y-[5px]" />
+      <i className="absolute w-[44%] h-[calc(var(--spacing)*3)] rounded-full bg-bg-mark-bar -translate-y-[calc(var(--spacing)*5)]" />
+      <i className="absolute w-[54%] h-[calc(var(--spacing)*3)] rounded-full bg-bg-mark-bar" />
+      <i className="absolute w-[34%] h-[calc(var(--spacing)*3)] rounded-full bg-bg-mark-bar translate-y-[calc(var(--spacing)*5)]" />
     </span>
   );
 };

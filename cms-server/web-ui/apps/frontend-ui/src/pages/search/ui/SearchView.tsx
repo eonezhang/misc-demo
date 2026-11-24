@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
+import { applyImageFallback, articleFallbackImage } from '../../../entities/article';
 import { Eyebrow, CountPill, Tag, categoryToTagTone, Pagination } from '../../../shared/ui';
 import type { ShowcaseArticle } from '../../home/model/mockData';
 import { cn } from '../../../lib/cn';
@@ -61,19 +62,19 @@ export const SearchView: React.FC<SearchViewProps> = ({ articles }) => {
   }, [results, currentPage, pageSize]);
 
   return (
-    <div className="w-[min(calc(100%-48px),1200px)] mx-auto py-[46px] pb-[80px]">
+    <div className="shell page-shell">
       {/* 面包屑 */}
-      <nav className="flex items-center gap-[10px] text-xs text-ink-tertiary mb-[30px] select-none" aria-label="面包屑">
+      <nav className="flex items-center gap-[calc(var(--spacing)*10)] text-xs text-ink-tertiary mb-[calc(var(--spacing)*30)] select-none" aria-label="面包屑">
         <Link to="/" className="hover:text-accent transition-colors">首页</Link>
         <span>/</span>
         <span className="text-ink font-medium">内容搜索</span>
       </nav>
 
       {/* 头部标题 */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[24px] pb-[34px] border-b border-border-subtle">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[calc(var(--spacing)*24)] pb-[calc(var(--spacing)*34)] border-b border-border-subtle">
         <div>
           <Eyebrow>Search</Eyebrow>
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-ink mb-[10px] tracking-tight">
+          <h1 className="text-fluid-1 font-bold text-ink mb-[calc(var(--spacing)*10)] tracking-tight">
             内容搜索
           </h1>
           <p className="text-sm sm:text-base text-ink-secondary max-w-xl leading-relaxed">
@@ -87,29 +88,29 @@ export const SearchView: React.FC<SearchViewProps> = ({ articles }) => {
       <form
         onSubmit={handleSearchSubmit}
         role="search"
-        className="flex items-center gap-[12px] max-w-2xl my-[28px]"
+        className="flex items-center gap-[calc(var(--spacing)*12)] max-w-2xl my-[calc(var(--spacing)*28)]"
       >
         <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-[18px] text-ink-tertiary" aria-hidden="true" />
+          <Search className="absolute left-[calc(var(--spacing)*16)] top-1/2 -translate-y-1/2 size-[calc(var(--spacing)*18)] text-ink-tertiary" aria-hidden="true" />
           <input
             type="search"
             value={keyword}
             onChange={e => setKeyword(e.target.value)}
             placeholder="搜索文章、栏目或关键词..."
-            className="w-full h-[48px] pl-[44px] pr-[16px] rounded-[11px] border border-border-input bg-input text-ink text-sm outline-none placeholder:text-ink-placeholder"
+            className="w-full h-[calc(var(--spacing)*48)] pl-[calc(var(--spacing)*44)] pr-[calc(var(--spacing)*16)] rounded-[calc(var(--spacing)*11)] border border-border-input bg-input text-ink text-sm placeholder:text-ink-placeholder"
           />
         </div>
         <button
           type="submit"
-          className="min-h-[48px] px-[24px] rounded-[11px] bg-accent text-on-accent text-sm font-semibold shadow-accent hover:bg-accent-hover cursor-pointer transition-colors shrink-0"
+          className="min-h-[calc(var(--spacing)*48)] px-[calc(var(--spacing)*24)] rounded-[calc(var(--spacing)*11)] bg-accent text-on-accent text-sm font-semibold shadow-accent hover:bg-accent-hover cursor-pointer transition-colors shrink-0"
         >
           搜索
         </button>
       </form>
 
       {/* 过滤与排序条 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-[14px] border-y border-border-subtle text-xs text-ink-tertiary select-none mb-[12px]">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[calc(var(--spacing)*16)] py-[calc(var(--spacing)*14)] border-y border-border-subtle text-xs text-ink-tertiary select-none mb-[calc(var(--spacing)*12)]">
+        <div className="flex flex-wrap gap-[calc(var(--spacing)*8)]">
           {['all', '城市漫游', '文化现场', '科技观察', '生活方式'].map(cat => {
             const isActive = activeCategory === cat;
             return (
@@ -121,7 +122,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ articles }) => {
                   setCurrentPage(1);
                 }}
                 className={cn(
-                  'min-h-[30px] px-3 rounded-full text-xs font-medium border cursor-pointer transition-colors',
+                  'min-h-[calc(var(--spacing)*30)] px-[calc(var(--spacing)*12)] rounded-full text-xs font-medium border cursor-pointer transition-colors',
                   isActive
                     ? 'border-accent bg-aux-pink text-aux-pink-ink font-bold'
                     : 'border-border-subtle bg-surface text-ink-secondary hover:text-ink'
@@ -133,12 +134,12 @@ export const SearchView: React.FC<SearchViewProps> = ({ articles }) => {
           })}
         </div>
 
-        <label className="inline-flex items-center gap-1.5 self-end sm:self-auto cursor-pointer">
+        <label className="inline-flex items-center gap-[calc(var(--spacing)*6)] self-end sm:self-auto cursor-pointer">
           <span>排序</span>
           <select
             value={sortOrder}
             onChange={e => setSortOrder(e.target.value as any)}
-            className="min-h-[32px] border border-border-subtle rounded-[8px] bg-surface px-2.5 text-xs text-ink outline-none cursor-pointer"
+            className="min-h-[calc(var(--spacing)*32)] border border-border-subtle rounded-[calc(var(--spacing)*8)] bg-surface px-[calc(var(--spacing)*10)] text-xs text-ink cursor-pointer"
           >
             <option value="default">相关度优先</option>
             <option value="hot">最多阅读</option>
@@ -147,37 +148,38 @@ export const SearchView: React.FC<SearchViewProps> = ({ articles }) => {
       </div>
 
       {/* 搜索结果列表 */}
-      <div className="min-h-[300px]">
+      <div className="min-h-[calc(var(--spacing)*300)]">
         {pagedResults.length === 0 ? (
-          <div className="py-[64px] text-center text-ink-secondary">
-            <strong className="block text-lg text-ink font-bold mb-2">未找到与「{queryParam}」相关的结果</strong>
+          <div className="py-[calc(var(--spacing)*64)] text-center text-ink-secondary">
+            <strong className="block text-lg text-ink font-bold mb-[calc(var(--spacing)*8)]">未找到与「{queryParam}」相关的结果</strong>
             <p className="text-sm">建议尝试缩短关键词，或按分类浏览文章</p>
           </div>
         ) : (
           pagedResults.map(article => (
             <article
               key={article.id}
-              className="group grid grid-cols-[130px_1fr] sm:grid-cols-[172px_1fr] gap-[18px] sm:gap-[22px] py-[22px] border-b border-border-subtle hover:bg-surface-hover/50 transition-colors"
+              className="group grid grid-cols-[calc(var(--spacing)*130)_1fr] sm:grid-cols-[calc(var(--spacing)*172)_1fr] gap-[calc(var(--spacing)*18)] sm:gap-[calc(var(--spacing)*22)] py-[calc(var(--spacing)*22)] border-b border-border-subtle hover:bg-surface-hover/50 transition-colors"
             >
               <Link
                 to={`/articles/${article.slug}`}
                 tabIndex={-1}
                 aria-hidden="true"
-                className="w-full aspect-[5/3] sm:w-[172px] sm:h-[112px] overflow-hidden rounded-[12px] border border-thumb-border bg-sunken shrink-0"
+                className="w-full aspect-[5/3] sm:w-[calc(var(--spacing)*172)] sm:h-[calc(var(--spacing)*112)] overflow-hidden rounded-[calc(var(--spacing)*12)] border border-thumb-border bg-sunken shrink-0"
               >
                 <img
                   src={article.image}
                   alt=""
                   loading="lazy"
                   decoding="async"
+                  onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(article.category))}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </Link>
-              <div className="flex flex-col items-start min-w-0">
+              <div className="flex flex-col items-start min-w-[calc(var(--spacing)*0)]">
                 <Tag tone={categoryToTagTone(article.category)} size="sm">
                   {article.category}
                 </Tag>
-                <h3 className="font-bold text-ink text-base sm:text-lg leading-snug mt-1.5 mb-1.5">
+                <h3 className="font-bold text-ink text-base sm:text-lg leading-snug mt-[calc(var(--spacing)*6)] mb-[calc(var(--spacing)*6)]">
                   <Link
                     to={`/articles/${article.slug}`}
                     className="hover:text-accent transition-colors line-clamp-2"
@@ -185,10 +187,10 @@ export const SearchView: React.FC<SearchViewProps> = ({ articles }) => {
                     {article.title}
                   </Link>
                 </h3>
-                <p className="text-xs sm:text-sm text-ink-secondary line-clamp-2 leading-relaxed mb-2.5">
+                <p className="text-xs sm:text-sm text-ink-secondary line-clamp-2 leading-relaxed mb-[calc(var(--spacing)*10)]">
                   {article.summary}
                 </p>
-                <div className="mt-auto flex items-center gap-3 text-2xs sm:text-xs text-ink-tertiary tabular-nums">
+                <div className="mt-auto flex items-center gap-[calc(var(--spacing)*12)] text-2xs sm:text-xs text-ink-tertiary tabular-nums">
                   <span>{article.time}</span>
                   <span>·</span>
                   <span>{article.readMinutes} 分钟阅读</span>
@@ -203,7 +205,7 @@ export const SearchView: React.FC<SearchViewProps> = ({ articles }) => {
 
       {/* 分页 */}
       {total > pageSize && (
-        <div className="pt-[32px] flex justify-center">
+        <div className="pt-[calc(var(--spacing)*32)] flex justify-center">
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

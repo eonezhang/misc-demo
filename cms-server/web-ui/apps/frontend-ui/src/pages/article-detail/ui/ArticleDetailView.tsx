@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ThumbsUp, Bookmark, Share2, ChevronDown, Lock, ArrowLeft } from 'lucide-react';
 import {
+  applyImageFallback,
+  articleFallbackImage,
   formatPublishedAt,
   formatViews,
   type PublicArticleDetail,
@@ -18,15 +20,15 @@ interface ArticleDetailViewProps {
 }
 
 const Paywall: React.FC = () => (
-  <div className="my-[32px] rounded-[20px] border border-border-subtle bg-surface p-[32px] sm:p-[48px] text-center flex flex-col items-center gap-[16px] shadow-e2">
-    <span className="size-[48px] rounded-full grid place-items-center bg-aux-pink text-accent text-xl">
-      <Lock className="size-[22px]" strokeWidth={1.8} aria-hidden="true" />
+  <div className="my-[calc(var(--spacing)*32)] rounded-[calc(var(--spacing)*20)] border border-border-subtle bg-surface p-[calc(var(--spacing)*32)] sm:p-[calc(var(--spacing)*48)] text-center flex flex-col items-center gap-[calc(var(--spacing)*16)] shadow-e2">
+    <span className="size-[calc(var(--spacing)*48)] rounded-full grid place-items-center bg-aux-pink text-accent text-xl">
+      <Lock className="size-[calc(var(--spacing)*22)]" strokeWidth={1.8} aria-hidden="true" />
     </span>
     <h2 className="text-2xl font-bold text-ink">本文为会员专属慢读内容</h2>
     <p className="max-w-md text-sm text-ink-secondary leading-relaxed">
       正文及延伸讨论仅向订阅读者开放，帮助我们持续产出独立、无干扰的深度观察。
     </p>
-    <Link to="/subscribe" className={cn(buttonClass('primary'), 'mt-2')}>
+    <Link to="/subscribe" className={cn(buttonClass('primary'), 'mt-[calc(var(--spacing)*8)]')}>
       立即订阅并解锁全文
     </Link>
     <p className="text-2xs text-ink-tertiary">已订阅读者请直接登录账号</p>
@@ -120,9 +122,9 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
   ];
 
   return (
-    <div className="w-[min(calc(100%-48px),1200px)] mx-auto py-[46px] pb-[96px]">
+    <div className="shell page-shell">
       {/* 面包屑 */}
-      <nav className="flex items-center gap-[10px] text-xs text-ink-tertiary mb-[30px] select-none" aria-label="面包屑">
+      <nav className="flex items-center gap-[calc(var(--spacing)*10)] text-xs text-ink-tertiary mb-[calc(var(--spacing)*30)] select-none" aria-label="面包屑">
         <Link to="/" className="hover:text-accent transition-colors">首页</Link>
         <span>/</span>
         <Link to={`/category?name=${encodeURIComponent(category)}`} className="hover:text-accent transition-colors">
@@ -133,29 +135,29 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
       </nav>
 
       {/* 双栏布局 */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-[36px] lg:gap-[64px] items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_calc(var(--spacing)*280)] gap-[calc(var(--spacing)*36)] lg:gap-[calc(var(--spacing)*64)] items-start">
         {/* 左侧主文章区 */}
-        <article className="min-w-0">
-          <header className="max-w-[760px] mb-[30px]">
+        <article className="order-2 lg:order-none min-w-[calc(var(--spacing)*0)]">
+          <header className="max-w-[calc(var(--spacing)*720)] mb-[calc(var(--spacing)*30)]">
             <Tag tone={categoryToTagTone(category)} size="md">
               {category}
             </Tag>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-ink leading-[1.2] mt-[16px] mb-[18px]">
+            <h1 className="text-fluid-article font-bold text-ink mt-[calc(var(--spacing)*16)] mb-[calc(var(--spacing)*18)]">
               {title}
             </h1>
 
             {summary && (
-              <p className="text-base sm:text-lg text-ink-secondary leading-relaxed mb-[24px]">
+              <p className="text-hero-summary text-ink-secondary leading-loose mb-[calc(var(--spacing)*24)]">
                 {summary}
               </p>
             )}
 
             {/* 署名区 */}
-            <div className="flex items-center gap-[14px] pt-[16px] border-t border-border-subtle">
+            <div className="flex items-center gap-[calc(var(--spacing)*14)] pt-[calc(var(--spacing)*16)] border-t border-border-subtle">
               <Link
                 to={`/author/${author.id}`}
-                className="size-[42px] rounded-full grid place-items-center font-bold text-sm bg-aux-pink text-aux-pink-ink select-none shrink-0"
+                className="size-[calc(var(--spacing)*42)] rounded-full grid place-items-center font-bold text-sm bg-aux-pink text-aux-pink-ink select-none shrink-0"
               >
                 {author.avatarChar}
               </Link>
@@ -163,13 +165,13 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                 <Link to={`/author/${author.id}`} className="font-bold text-ink hover:text-accent text-sm">
                   {author.name}
                 </Link>
-                <div className="flex items-center gap-2 mt-0.5 tabular-nums">
+                <div className="flex items-center gap-[calc(var(--spacing)*8)] mt-[calc(var(--spacing)*2)] tabular-nums">
                   <span>{publishedDate}</span>
                   <span>·</span>
                   <span>{viewsText}</span>
                   {isSubscribedOnly && (
-                    <span className="inline-flex items-center gap-1 text-accent font-semibold ml-1">
-                      <Lock className="size-3" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-[calc(var(--spacing)*4)] text-accent font-semibold ml-[calc(var(--spacing)*4)]">
+                      <Lock className="size-[calc(var(--spacing)*12)]" aria-hidden="true" />
                       会员专属
                     </span>
                   )}
@@ -180,13 +182,14 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
           {/* 题图 */}
           {coverUrl && (
-            <div className="w-full aspect-[16/9] overflow-hidden rounded-[18px] border border-thumb-border bg-sunken mb-[36px]">
+            <div className="w-full aspect-[16/9] overflow-hidden rounded-[calc(var(--spacing)*18)] border border-thumb-border bg-sunken mb-[calc(var(--spacing)*36)]">
               <img
                 src={coverUrl}
                 alt=""
                 className="w-full h-full object-cover"
                 loading="eager"
                 decoding="async"
+                onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(category))}
               />
             </div>
           )}
@@ -195,17 +198,17 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           {isSubscribedOnly && !article?.bodyHtml ? (
             <Paywall />
           ) : (
-            <div className="article-prose max-w-[70ch] leading-[1.9] text-base text-ink space-y-[28px]">
+            <div className="article-prose max-w-[70ch] leading-[1.9] text-base text-ink space-y-[calc(var(--spacing)*28)]">
               {article?.bodyHtml ? (
                 <div dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />
               ) : (
                 sections.map((section) => (
-                  <section key={section.id} id={section.id} className="scroll-mt-[100px]">
-                    <h2 className="text-xl sm:text-2xl font-bold text-ink mt-[36px] mb-[14px]">
+                  <section key={section.id} id={section.id} className="scroll-mt-[calc(var(--spacing)*100)]">
+                    <h2 className="text-article-heading font-bold text-ink mt-[calc(var(--spacing)*36)] mb-[calc(var(--spacing)*14)]">
                       {section.heading}
                     </h2>
                     {section.paragraphs.map((para, pIdx) => (
-                      <p key={pIdx} className="text-ink-secondary mb-[18px] leading-relaxed">
+                      <p key={pIdx} className="text-ink-secondary mb-[calc(var(--spacing)*18)] leading-relaxed">
                         {para}
                       </p>
                     ))}
@@ -216,12 +219,12 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           )}
 
           {/* 标签 */}
-          <div className="flex flex-wrap gap-2 max-w-[70ch] mt-[36px] pt-[20px] border-t border-border-subtle" aria-label="文章标签">
+          <div className="flex flex-wrap gap-[calc(var(--spacing)*8)] max-w-[70ch] mt-[calc(var(--spacing)*36)] pt-[calc(var(--spacing)*20)] border-t border-border-subtle" aria-label="文章标签">
             {['慢阅读', category, '深度观察', '日常思考'].map(t => (
               <Link
                 key={t}
                 to={`/tag?label=${encodeURIComponent(t)}`}
-                className="text-xs px-3 py-1 rounded-full bg-sunken text-ink-secondary hover:text-accent hover:bg-aux-pink transition-colors"
+                className="text-xs px-[calc(var(--spacing)*12)] py-[calc(var(--spacing)*4)] rounded-full bg-sunken text-ink-secondary hover:text-accent hover:bg-aux-pink transition-colors"
               >
                 #{t}
               </Link>
@@ -229,18 +232,18 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           </div>
 
           {/* 互动动作条 */}
-          <div className="flex flex-wrap items-center gap-[12px] max-w-[70ch] mt-[24px] pt-[22px] border-t border-border-subtle select-none">
+          <div className="flex flex-wrap items-center gap-[calc(var(--spacing)*12)] max-w-[70ch] mt-[calc(var(--spacing)*24)] pt-[calc(var(--spacing)*22)] border-t border-border-subtle select-none">
             <button
               type="button"
               onClick={handleLike}
               className={cn(
-                'inline-flex items-center gap-1.5 min-h-[40px] px-[16px] rounded-[10px] text-xs font-semibold border cursor-pointer transition-colors',
+                'inline-flex items-center gap-[calc(var(--spacing)*6)] min-h-[var(--button-height-md)] px-[var(--button-padding-x-md)] rounded-[var(--button-radius)] text-sm font-semibold border cursor-pointer transition-colors',
                 hasLiked
                   ? 'border-accent bg-aux-pink text-accent font-bold'
                   : 'border-border-subtle bg-surface text-ink hover:border-border-strong hover:bg-raised'
               )}
             >
-              <ThumbsUp className="size-[15px]" strokeWidth={1.8} aria-hidden="true" />
+              <ThumbsUp className="size-[calc(var(--spacing)*15)]" strokeWidth={1.8} aria-hidden="true" />
               <span>有帮助 {likes}</span>
             </button>
 
@@ -248,30 +251,30 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
               type="button"
               onClick={handleSave}
               className={cn(
-                'inline-flex items-center gap-1.5 min-h-[40px] px-[16px] rounded-[10px] text-xs font-semibold border cursor-pointer transition-colors',
+                'inline-flex items-center gap-[calc(var(--spacing)*6)] min-h-[var(--button-height-md)] px-[var(--button-padding-x-md)] rounded-[var(--button-radius)] text-sm font-semibold border cursor-pointer transition-colors',
                 isSaved
                   ? 'border-accent bg-aux-pink text-accent font-bold'
                   : 'border-border-subtle bg-surface text-ink hover:border-border-strong hover:bg-raised'
               )}
             >
-              <Bookmark className="size-[15px]" strokeWidth={1.8} aria-hidden="true" />
+              <Bookmark className="size-[calc(var(--spacing)*15)]" strokeWidth={1.8} aria-hidden="true" />
               <span>{isSaved ? '已收藏' : '收藏'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-[16px] rounded-[10px] text-xs font-semibold border border-border-subtle bg-surface text-ink hover:border-border-strong hover:bg-raised cursor-pointer transition-colors"
+              className="inline-flex items-center gap-[calc(var(--spacing)*6)] min-h-[var(--button-height-md)] px-[var(--button-padding-x-md)] rounded-[var(--button-radius)] text-sm font-semibold border border-border-subtle bg-surface text-ink hover:border-border-strong hover:bg-raised cursor-pointer transition-colors"
             >
-              <Share2 className="size-[15px]" strokeWidth={1.8} aria-hidden="true" />
+              <Share2 className="size-[calc(var(--spacing)*15)]" strokeWidth={1.8} aria-hidden="true" />
               <span>分享</span>
             </button>
           </div>
 
           {/* 底部导航 */}
-          <nav className="flex items-center justify-between max-w-[70ch] mt-[28px] text-sm text-ink-secondary font-medium">
-            <Link to={`/category?name=${encodeURIComponent(category)}`} className="hover:text-accent transition-colors inline-flex items-center gap-1">
-              <ArrowLeft className="size-4" />
+          <nav className="flex items-center justify-between max-w-[70ch] mt-[calc(var(--spacing)*28)] text-sm text-ink-secondary font-medium">
+            <Link to={`/category?name=${encodeURIComponent(category)}`} className="hover:text-accent transition-colors inline-flex items-center gap-[calc(var(--spacing)*4)]">
+              <ArrowLeft className="size-[calc(var(--spacing)*16)]" />
               返回 {category}
             </Link>
             <a href="#related" className="hover:text-accent transition-colors">
@@ -280,20 +283,20 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           </nav>
 
           {/* 相关推荐阅读 */}
-          <section id="related" className="mt-[56px] pt-[48px] border-t border-border-subtle" aria-labelledby="relatedTitle">
-            <div className="mb-[24px]">
+          <section id="related" className="mt-[calc(var(--spacing)*56)] pt-[calc(var(--spacing)*48)] border-t border-border-subtle" aria-labelledby="relatedTitle">
+            <div className="mb-[calc(var(--spacing)*24)]">
               <Eyebrow>Keep reading</Eyebrow>
-              <h2 id="relatedTitle" className="text-2xl font-bold text-ink">
-                相关推荐
+              <h2 id="relatedTitle" className="text-section font-bold text-ink">
+                相关阅读
               </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-[18px]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-[calc(var(--spacing)*18)]">
               {relatedArticles.map(art => (
-                <div key={art.id} className="p-[18px] rounded-[16px] border border-border-subtle bg-surface shadow-e1 hover:shadow-e2 transition-all">
+                <div key={art.id} className="p-[calc(var(--spacing)*18)] rounded-[calc(var(--spacing)*16)] border border-border-subtle bg-surface shadow-e1">
                   <Tag tone={categoryToTagTone(art.category)} size="sm">
                     {art.category}
                   </Tag>
-                  <h3 className="font-bold text-ink text-sm mt-2 mb-1 line-clamp-2">
+                  <h3 className="font-bold text-ink text-sm mt-[calc(var(--spacing)*8)] mb-[calc(var(--spacing)*4)] line-clamp-2">
                     <Link to={`/articles/${art.slug}`} className="hover:text-accent transition-colors">
                       {art.title}
                     </Link>
@@ -308,18 +311,18 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
         </article>
 
         {/* 右侧吸顶目录与卡片 */}
-        <aside className="grid gap-[16px] lg:sticky lg:top-[96px] select-none" aria-label="文章侧栏">
+        <aside className="contents lg:grid lg:gap-[calc(var(--spacing)*16)] lg:sticky lg:top-[calc(var(--spacing)*96)] select-none" aria-label="文章侧栏">
           <details
             open
-            className="group/toc p-[22px] rounded-[18px] border border-border-subtle bg-surface shadow-e1"
+            className="order-1 lg:order-none sticky lg:static top-[calc(var(--spacing)*84)] z-[var(--z-sticky)] group/toc p-[calc(var(--spacing)*22)] rounded-[calc(var(--spacing)*18)] border border-border-subtle bg-surface shadow-e1"
           >
             <summary className="flex items-center justify-between cursor-pointer list-none">
-              <span className="font-bold text-[17px] text-ink">本文目录</span>
-              <ChevronDown className="size-[18px] text-ink-secondary group-open/toc:rotate-180 transition-transform duration-200" aria-hidden="true" />
+              <span className="font-bold text-[calc(var(--spacing)*17)] text-ink">本文目录</span>
+              <ChevronDown className="size-[calc(var(--spacing)*18)] text-ink-secondary group-open/toc:rotate-180 transition-transform duration-200" aria-hidden="true" />
             </summary>
-            <ol className="mt-[16px] list-none p-0 space-y-[12px] text-xs">
+            <ol className="mt-[calc(var(--spacing)*16)] list-none p-[calc(var(--spacing)*0)] space-y-[calc(var(--spacing)*12)] text-xs">
               {sections.map((section, idx) => (
-                <li key={section.id} className="flex items-start gap-2">
+                <li key={section.id} className="flex items-start gap-[calc(var(--spacing)*8)]">
                   <span className="text-accent font-bold tabular-nums">
                     0{idx + 1}
                   </span>
@@ -334,15 +337,15 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
             </ol>
           </details>
 
-          <div className="p-[22px] rounded-[18px] bg-aux-pink text-ink border border-transparent shadow-sm">
+          <div className="order-3 lg:order-none p-[calc(var(--spacing)*22)] rounded-[calc(var(--spacing)*18)] bg-aux-pink text-ink border border-transparent">
             <Eyebrow>Join 知间</Eyebrow>
-            <h3 className="text-[17px] font-bold text-aux-pink-ink mb-2">读完记得收藏</h3>
-            <p className="text-xs text-ink-secondary leading-relaxed mb-4">
-              登录知间账号后可以保存这篇文章到书架，下次随时接着读。
+            <h3 className="text-[calc(var(--spacing)*17)] font-bold text-aux-pink-ink mb-[calc(var(--spacing)*8)]">读完记得收藏</h3>
+            <p className="text-md text-ink-secondary leading-relaxed mb-[calc(var(--spacing)*16)]">
+              登录后可以保存这篇文章，下次接着读。
             </p>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center w-full min-h-[36px] rounded-[10px] text-xs font-bold bg-accent text-on-accent shadow-accent hover:bg-accent-hover transition-colors"
+              className="inline-flex items-center justify-center w-full min-h-[var(--button-height-sm)] rounded-[var(--button-radius)] text-sm font-bold bg-accent text-on-accent shadow-accent hover:bg-accent-hover transition-colors"
             >
               登录并收藏
             </Link>

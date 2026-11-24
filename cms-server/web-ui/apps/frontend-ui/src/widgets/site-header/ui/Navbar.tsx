@@ -39,7 +39,6 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
   };
 
   const siteTitle = config.siteName || '知间';
-  const tagline = config.tagline || '把值得读的内容，留给愿意慢下来的人。';
 
   const themeLabelMap: Record<string, string> = {
     light: '浅色模式',
@@ -49,21 +48,13 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
   return (
     <>
-      {/* 顶部实用细条：站点标语与站点切换 */}
-      <div className="border-b border-border-subtle bg-surface">
-        <div className="w-[min(calc(100%-48px),1200px)] mx-auto h-[36px] flex items-center justify-between gap-4 text-xs text-ink-tertiary">
-          <span className="truncate">{tagline}</span>
-          <SiteSwitcher />
-        </div>
-      </div>
-
-      <header className="sticky top-0 z-40 bg-bg-header backdrop-blur-md border-b border-border-subtle transition-colors duration-200">
-        <div className="w-[min(calc(100%-48px),1200px)] mx-auto min-h-[72px] flex items-center gap-[36px]">
+      <header className="sticky top-[calc(var(--spacing)*0)] z-[var(--z-header)] bg-bg-header backdrop-blur-md border-b border-border-subtle transition-colors duration-base">
+        <div className="shell min-h-[var(--layout-header-height-sm)] sm:min-h-[var(--layout-header-height)] flex items-center gap-[var(--spacing-36,calc(var(--spacing)*36))]">
           {/* 品牌标识 */}
           <Link
             to="/"
             onClick={closePanels}
-            className="group inline-flex items-center gap-[10px] text-[21px] font-[750] tracking-[-0.04em] text-ink shrink-0 select-none whitespace-nowrap"
+            className="group inline-flex items-center gap-[calc(var(--spacing)*10)] text-[calc(var(--spacing)*21)] font-display tracking-tight text-ink shrink-0 select-none whitespace-nowrap"
             aria-label={`${siteTitle} 首页`}
           >
             <BrandMark size="md" />
@@ -71,7 +62,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
           </Link>
 
           {/* 桌面端主导航 */}
-          <nav className="hidden md:flex items-center gap-[28px] mr-auto" aria-label="主导航">
+          <nav className="hidden md:flex items-center gap-[calc(var(--spacing)*28)] mr-auto" aria-label="主导航">
             {[
               { to: '/', label: '首页' },
               { to: '/columns', label: '栏目' },
@@ -85,10 +76,10 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   cn(
-                    'relative py-[25px] text-[15px] transition-colors select-none whitespace-nowrap',
+                    'relative py-[calc(var(--spacing)*25)] text-[calc(var(--spacing)*15)] transition-colors select-none whitespace-nowrap',
                     isActive
-                      ? 'text-ink font-[650] after:absolute after:bottom-[18px] after:left-0 after:right-0 after:h-[2px] after:bg-accent'
-                      : 'text-ink-secondary hover:text-ink hover:font-[650] hover:after:absolute hover:after:bottom-[18px] hover:after:left-0 hover:after:right-0 hover:after:h-[2px] hover:after:bg-accent'
+                      ? 'text-ink font-semibold after:absolute after:bottom-[var(--spacing-18)] after:left-[calc(var(--spacing)*0)] after:right-[calc(var(--spacing)*0)] after:h-[calc(var(--spacing)*2)] after:bg-accent'
+                      : 'text-ink-secondary hover:text-ink hover:font-semibold hover:after:absolute hover:after:bottom-[var(--spacing-18)] hover:after:left-[calc(var(--spacing)*0)] hover:after:right-[calc(var(--spacing)*0)] hover:after:h-[calc(var(--spacing)*2)] hover:after:bg-accent'
                   )
                 }
               >
@@ -98,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
           </nav>
 
           {/* 头部动作区 */}
-          <div className="flex items-center gap-[14px] ml-auto">
+          <div className="flex items-center gap-[var(--spacing-14)] ml-auto">
             {/* 搜索开关按钮 */}
             <button
               type="button"
@@ -111,18 +102,18 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 if (mobileMenuOpen) setMobileMenuOpen(false);
               }}
               className={cn(
-                'size-[40px] grid place-items-center rounded-full border border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink cursor-pointer transition-colors',
+                'size-[var(--button-size-icon)] grid place-items-center rounded-circle border border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink cursor-pointer transition-colors',
                 searchPanelOpen && 'border-accent text-accent'
               )}
             >
-              <Search className="size-[19px]" strokeWidth={1.7} aria-hidden="true" />
+              <Search className="size-[calc(var(--spacing)*19)]" strokeWidth={1.7} aria-hidden="true" />
             </button>
 
             {/* 深浅主题切换开关 */}
             <ThemeToggle />
 
             {/* 账号快捷入口 */}
-            <div className="hidden md:flex items-center gap-[14px]">
+            <div className="hidden md:flex items-center gap-[calc(var(--spacing)*14)]">
               <Link to="/account" className="text-sm text-ink-secondary hover:text-accent font-medium transition-colors">
                 我的
               </Link>
@@ -131,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
               </Link>
               <Link
                 to="/register"
-                className="inline-flex items-center justify-center min-h-[38px] px-[14px] rounded-[11px] text-[13px] font-[650] bg-accent text-on-accent shadow-accent hover:bg-accent-hover transition-colors"
+                className="inline-flex items-center justify-center min-h-[calc(var(--spacing)*38)] px-[calc(var(--spacing)*14)] rounded-[calc(var(--spacing)*11)] text-[calc(var(--spacing)*13)] font-[650] bg-accent text-on-accent shadow-accent hover:bg-accent-hover transition-colors"
               >
                 免费注册
               </Link>
@@ -148,12 +139,12 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 setMobileMenuOpen(!mobileMenuOpen);
                 if (searchPanelOpen) setSearchPanelOpen(false);
               }}
-              className="md:hidden size-[40px] grid place-items-center rounded-full border border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
+              className="md:hidden size-[calc(var(--spacing)*40)] grid place-items-center rounded-full border border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
             >
               {mobileMenuOpen ? (
-                <X className="size-[20px]" strokeWidth={1.7} aria-hidden="true" />
+                <X className="size-[calc(var(--spacing)*20)]" strokeWidth={1.7} aria-hidden="true" />
               ) : (
-                <Menu className="size-[20px]" strokeWidth={1.7} aria-hidden="true" />
+                <Menu className="size-[calc(var(--spacing)*20)]" strokeWidth={1.7} aria-hidden="true" />
               )}
             </button>
           </div>
@@ -161,11 +152,11 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
 
         {/* 折叠搜索面板 */}
         {searchPanelOpen && (
-          <div id="searchPanel" className="border-t border-border-subtle bg-surface py-[16px] animate-in fade-in slide-in-from-top-1 duration-150">
+          <div id="searchPanel" className="border-t border-border-subtle bg-surface py-[calc(var(--spacing)*16)] animate-in fade-in slide-in-from-top-1 duration-150">
             <form
               onSubmit={handleSearchSubmit}
               role="search"
-              className="w-[min(calc(100%-48px),1200px)] mx-auto flex items-center gap-[12px]"
+              className="shell flex items-center gap-[var(--spacing-12)]"
             >
               <label htmlFor="searchInput" className="sr-only">
                 搜索文章、栏目或关键词
@@ -174,14 +165,14 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 id="searchInput"
                 type="search"
                 autoFocus
-                placeholder="搜索文章、栏目或关键词..."
+                placeholder="搜索文章、栏目或关键词"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="flex-1 min-w-0 h-[48px] px-[16px] rounded-[10px] border border-border-input bg-input text-ink text-sm outline-none transition-colors placeholder:text-ink-placeholder"
+                className="flex-1 min-w-[calc(var(--spacing)*0)] h-[var(--input-height-lg)] px-[var(--spacing-16)] rounded-md border border-border-input bg-input text-ink text-sm transition-colors placeholder:text-ink-placeholder"
               />
               <button
                 type="submit"
-                className="min-h-[48px] px-[20px] rounded-[10px] bg-accent text-on-accent text-sm font-semibold shadow-accent hover:bg-accent-hover cursor-pointer transition-colors"
+                className="min-h-[var(--button-height-lg)] px-[var(--button-padding-x-lg)] rounded-[var(--button-radius)] bg-accent text-on-accent text-sm font-semibold shadow-accent hover:bg-accent-hover cursor-pointer transition-colors"
               >
                 搜索
               </button>
@@ -194,8 +185,11 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
           <nav
             id="mobileNav"
             aria-label="移动端导航"
-            className="lg:hidden border-t border-border-subtle bg-surface px-[24px] py-[16px] grid gap-[4px] max-h-[calc(100vh-80px)] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200"
+            className="md:hidden border-t border-border-subtle bg-surface px-[var(--spacing-24)] py-[var(--spacing-16)] grid gap-[var(--spacing-4)] max-h-[calc(100vh-var(--layout-header-height))] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200"
           >
+            <div className="mb-[var(--spacing-8)] flex justify-start">
+              <SiteSwitcher />
+            </div>
             {[
               { to: '/', label: '首页' },
               { to: '/columns', label: '栏目浏览' },
@@ -214,12 +208,12 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 key={item.to}
                 to={item.to}
                 onClick={closePanels}
-                className="px-[12px] py-[12px] rounded-[10px] text-[15px] font-medium text-ink hover:bg-surface-hover hover:text-accent transition-colors"
+                className="px-[calc(var(--spacing)*12)] py-[calc(var(--spacing)*12)] rounded-[calc(var(--spacing)*10)] text-[calc(var(--spacing)*15)] font-medium text-ink hover:bg-surface-hover hover:text-accent transition-colors"
               >
                 {item.label}
               </Link>
             ))}
-            <p className="mt-[10px] pt-[12px] border-t border-border-subtle text-xs text-ink-tertiary px-[12px]">
+            <p className="mt-[calc(var(--spacing)*10)] pt-[calc(var(--spacing)*12)] border-t border-border-subtle text-xs text-ink-tertiary px-[calc(var(--spacing)*12)]">
               当前显示：<span>{themeLabelMap[preference] || '跟随系统'}</span> · 可通过顶部按钮切换深浅色
             </p>
           </nav>

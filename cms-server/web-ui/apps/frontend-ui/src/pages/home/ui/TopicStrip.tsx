@@ -18,35 +18,35 @@ const toneStyles: Record<TopicItem['tone'], string> = {
 
 export const TopicStrip: React.FC<TopicStripProps> = ({ topics = TOPICS }) => {
   return (
-    <section className="py-[48px] border-t border-border-subtle" aria-labelledby="topicTitle">
-      <div className="flex items-end justify-between gap-4 mb-[28px]">
+    <section className="py-[var(--spacing-56)] border-t border-border-subtle" aria-labelledby="topicTitle">
+      <div className="flex items-end justify-between gap-[var(--spacing-24)] mb-[var(--spacing-28)]">
         <div>
-          <Eyebrow>Explore</Eyebrow>
-          <h2 id="topicTitle" className="text-2xl sm:text-[28px] font-bold text-ink">
-            探索不同栏目
+          <Eyebrow>Quick topics</Eyebrow>
+          <h2 id="topicTitle" className="text-section font-bold text-ink">
+            从这里开始逛
           </h2>
         </div>
         <Link
-          to="/columns"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-ink-secondary hover:text-accent transition-colors select-none"
+          to="/category"
+          className="inline-flex items-center gap-[var(--spacing-4)] text-md font-semibold text-ink-secondary hover:text-accent transition-colors select-none"
         >
-          查看全部栏目
-          <ArrowRight className="size-[16px]" strokeWidth={2} aria-hidden="true" />
+          查看全部分类
+          <ArrowRight className="size-[calc(var(--spacing)*16)]" strokeWidth={2} aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[14px]">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-[var(--spacing-10)] sm:gap-[var(--spacing-14)]">
         {topics.map(topic => (
           <Link
             key={topic.name}
-            to={`/columns`}
+            to={`/category?name=${encodeURIComponent(topic.name)}`}
             className={cn(
-              'flex flex-col justify-between min-h-[118px] p-[22px] rounded-[18px] border border-transparent transition-all duration-200 hover:-translate-y-[3px] select-none shadow-sm',
+              'flex flex-col justify-between min-h-[calc(var(--spacing)*106)] sm:min-h-[calc(var(--spacing)*118)] p-[calc(var(--spacing)*17)] sm:p-[calc(var(--spacing)*22)] rounded-[calc(var(--spacing)*18)] border border-transparent transition-[transform,background-color] duration-base hover:-translate-y-[calc(var(--spacing)*-3)] select-none',
               toneStyles[topic.tone]
             )}
           >
-            <span className="text-lg font-bold tracking-tight">{topic.name}</span>
-            <small className="text-xs opacity-80">{topic.updateText}</small>
+            <span className="text-lg sm:text-[var(--spacing-18)] font-bold tracking-snug">{topic.name}</span>
+            <small className="text-sm">{topic.updateText}</small>
           </Link>
         ))}
       </div>

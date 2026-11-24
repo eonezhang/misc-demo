@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn'
  */
 export const selectVariants = cva(
   [
-    'block w-full min-w-0 cursor-pointer appearance-none rounded-md border bg-input text-ink',
+    'block w-full min-w-[calc(var(--spacing)*0)] cursor-pointer appearance-none rounded-md border bg-input text-ink',
     'pr-[var(--spacing-40)]',
     'focus:border-border-focus',
     'disabled:cursor-not-allowed disabled:bg-surface-disabled disabled:text-ink-disabled',
@@ -42,7 +42,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   ref,
 ) {
   return (
-    <div className="relative min-w-0">
+    <div className="relative min-w-[calc(var(--spacing)*0)]">
       <select
         ref={ref}
         aria-invalid={ariaInvalid ?? (invalid || undefined)}

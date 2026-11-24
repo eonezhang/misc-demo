@@ -11,7 +11,7 @@ import { cn } from '../../lib/cn'
  */
 export const switchVariants = cva([
   'group relative inline-flex h-[calc(var(--spacing)*22)] w-[calc(var(--spacing)*38)] shrink-0 cursor-pointer',
-  'items-center rounded-pill border border-transparent bg-border-strong p-0 transition-colors',
+  'items-center rounded-pill border border-transparent bg-border-strong p-[calc(var(--spacing)*0)] transition-colors',
   'aria-checked:bg-success-solid',
   'disabled:cursor-not-allowed disabled:opacity-[var(--button-disabled-opacity)]',
 ])

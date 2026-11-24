@@ -15,12 +15,12 @@ export const ThemeToggle: React.FC = () => {
       onClick={toggleResolved}
       aria-label={label}
       title={label}
-      className="size-[40px] grid place-items-center rounded-full border border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
+      className="size-[calc(var(--spacing)*40)] grid place-items-center rounded-full border border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink cursor-pointer transition-colors"
     >
       {isDark ? (
-        <Sun className="size-[19px]" strokeWidth={1.7} aria-hidden="true" />
+        <Sun className="size-[calc(var(--spacing)*19)]" strokeWidth={1.7} aria-hidden="true" />
       ) : (
-        <Moon className="size-[19px]" strokeWidth={1.7} aria-hidden="true" />
+        <Moon className="size-[calc(var(--spacing)*19)]" strokeWidth={1.7} aria-hidden="true" />
       )}
     </button>
   );

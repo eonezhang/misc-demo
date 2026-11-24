@@ -27,19 +27,19 @@ export const ContactView: React.FC = () => {
   };
 
   return (
-    <div className="w-[min(calc(100%-48px),1200px)] mx-auto py-[46px] pb-[80px]">
+    <div className="shell page-shell">
       {/* 面包屑 */}
-      <nav className="flex items-center gap-[10px] text-xs text-ink-tertiary mb-[30px] select-none" aria-label="面包屑">
+      <nav className="flex items-center gap-[calc(var(--spacing)*10)] text-xs text-ink-tertiary mb-[calc(var(--spacing)*30)] select-none" aria-label="面包屑">
         <Link to="/" className="hover:text-accent transition-colors">首页</Link>
         <span>/</span>
         <span className="text-ink font-medium">联系我们</span>
       </nav>
 
       {/* 头部标题 */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[24px] pb-[34px] border-b border-border-subtle">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[calc(var(--spacing)*24)] pb-[calc(var(--spacing)*34)] border-b border-border-subtle">
         <div>
           <Eyebrow>Get in touch</Eyebrow>
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-ink mb-[10px] tracking-tight">
+          <h1 className="text-fluid-1 font-bold text-ink mb-[calc(var(--spacing)*10)] tracking-tight">
             联系知间
           </h1>
           <p className="text-sm sm:text-base text-ink-secondary max-w-xl leading-relaxed">
@@ -50,37 +50,37 @@ export const ContactView: React.FC = () => {
       </div>
 
       {/* 联系卡片与表单 */}
-      <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-[36px] lg:gap-[48px] py-[38px] items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-[calc(var(--spacing)*36)] lg:gap-[calc(var(--spacing)*48)] py-[calc(var(--spacing)*38)] items-start">
         {/* 联系方式卡片组 */}
-        <div className="grid gap-[16px]">
-          <div className="p-[24px] rounded-[18px] border border-border-subtle bg-surface shadow-e1">
-            <div className="flex items-center gap-2 mb-2">
-              <Mail className="size-5 text-accent" />
+        <div className="grid gap-[calc(var(--spacing)*16)]">
+          <div className="p-[calc(var(--spacing)*24)] rounded-[calc(var(--spacing)*18)] border border-border-subtle bg-surface shadow-e1">
+            <div className="flex items-center gap-[calc(var(--spacing)*8)] mb-[calc(var(--spacing)*8)]">
+              <Mail className="size-[calc(var(--spacing)*20)] text-accent" />
               <h2 className="text-lg font-bold text-ink">读者来信</h2>
             </div>
-            <p className="text-sm text-ink-secondary mb-3 leading-relaxed">
+            <p className="text-sm text-ink-secondary mb-[calc(var(--spacing)*12)] leading-relaxed">
               关于文章阅读体验、选题建议或字句勘误，欢迎直接写信给我们。
             </p>
             <strong className="text-sm text-accent font-mono">reader@zhijian.me</strong>
           </div>
 
-          <div className="p-[24px] rounded-[18px] border border-border-subtle bg-surface shadow-e1">
-            <div className="flex items-center gap-2 mb-2">
-              <BookOpen className="size-5 text-accent" />
+          <div className="p-[calc(var(--spacing)*24)] rounded-[calc(var(--spacing)*18)] border border-border-subtle bg-surface shadow-e1">
+            <div className="flex items-center gap-[calc(var(--spacing)*8)] mb-[calc(var(--spacing)*8)]">
+              <BookOpen className="size-[calc(var(--spacing)*20)] text-accent" />
               <h2 className="text-lg font-bold text-ink">投稿与专栏合作</h2>
             </div>
-            <p className="text-sm text-ink-secondary mb-3 leading-relaxed">
+            <p className="text-sm text-ink-secondary mb-[calc(var(--spacing)*12)] leading-relaxed">
               如果你擅长城市观察、慢生活记录或文化评论，欢迎将作品大纲寄往编辑部。
             </p>
             <strong className="text-sm text-accent font-mono">editor@zhijian.me</strong>
           </div>
 
-          <div className="p-[24px] rounded-[18px] border border-border-subtle bg-surface shadow-e1">
-            <div className="flex items-center gap-2 mb-2">
-              <Handshake className="size-5 text-accent" />
+          <div className="p-[calc(var(--spacing)*24)] rounded-[calc(var(--spacing)*18)] border border-border-subtle bg-surface shadow-e1">
+            <div className="flex items-center gap-[calc(var(--spacing)*8)] mb-[calc(var(--spacing)*8)]">
+              <Handshake className="size-[calc(var(--spacing)*20)] text-accent" />
               <h2 className="text-lg font-bold text-ink">商务与品牌共创</h2>
             </div>
-            <p className="text-sm text-ink-secondary mb-3 leading-relaxed">
+            <p className="text-sm text-ink-secondary mb-[calc(var(--spacing)*12)] leading-relaxed">
               我们仅与倡导可持续生活、有温度的文化品牌开展深度定制与特别策划。
             </p>
             <strong className="text-sm text-accent font-mono">partner@zhijian.me</strong>
@@ -88,52 +88,58 @@ export const ContactView: React.FC = () => {
         </div>
 
         {/* 留言表单 */}
-        <div className="p-[28px] sm:p-[34px] rounded-[22px] border border-border-subtle bg-surface shadow-e2">
-          <h2 className="text-2xl font-bold text-ink mb-2">在线留言</h2>
-          <p className="text-sm text-ink-secondary mb-6">
+        <div className="px-[var(--spacing-20)] py-[var(--spacing-24)] sm:p-[calc(var(--spacing)*36)] rounded-[calc(var(--spacing)*18)] sm:rounded-[calc(var(--spacing)*22)] border border-border-subtle bg-surface shadow-e3">
+          <h2 className="text-2xl font-bold text-ink mb-[calc(var(--spacing)*6)]">发送反馈</h2>
+          <p className="text-sm text-ink-secondary mb-[calc(var(--spacing)*24)]">
             填写以下信息，我们的编辑将尽快阅读并给予反馈。
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-[18px]">
+          <form onSubmit={handleSubmit} className="space-y-[calc(var(--spacing)*18)]">
             <div>
-              <label htmlFor="contactName" className="block text-xs font-semibold text-ink mb-1.5">
+              <label htmlFor="contactName" className="block text-md font-semibold text-ink mb-[var(--spacing-8)]">
                 你的称呼 *
               </label>
               <input
                 id="contactName"
+                name="name"
                 type="text"
+                autoComplete="name"
                 required
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
                 placeholder="例如：陈读者"
-                className="w-full h-[46px] px-3.5 rounded-[10px] border border-border-input bg-input text-ink text-sm outline-none"
+                className="w-full h-[var(--input-height-lg)] px-[var(--input-padding-x)] rounded-[var(--button-radius)] border border-border-input bg-input text-ink text-md placeholder:text-ink-placeholder"
               />
             </div>
 
             <div>
-              <label htmlFor="contactEmail" className="block text-xs font-semibold text-ink mb-1.5">
+              <label htmlFor="contactEmail" className="block text-md font-semibold text-ink mb-[var(--spacing-8)]">
                 联系邮箱 *
               </label>
               <input
                 id="contactEmail"
+                name="email"
                 type="email"
+                autoComplete="email"
+                spellCheck={false}
                 required
                 value={form.email}
                 onChange={e => setForm({ ...form, email: e.target.value })}
                 placeholder="例如：reader@example.com"
-                className="w-full h-[46px] px-3.5 rounded-[10px] border border-border-input bg-input text-ink text-sm outline-none"
+                className="w-full h-[var(--input-height-lg)] px-[var(--input-padding-x)] rounded-[var(--button-radius)] border border-border-input bg-input text-ink text-md placeholder:text-ink-placeholder"
               />
             </div>
 
             <div>
-              <label htmlFor="contactTopic" className="block text-xs font-semibold text-ink mb-1.5">
-                主题分类
+              <label htmlFor="contactTopic" className="block text-md font-semibold text-ink mb-[var(--spacing-8)]">
+                咨询类型 *
               </label>
               <select
                 id="contactTopic"
+                name="topic"
                 value={form.topic}
                 onChange={e => setForm({ ...form, topic: e.target.value })}
-                className="w-full h-[46px] px-3 rounded-[10px] border border-border-input bg-input text-ink text-sm outline-none cursor-pointer"
+                className="w-full h-[var(--input-height-lg)] px-[var(--input-padding-x)] rounded-[var(--button-radius)] border border-border-input bg-input text-ink text-md cursor-pointer"
               >
                 <option value="reader">读者反馈与勘误</option>
                 <option value="submission">文章投稿与作品推荐</option>
@@ -143,34 +149,35 @@ export const ContactView: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="contactMessage" className="block text-xs font-semibold text-ink mb-1.5">
-                留言内容 *
+              <label htmlFor="contactMessage" className="block text-md font-semibold text-ink mb-[var(--spacing-8)]">
+                详细内容 *
               </label>
               <textarea
                 id="contactMessage"
+                name="message"
                 required
                 rows={4}
                 value={form.message}
                 onChange={e => setForm({ ...form, message: e.target.value })}
-                placeholder="请详细描述你的建议、想法或合作意向..."
-                className="w-full p-3.5 rounded-[10px] border border-border-input bg-input text-ink text-sm outline-none resize-y"
+                placeholder="请详细描述你的建议、想法或合作意向…"
+                className="w-full min-h-[calc(var(--spacing)*120)] px-[var(--input-padding-x)] py-[var(--spacing-12)] rounded-[var(--button-radius)] border border-border-input bg-input text-ink text-md placeholder:text-ink-placeholder resize-y leading-relaxed"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`${buttonClass('primary')} w-full min-h-[46px]`}
+              className={`${buttonClass('primary')} w-full`}
             >
-              {isSubmitting ? '正在提交...' : '发送留言'}
+              {isSubmitting ? '正在提交…' : '发送留言'}
             </button>
           </form>
         </div>
       </div>
 
       {/* FAQ 常见问题手风琴 */}
-      <section className="py-[48px] border-t border-border-subtle" aria-labelledby="faqTitle">
-        <div className="mb-[28px]">
+      <section className="py-[calc(var(--spacing)*48)] border-t border-border-subtle" aria-labelledby="faqTitle">
+        <div className="mb-[calc(var(--spacing)*28)]">
           <Eyebrow>FAQ</Eyebrow>
           <h2 id="faqTitle" className="text-2xl sm:text-3xl font-bold text-ink">
             常见问题解答
@@ -196,12 +203,12 @@ export const ContactView: React.FC = () => {
               a: '非商业用途的个人分享欢迎附带原始出处及链接；商业转载或机构衍生使用需事先获得作者与知间编辑部的书面授权。',
             },
           ].map((item, idx) => (
-            <details key={idx} className="group py-4">
-              <summary className="flex items-center justify-between cursor-pointer list-none font-bold text-base text-ink hover:text-accent transition-colors select-none py-1">
+            <details key={idx} className="group py-[calc(var(--spacing)*16)]">
+              <summary className="flex items-center justify-between cursor-pointer list-none font-bold text-base text-ink hover:text-accent transition-colors select-none py-[calc(var(--spacing)*4)]">
                 <span>{item.q}</span>
-                <ChevronDown className="size-5 text-ink-secondary group-open:rotate-180 transition-transform duration-200" aria-hidden="true" />
+                <ChevronDown className="size-[calc(var(--spacing)*20)] text-ink-secondary group-open:rotate-180 transition-transform duration-200" aria-hidden="true" />
               </summary>
-              <p className="mt-3 text-sm text-ink-secondary leading-relaxed max-w-3xl">
+              <p className="mt-[calc(var(--spacing)*12)] text-sm text-ink-secondary leading-relaxed max-w-3xl">
                 {item.a}
               </p>
             </details>

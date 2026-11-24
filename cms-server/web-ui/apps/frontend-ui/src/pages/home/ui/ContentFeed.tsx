@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { applyImageFallback, articleFallbackImage } from '../../../entities/article';
 import { Eyebrow, Tag, categoryToTagTone, Pagination } from '../../../shared/ui';
 import type { ShowcaseArticle } from '../model/mockData';
 import { cn } from '../../../lib/cn';
@@ -11,12 +12,12 @@ interface ContentFeedProps {
 
 export const ContentFeed: React.FC<ContentFeedProps> = ({
   articles,
-  categories = ['全部', '城市漫游', '文化现场', '科技观察', '生活方式'],
+  categories = ['全部', '科技观察', '文化现场', '生活方式'],
 }) => {
   const [viewMode, setViewMode] = useState<'card' | 'text'>('card');
   const [activeFilter, setActiveFilter] = useState('全部');
-  const [sortOrder, setSortOrder] = useState<'default' | 'hot' | 'date'>('default');
-  const [pageSize, setPageSize] = useState(10);
+  const [sortOrder, setSortOrder] = useState<'default' | 'hot'>('default');
+  const [pageSize, setPageSize] = useState(3);
   const [currentPage, setCurrentPage] = useState(1);
 
   // 筛选与排序处理
@@ -29,8 +30,6 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
 
     if (sortOrder === 'hot') {
       result.sort((a, b) => b.hot - a.hot);
-    } else if (sortOrder === 'date') {
-      result.sort((a, b) => b.id.localeCompare(a.id));
     }
 
     return result;
@@ -50,7 +49,7 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
   };
 
   const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSortOrder(e.target.value as any);
+    setSortOrder(e.target.value === 'hot' ? 'hot' : 'default');
     setCurrentPage(1);
   };
 
@@ -64,24 +63,21 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
 
   return (
     <div className="flex flex-col">
-      {/* 栏头与视图切换 */}
-      <div className="flex items-center justify-between gap-4 mb-[20px] pb-[16px] border-b border-border-subtle">
+      <div className="flex items-center justify-between gap-[var(--spacing-16)] mb-[var(--spacing-20)] pb-[var(--spacing-16)] border-b border-border-subtle">
         <div>
-          <Eyebrow>Latest articles</Eyebrow>
-          <h2 className="text-2xl sm:text-[28px] font-bold text-ink">
-            最新内容
-          </h2>
+          <Eyebrow>Fresh reading</Eyebrow>
+          <h2 className="text-section font-bold text-ink">最新内容</h2>
         </div>
 
-        {/* 图文 / 文本 视图切换 */}
-        <div className="inline-flex p-[3px] border border-border-subtle rounded-[12px] bg-surface select-none">
+        <div className="inline-flex p-[calc(var(--spacing)*3)] border border-border-subtle rounded-lg bg-surface select-none" role="group" aria-label="列表展示方式">
           <button
             type="button"
             onClick={() => setViewMode('card')}
+            aria-pressed={viewMode === 'card'}
             className={cn(
-              'min-h-[32px] px-[12px] rounded-[8px] text-xs font-semibold cursor-pointer transition-colors',
+              'min-h-[calc(var(--spacing)*34)] px-[var(--spacing-14)] rounded-sm text-sm font-semibold cursor-pointer transition-colors',
               viewMode === 'card'
-                ? 'bg-ink text-ink-inverse shadow-sm'
+                ? 'bg-ink text-ink-inverse'
                 : 'text-ink-secondary hover:text-ink'
             )}
           >
@@ -90,22 +86,21 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
           <button
             type="button"
             onClick={() => setViewMode('text')}
+            aria-pressed={viewMode === 'text'}
             className={cn(
-              'min-h-[32px] px-[12px] rounded-[8px] text-xs font-semibold cursor-pointer transition-colors',
+              'min-h-[calc(var(--spacing)*34)] px-[var(--spacing-14)] rounded-sm text-sm font-semibold cursor-pointer transition-colors',
               viewMode === 'text'
-                ? 'bg-ink text-ink-inverse shadow-sm'
+                ? 'bg-ink text-ink-inverse'
                 : 'text-ink-secondary hover:text-ink'
             )}
           >
-            列表
+            纯文字
           </button>
         </div>
       </div>
 
-      {/* 筛选与排序工具栏 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] mb-[18px]">
-        {/* 分类快捷筛选 Chips */}
-        <div className="flex flex-wrap gap-[8px]" role="toolbar" aria-label="按分类快速筛选">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[var(--spacing-20)] mb-[var(--spacing-14)]">
+        <div className="flex flex-wrap gap-[var(--spacing-8)]" role="group" aria-label="内容筛选">
           {categories.map(cat => {
             const isActive = activeFilter === cat;
             return (
@@ -113,8 +108,9 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => handleFilterClick(cat)}
+                aria-pressed={isActive}
                 className={cn(
-                  'min-h-[34px] px-[14px] rounded-full text-xs font-medium border cursor-pointer transition-colors select-none',
+                  'min-h-[calc(var(--spacing)*34)] px-[calc(var(--spacing)*13)] rounded-pill text-sm border cursor-pointer transition-colors select-none',
                   isActive
                     ? 'border-accent bg-aux-pink text-aux-pink-ink font-bold'
                     : 'border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink'
@@ -126,52 +122,34 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
           })}
         </div>
 
-        {/* 下拉选择 */}
-        <div className="flex items-center gap-[12px] self-end sm:self-auto text-xs text-ink-tertiary select-none">
-          <label className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span>排序</span>
-            <select
-              value={sortOrder}
-              onChange={handleSortChange}
-              className="min-h-[34px] border border-border-subtle rounded-[8px] bg-surface px-2.5 text-xs text-ink outline-none cursor-pointer"
-            >
-              <option value="default">最新发布</option>
-              <option value="hot">最多阅读</option>
-              <option value="date">历史归档</option>
-            </select>
-          </label>
-
-          <label className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span>每页</span>
-            <select
-              value={pageSize}
-              onChange={handlePageSizeChange}
-              className="min-h-[34px] border border-border-subtle rounded-[8px] bg-surface px-2.5 text-xs text-ink outline-none cursor-pointer"
-            >
-              <option value="10">10 篇</option>
-              <option value="20">20 篇</option>
-              <option value="30">30 篇</option>
-            </select>
-          </label>
-        </div>
+        <label className="inline-flex items-center gap-[var(--spacing-8)] self-end sm:self-auto text-sm text-ink-tertiary whitespace-nowrap">
+          <span>排序</span>
+          <select
+            value={sortOrder}
+            onChange={handleSortChange}
+            className="min-h-[var(--input-height-sm)] border border-border-subtle rounded-sm bg-surface px-[var(--spacing-10)] text-sm text-ink cursor-pointer"
+          >
+            <option value="default">最新发布</option>
+            <option value="hot">热度优先</option>
+          </select>
+        </label>
       </div>
 
-      {/* 文章列表 */}
-      <div className="border-t border-border-subtle min-h-[300px]">
+      <div className="border-t border-border-subtle min-h-[calc(var(--spacing)*200)]">
         {pagedArticles.length === 0 ? (
-          <div className="py-[64px] text-center text-ink-secondary">
-            <strong className="block text-lg text-ink font-bold mb-2">没有找到相关内容</strong>
-            <p className="text-sm">尝试切换分类或重置筛选条件</p>
+          <div className="py-[var(--spacing-56)] px-[var(--spacing-24)] text-center text-ink-secondary">
+            <strong className="block text-[calc(var(--spacing)*17)] text-ink font-bold mb-[var(--spacing-8)]">没有找到相关内容</strong>
+            <p className="text-md">尝试切换分类或重置筛选条件</p>
           </div>
         ) : (
           pagedArticles.map(article => (
             <article
               key={article.id}
               className={cn(
-                'group border-b border-border-subtle transition-colors duration-150 hover:bg-surface-hover/50',
+                'group border-b border-border-subtle transition-colors duration-fast hover:bg-surface-hover',
                 viewMode === 'card'
-                  ? 'grid grid-cols-[130px_1fr] sm:grid-cols-[172px_1fr] gap-[18px] sm:gap-[22px] py-[20px] sm:py-[22px]'
-                  : 'flex flex-col gap-1.5 py-[16px]'
+                  ? 'grid grid-cols-[calc(var(--spacing)*112)_minmax(0,1fr)] sm:grid-cols-[calc(var(--spacing)*172)_minmax(0,1fr)] gap-[calc(var(--spacing)*13)] sm:gap-[calc(var(--spacing)*22)] py-[calc(var(--spacing)*17)] sm:py-[calc(var(--spacing)*22)]'
+                  : 'flex flex-col gap-[calc(var(--spacing)*0)] py-[var(--spacing-18)]'
               )}
             >
               {viewMode === 'card' && (
@@ -179,41 +157,41 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
                   to={`/articles/${article.slug}`}
                   tabIndex={-1}
                   aria-hidden="true"
-                  className="w-full aspect-[5/3] sm:w-[172px] sm:h-[112px] overflow-hidden rounded-[12px] border border-thumb-border bg-sunken shrink-0"
+                  className="w-[calc(var(--spacing)*112)] h-[calc(var(--spacing)*86)] sm:w-[calc(var(--spacing)*172)] sm:h-[calc(var(--spacing)*112)] overflow-hidden rounded-[calc(var(--spacing)*13)] border border-thumb-border bg-sunken shrink-0"
                 >
                   <img
                     src={article.image}
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(article.category))}
+                    className="w-full h-full object-cover"
                   />
                 </Link>
               )}
 
-              <div className="flex flex-col items-start min-w-0">
+              <div className="flex flex-col items-start min-w-[calc(var(--spacing)*0)]">
                 {viewMode === 'card' && (
                   <Tag tone={categoryToTagTone(article.category)} size="sm">
                     {article.category}
                   </Tag>
                 )}
-                <h3 className="font-bold text-ink text-base sm:text-lg leading-snug mt-1.5 mb-1.5">
-                  <Link
-                    to={`/articles/${article.slug}`}
-                    className="hover:text-accent transition-colors line-clamp-2"
-                  >
+                <h3 className={cn(
+                  'font-bold text-ink leading-[1.45] mt-[var(--spacing-8)] mb-[calc(var(--spacing)*7)]',
+                  viewMode === 'card' ? 'text-lg sm:text-[calc(var(--spacing)*19)]' : 'text-lg mt-[calc(var(--spacing)*0)]'
+                )}>
+                  <Link to={`/articles/${article.slug}`} className="hover:text-accent transition-colors">
                     {article.title}
                   </Link>
                 </h3>
-                <p className="text-xs sm:text-sm text-ink-secondary line-clamp-2 leading-relaxed mb-2.5">
+                <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed mb-[var(--spacing-12)]">
                   {article.summary}
                 </p>
-                <div className="mt-auto flex items-center gap-3 text-2xs sm:text-xs text-ink-tertiary tabular-nums">
-                  <span>{article.time}</span>
-                  <span>·</span>
-                  <span>{article.readMinutes} 分钟阅读</span>
-                  <span>·</span>
-                  <span>{article.hot}℃ 热度</span>
+                <div className="mt-auto flex flex-wrap items-center text-xs sm:text-sm text-ink-tertiary tabular-nums">
+                  <span>{article.time} · {article.readMinutes} 分钟阅读 · </span>
+                  <Link to="/author/lin" className="underline underline-offset-[calc(var(--spacing)*3)] hover:text-accent">
+                    知间编辑部
+                  </Link>
                 </div>
               </div>
             </article>
@@ -221,11 +199,22 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
         )}
       </div>
 
-      {/* 分页控制区 */}
       {totalArticles > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-[24px]">
-          <p className="text-xs text-ink-tertiary tabular-nums">
-            显示第 {startIndex}-{endIndex} 篇，共 {totalArticles} 篇
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-[var(--spacing-14)] pt-[var(--spacing-4)]">
+          <label className="inline-flex items-center gap-[var(--spacing-8)] text-sm text-ink-tertiary whitespace-nowrap">
+            <span>每页显示</span>
+            <select
+              value={pageSize}
+              onChange={handlePageSizeChange}
+              className="min-h-[var(--input-height-sm)] border border-border-subtle rounded-sm bg-surface px-[var(--spacing-10)] text-sm text-ink cursor-pointer"
+            >
+              <option value="2">2 条</option>
+              <option value="3">3 条</option>
+              <option value="6">6 条</option>
+            </select>
+          </label>
+          <p className="text-xs text-ink-tertiary tabular-nums m-[calc(var(--spacing)*0)]">
+            第 {startIndex}–{endIndex} 条，共 {totalArticles} 条
           </p>
           <Pagination
             currentPage={currentPage}

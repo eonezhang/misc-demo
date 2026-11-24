@@ -1,7 +1,15 @@
 ---
-version: 1.0.0
+version: 1.1.0
 name: zhijian-atlas-design-system
-description: "知间 CMS Atlas UI 设计系统权威规则与工程契约。基于温润沉静的砂纸色基底（Sand）与珊瑚朱红品牌主色（Coral Accent #B94740），融合双段式字阶阶梯与三语（中/英/日）自适应容错架构，支持浅色/深色双主题运行时自动解析与无障碍 WCAG 2.4.11 基线。"
+description: "知间 CMS Atlas UI 设计系统权威工程契约。以工作区 cms-design/index.html 与 cms-design/styles.css 为视觉真源，映射温润砂纸色基底、珊瑚朱红品牌色、原型排版、控件尺寸、三语容错与浅深双主题。"
+
+visual-source-of-truth:
+  markup: "cms-design/index.html"
+  styles: "cms-design/styles.css"
+  conflict-order:
+    - "cms-design prototype"
+    - "frontend-ui/DESIGN.md"
+    - "implementation utilities"
 
 colors:
   # 品牌核心与强调色 (Accent)
@@ -61,7 +69,7 @@ colors:
   ink-tertiary-dark: "#a7b0a9"
   ink-disabled: "#7d8681"
   ink-disabled-dark: "#7b847e"
-  ink-placeholder: "#7d8681"
+  ink-placeholder: "#a2aaa6"
   ink-placeholder-dark: "#8d968f"
   ink-placeholder-strong: "#6d7571"
   ink-placeholder-strong-dark: "#a7b0a9"
@@ -205,14 +213,18 @@ typography:
     lineHeight: 1.3
     letterSpacing: -0.02em
 
-  # 流式标题 (Fluid clamp)
+  # 流式标题 (Fluid clamp；取值与 cms-design 原型一致)
   text-fluid-hero:
-    fontSize: "clamp(34px, 4.2vw, 56px)"
-    lineHeight: 1.15
-    letterSpacing: -0.04em
+    fontSize: "clamp(36px, 4.2vw, 56px)"
+    lineHeight: 1.13
+    letterSpacing: -0.055em
+  text-fluid-hero-mobile:
+    fontSize: "clamp(35px, 8vw, 48px)"
+    lineHeight: 1.13
+    letterSpacing: -0.055em
   text-fluid-1:
-    fontSize: "clamp(30px, 4vw, 44px)"
-    lineHeight: 1.15
+    fontSize: "clamp(32px, 3.6vw, 46px)"
+    lineHeight: 1.2
     letterSpacing: -0.02em
   text-fluid-2:
     fontSize: "clamp(26px, 3vw, 34px)"
@@ -274,29 +286,29 @@ components:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
     shadow: "{shadows.accent}"
-    rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    rounded: 11px
+    minHeight: 44px
+    padding: "0 18px"
     fontWeight: 700
   button-secondary:
     backgroundColor: "{colors.bg-surface}"
     textColor: "{colors.ink}"
     borderColor: "{colors.border-subtle}"
-    rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    rounded: 11px
+    minHeight: 44px
+    padding: "0 18px"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.ink-secondary}"
-    rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    rounded: 11px
+    minHeight: 44px
+    padding: "0 18px"
   button-danger:
     backgroundColor: "{colors.danger-solid}"
     textColor: "{colors.on-danger-solid}"
-    rounded: "{rounded.md}"
-    minHeight: 36px
-    padding: "0 12px"
+    rounded: 11px
+    minHeight: 44px
+    padding: "0 18px"
   button-link:
     backgroundColor: "transparent"
     textColor: "{colors.accent}"
@@ -304,9 +316,9 @@ components:
     backgroundColor: "{colors.bg-input}"
     borderColor: "{colors.border-input}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
-    height: 36px
-    paddingX: 12px
+    rounded: 11px
+    height: 48px
+    paddingX: 14px
   card-elevated:
     backgroundColor: "{colors.bg-surface}"
     borderColor: "{colors.border-subtle}"
@@ -335,10 +347,10 @@ components:
 
 # DESIGN.md — 知间 Atlas UI 设计系统权威规则
 
-> **加载条件**：本文件由 `mock-ui/AGENTS.md` 按需引用。仅当任务涉及 UI / 组件 / 样式 / 设计令牌 / 主题 / 无障碍时读取；纯后端、构建、依赖、文档等非 UI 任务无需加载。  
-> **适用对象**：Claude Code / Cursor / Copilot 等 AI coding agent，以及维护本仓库的开发者。  
-> **权威地位**：本文件是**设计系统在前端代码工程中的唯一权威契约**。当口述需求与本文件冲突时，严格以本文件为准；若需调整规范，必须先更新本文件并得到确认，再行推进代码修改。  
-> **上游标准真源**：`../docs/design-system/DESIGN-SYSTEM.md`（语义决策与规范正文）、`../docs/design-system/tokens.json`（机器可读令牌真源）、`../docs/design-system/design-tokens.css`（CSS 变量真源）。
+> **加载条件**：本文件由 `web-ui/AGENTS.md` 按需引用。仅当任务涉及 UI / 组件 / 样式 / 设计令牌 / 主题 / 无障碍时读取；纯后端、构建、依赖、文档等非 UI 任务无需加载。
+> **适用对象**：Claude Code / Cursor / Copilot 等 AI coding agent，以及维护本仓库的开发者。
+> **权威链**：视觉冲突先以 `cms-design/index.html` 与 `cms-design/styles.css` 为准；本文件将视觉结果转成前端工程契约；实现类名与组件只能消费该契约，不得反向定义视觉。
+> **语义上游**：`../docs/design-system/DESIGN-SYSTEM.md`、`../docs/design-system/tokens.json`、`../docs/design-system/design-tokens.css` 仍提供可复用的语义和状态色；若与原型视觉冲突，先校准本文件再同步实现。
 
 ---
 
@@ -457,10 +469,13 @@ components:
 | **xs** | 12px / 1.5 | `text-xs` | Tag、StatusPill、表单提示（help/error）、键盘提示 kbd |
 | **sm** | 13px / 1.5 | `text-sm` | 后台管理端正文基准、数据表格单元格、sm 尺寸按钮 |
 | **md** | 14px / 1.5 | `text-md` | 控件默认字号（Button/Input md）、卡片摘要、表单 Label |
-| **lg** | 16px / 1.6 | `text-lg` | 前台长文正文基准、lg 尺寸控件、小区块 h3 |
+| **lg** | 16px / 1.6 | `text-lg` | 前台全局正文、长文正文、lg 尺寸控件、小区块 h3 |
 | **xl** | 20px / 1.3 | `text-xl` | 统计 KPI 数字、卡片标题 h3 |
-| **2xl** | 26px / 1.3 | `text-2xl` | 页面二级区块标题 h2、抽屉标题 |
-| **3xl** | 34px / 1.3 | `text-3xl` | 页面一级标题 h1 |
+| **2xl** | 26px / 1.3 | `text-2xl` | 抽屉标题、认证卡标题 |
+| **3xl** | 34px / 1.3 | `text-3xl` | 常规页面一级标题、移动端 Hero 下限 |
+| **section** | 28px / 1.3 | `text-section` | 首页与各页面区块 h2，等价原型 `.section-head h2` |
+| **hero** | clamp 36–56px / 1.13 | `text-fluid-hero` | 首页 Hero，桌面最大 56px、字距 `-0.055em` |
+| **hero-mobile** | clamp 35–48px / 1.13 | `text-fluid-hero-mobile` | 首页 Hero 在 820px 以下使用 |
 
 ---
 
@@ -473,20 +488,20 @@ components:
 
 ### 6.2 Button 基元 (`src/components/primitives/Button.tsx`)
 * **变体**：`primary`（每屏最多 1 个）、`secondary`（次要/取消）、`ghost`（工具条/图标动作）、`danger`（破坏性操作）、`link`（纯文本外链）。
-* **尺寸档位**：
-  * `sm`: 高度 32px (`min-h-[var(--button-height-sm)]`)，内距 12px，字号 `text-sm`
-  * `md`: 高度 36px (`min-h-[var(--button-height-md)]`)，内距 12px，字号 `text-md`
-  * `lg`: 高度 40px (`min-h-[var(--button-height-lg)]`)，内距 14px，字号 `text-lg`
-  * `icon`: 正方形 36×36px (`size-[var(--button-height-md)]`)
+* **尺寸档位（原型真值）**：
+  * `sm`: 高度 38px (`min-h-[var(--button-height-sm)]`)，内距 14px，字号 `text-sm`
+  * `md`: 高度 44px (`min-h-[var(--button-height-md)]`)，内距 18px，字号 `text-md`
+  * `lg`: 高度 48px (`min-h-[var(--button-height-lg)]`)，内距 20px，字号 `text-md`
+  * `icon`: 正方形 40×40px (`size-[var(--button-size-icon)]`)
 * **禁用与 Loading 铁律**：
   * **禁用态**：使用原生 `disabled` 属性 + `opacity-[var(--button-disabled-opacity)]`（0.48），**不改背景色**（遵循规范 B1）。
   * **加载态**：`loading` 触发 spinner 动画，使用 `aria-busy` + `aria-disabled` 阻止交互，**严禁使用原生 disabled**（防止焦点脱出 Tab 序列导致读屏器丢失上下文）。
 
 ### 6.3 Input 基元 (`src/components/primitives/Input.tsx`)
-* **尺寸档位**：`sm`(32px)、`md`(36px)、`lg`(40px)，横向内距统一为 `px-[var(--input-padding-x)]`（12px）。
+* **尺寸档位（原型真值）**：`sm`(36px)、`md`(46px)、`lg`(48px)，表单横向内距统一为 `px-[var(--input-padding-x)]`（14px）。
 * **状态表达**：
   * `default`: `bg-input border-border-input text-ink`
-  * `focus`: 描边转 `border-border-focus`，焦点环由全局基线 `:focus-visible` 统一提供
+  * `focus`: 描边转 `border-border-focus`，键盘焦点仍由全局基线 `:focus-visible` 统一提供
   * `invalid`: 描边转 `border-danger`，带 `aria-invalid`，错误文本由外部渲染，组件自身不合成错误文案
 
 ### 6.4 Card 基元 (`src/components/primitives/Card.tsx`)
@@ -505,8 +520,8 @@ components:
 |---|---|---|
 | **色彩引用** | 使用 `bg-surface`、`text-ink`、`bg-accent` | 严禁书写 `#b94740`、`bg-[#... ]`、`text-black` |
 | **深色适配** | 信任语义令牌，自动跟随 `html[data-theme-resolved]` | 严禁在组件代码中书写 `dark:bg-...` 或 `dark:text-...` |
-| **尺寸与间距** | 使用 `h-[var(--button-height-md)]`、`p-[var(--spacing-16)]` | 严禁书写 `h-[36px]`、`p-4`（本项目 p-4 为 4px） |
-| **焦点指示器** | 信任全局基线 `:focus-visible`（3px accent 环 + 2px 偏移） | 严禁写 `outline-none`，严禁在组件中写 `focus-visible:ring-*` |
+| **尺寸与间距** | 使用 `h-[var(--button-height-md)]`、`p-[var(--spacing-16)]` | 严禁书写 `h-[44px]`；裸 `p-4` 仅在明确需要 4px 时使用 |
+| **焦点指示器** | 信任全局基线 `:focus-visible`（3px accent 环 + 3px 偏移） | 严禁写 `outline-none`，严禁在组件中写 `focus-visible:ring-*` |
 | **无障碍标签** | 纯装饰图标添加 `aria-hidden="true"`，图标按钮必须添加 `aria-label` | 严禁裸露无无障碍说明的 SVG 动作按钮 |
 | **变体管理** | 使用 `cva()` 定义标准变体与尺寸 | 严禁手写嵌套三元运算符或多重字符串拼接 |
 | **导入约定** | 遵循 FSD 分层与相对路径（如 `../../lib/cn`） | 严禁混用 `@/` 别名导致 TS 检查与 FSD 隔离失效 |
@@ -515,11 +530,12 @@ components:
 
 ## 8. 响应式与多语种容错（Responsive & Internationalization）
 
-### 8.1 断点标准
-* `sm`: `640px` — 移动端竖屏到横屏边界，侧栏收起为移动抽屉。
-* `md`: `820px` — 平板竖屏，表格紧凑化，卡片网格降级为 2 列。
-* `lg`: `1020px` — 桌面端紧凑视图，侧栏默认折叠为 78px 图标栏。
-* `xl`: `1180px` — 完整桌面视图，侧栏展开为 248px 标准态，内容区最大宽度 `1200px`（`--container-shell`）。
+### 8.1 断点与页面宽度
+* 原型的 `max-width` 边界为 600 / 820 / 1020px。
+* Tailwind min 变体使用 `sm=601px` / `md=821px` / `lg=1021px`，避免边界值同时命中两套规则。
+* 600px 及以下使用 14px gutter；601–820px 使用 18px gutter；821px 以上进入平板/桌面布局。
+* `xl=1180px` 为完整桌面视图；内容区最大宽度 `1200px`（`--container-shell`）。
+* 桌面页面 gutter 为 24px；**禁止用固定 48px 写死移动端外边距**。
 
 ### 8.2 三语容错法则
 * **弹性容器**：含文本的按钮与卡片必须声明 `min-w-*` 而非固定 `w-[Npx]`。

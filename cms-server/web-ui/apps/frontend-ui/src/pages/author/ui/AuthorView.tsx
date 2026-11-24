@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { applyImageFallback, articleFallbackImage } from '../../../entities/article';
 import { Eyebrow, Tag, showNotice, Pagination, categoryToTagTone } from '../../../shared/ui';
 import type { Author } from '../../../entities/content/model/contentData';
 import type { ShowcaseArticle } from '../../home/model/mockData';
@@ -33,20 +34,20 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
   const pagedArticles = articles.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
-    <div className="w-[min(calc(100%-48px),1200px)] mx-auto py-[46px] pb-[80px]">
+    <div className="shell page-shell">
       {/* 面包屑 */}
-      <nav className="flex items-center gap-[10px] text-xs text-ink-tertiary mb-[30px] select-none" aria-label="面包屑">
+      <nav className="flex items-center gap-[calc(var(--spacing)*10)] text-xs text-ink-tertiary mb-[calc(var(--spacing)*30)] select-none" aria-label="面包屑">
         <Link to="/" className="hover:text-accent transition-colors">首页</Link>
         <span>/</span>
         <span className="text-ink font-medium">{author.name} 的专栏</span>
       </nav>
 
       {/* 作者 Hero 展台 */}
-      <div className="grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-[24px] sm:gap-[28px] items-center p-[28px] sm:p-[34px] border border-border-subtle rounded-[22px] bg-surface shadow-e2 mb-[16px]">
+      <div className="grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-[calc(var(--spacing)*24)] sm:gap-[calc(var(--spacing)*28)] items-center p-[calc(var(--spacing)*28)] sm:p-[calc(var(--spacing)*34)] border border-border-subtle rounded-[calc(var(--spacing)*22)] bg-surface shadow-e2 mb-[calc(var(--spacing)*16)]">
         {/* 大头像 */}
         <div
           className={cn(
-            'size-[80px] sm:size-[88px] rounded-[24px] grid place-items-center text-3xl font-bold select-none shrink-0 shadow-sm',
+            'size-[calc(var(--spacing)*80)] sm:size-[calc(var(--spacing)*88)] rounded-[calc(var(--spacing)*24)] grid place-items-center text-3xl font-bold select-none shrink-0 shadow-sm',
             avatarTones[author.tone]
           )}
         >
@@ -55,18 +56,18 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
 
         {/* 个人资料 */}
         <div className="flex flex-col">
-          <h1 className="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-ink mb-1">
+          <h1 className="text-2xl sm:text-3xl lg:text-[calc(var(--spacing)*34)] font-extrabold text-ink mb-[calc(var(--spacing)*4)]">
             {author.name}
           </h1>
-          <p className="text-xs sm:text-sm font-bold text-accent mb-2">
+          <p className="text-xs sm:text-sm font-bold text-accent mb-[calc(var(--spacing)*8)]">
             {author.role}
           </p>
-          <p className="text-sm text-ink-secondary leading-relaxed max-w-2xl mb-3">
+          <p className="text-sm text-ink-secondary leading-relaxed max-w-2xl mb-[calc(var(--spacing)*12)]">
             {author.bio}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-[calc(var(--spacing)*8)]">
             {author.topics.map(t => (
-              <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-sunken text-ink-secondary">
+              <span key={t} className="text-xs px-[calc(var(--spacing)*10)] py-[calc(var(--spacing)*4)] rounded-full bg-sunken text-ink-secondary">
                 #{t}
               </span>
             ))}
@@ -79,7 +80,7 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
             type="button"
             onClick={handleFollowToggle}
             className={cn(
-              'min-h-[40px] px-[22px] rounded-[11px] text-sm font-semibold transition-colors cursor-pointer select-none',
+              'min-h-[calc(var(--spacing)*40)] px-[calc(var(--spacing)*22)] rounded-[calc(var(--spacing)*11)] text-sm font-semibold transition-colors cursor-pointer select-none',
               isFollowing
                 ? 'border border-border-strong bg-sunken text-ink'
                 : 'bg-accent text-on-accent shadow-accent hover:bg-accent-hover'
@@ -91,21 +92,21 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
       </div>
 
       {/* 统计指标卡片 */}
-      <div className="grid grid-cols-3 gap-[12px] mb-[48px] text-center select-none">
-        <div className="p-[20px] rounded-[16px] border border-border-subtle bg-surface">
-          <strong className="block text-2xl sm:text-[26px] font-extrabold text-ink tabular-nums mb-1">
+      <div className="grid grid-cols-3 gap-[calc(var(--spacing)*12)] mb-[calc(var(--spacing)*48)] text-center select-none">
+        <div className="p-[calc(var(--spacing)*20)] rounded-[calc(var(--spacing)*16)] border border-border-subtle bg-surface">
+          <strong className="block text-2xl sm:text-[calc(var(--spacing)*26)] font-extrabold text-ink tabular-nums mb-[calc(var(--spacing)*4)]">
             {author.articlesCount}
           </strong>
           <span className="text-xs text-ink-tertiary">发表文章</span>
         </div>
-        <div className="p-[20px] rounded-[16px] border border-border-subtle bg-surface">
-          <strong className="block text-2xl sm:text-[26px] font-extrabold text-ink tabular-nums mb-1">
+        <div className="p-[calc(var(--spacing)*20)] rounded-[calc(var(--spacing)*16)] border border-border-subtle bg-surface">
+          <strong className="block text-2xl sm:text-[calc(var(--spacing)*26)] font-extrabold text-ink tabular-nums mb-[calc(var(--spacing)*4)]">
             {author.readersCount}
           </strong>
           <span className="text-xs text-ink-tertiary">累计读者</span>
         </div>
-        <div className="p-[20px] rounded-[16px] border border-border-subtle bg-surface">
-          <strong className="block text-2xl sm:text-[26px] font-extrabold text-ink tabular-nums mb-1">
+        <div className="p-[calc(var(--spacing)*20)] rounded-[calc(var(--spacing)*16)] border border-border-subtle bg-surface">
+          <strong className="block text-2xl sm:text-[calc(var(--spacing)*26)] font-extrabold text-ink tabular-nums mb-[calc(var(--spacing)*4)]">
             {author.likesCount}
           </strong>
           <span className="text-xs text-ink-tertiary">获得认同</span>
@@ -114,7 +115,7 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
 
       {/* 作者名下专栏文章列表 */}
       <section aria-labelledby="authorArticlesTitle">
-        <div className="flex items-center justify-between pb-[16px] border-b border-border-subtle mb-[12px]">
+        <div className="flex items-center justify-between pb-[calc(var(--spacing)*16)] border-b border-border-subtle mb-[calc(var(--spacing)*12)]">
           <div>
             <Eyebrow>Author's archive</Eyebrow>
             <h2 id="authorArticlesTitle" className="text-2xl font-bold text-ink">
@@ -126,31 +127,32 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
           </span>
         </div>
 
-        <div className="divide-y divide-border-subtle min-h-[300px]">
+        <div className="divide-y divide-border-subtle min-h-[calc(var(--spacing)*300)]">
           {pagedArticles.map(article => (
             <article
               key={article.id}
-              className="group grid grid-cols-[130px_1fr] sm:grid-cols-[172px_1fr] gap-[18px] sm:gap-[22px] py-[22px] hover:bg-surface-hover/50 transition-colors"
+              className="group grid grid-cols-[calc(var(--spacing)*130)_1fr] sm:grid-cols-[calc(var(--spacing)*172)_1fr] gap-[calc(var(--spacing)*18)] sm:gap-[calc(var(--spacing)*22)] py-[calc(var(--spacing)*22)] hover:bg-surface-hover/50 transition-colors"
             >
               <Link
                 to={`/articles/${article.slug}`}
                 tabIndex={-1}
                 aria-hidden="true"
-                className="w-full aspect-[5/3] sm:w-[172px] sm:h-[112px] overflow-hidden rounded-[12px] border border-thumb-border bg-sunken shrink-0"
+                className="w-full aspect-[5/3] sm:w-[calc(var(--spacing)*172)] sm:h-[calc(var(--spacing)*112)] overflow-hidden rounded-[calc(var(--spacing)*12)] border border-thumb-border bg-sunken shrink-0"
               >
                 <img
                   src={article.image}
                   alt=""
                   loading="lazy"
                   decoding="async"
+                  onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(article.category))}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </Link>
-              <div className="flex flex-col items-start min-w-0">
+              <div className="flex flex-col items-start min-w-[calc(var(--spacing)*0)]">
                 <Tag tone={categoryToTagTone(article.category)} size="sm">
                   {article.category}
                 </Tag>
-                <h3 className="font-bold text-ink text-base sm:text-lg leading-snug mt-1.5 mb-1.5">
+                <h3 className="font-bold text-ink text-base sm:text-lg leading-snug mt-[calc(var(--spacing)*6)] mb-[calc(var(--spacing)*6)]">
                   <Link
                     to={`/articles/${article.slug}`}
                     className="hover:text-accent transition-colors line-clamp-2"
@@ -158,10 +160,10 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
                     {article.title}
                   </Link>
                 </h3>
-                <p className="text-xs sm:text-sm text-ink-secondary line-clamp-2 leading-relaxed mb-2.5">
+                <p className="text-xs sm:text-sm text-ink-secondary line-clamp-2 leading-relaxed mb-[calc(var(--spacing)*10)]">
                   {article.summary}
                 </p>
-                <div className="mt-auto flex items-center gap-3 text-2xs sm:text-xs text-ink-tertiary tabular-nums">
+                <div className="mt-auto flex items-center gap-[calc(var(--spacing)*12)] text-2xs sm:text-xs text-ink-tertiary tabular-nums">
                   <span>{article.time}</span>
                   <span>·</span>
                   <span>{article.readMinutes} 分钟阅读</span>
@@ -174,7 +176,7 @@ export const AuthorView: React.FC<AuthorViewProps> = ({ author, articles }) => {
         </div>
 
         {total > pageSize && (
-          <div className="pt-[32px] flex justify-center">
+          <div className="pt-[calc(var(--spacing)*32)] flex justify-center">
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}

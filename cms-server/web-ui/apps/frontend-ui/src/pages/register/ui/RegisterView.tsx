@@ -93,13 +93,13 @@ export const RegisterView: React.FC = () => {
   };
 
   return (
-    <section className="min-h-[60vh] py-[66px] pb-[90px] grid place-items-center" id="page-register">
-      <div className="w-[min(calc(100%-48px),1200px)] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_460px] gap-[40px] lg:gap-[80px] items-center">
+    <section className="min-h-[60vh] auth-page-shell grid place-items-center" id="page-register">
+      <div className="shell grid grid-cols-1 lg:grid-cols-[1fr_calc(var(--spacing)*460)] gap-[calc(var(--spacing)*36)] lg:gap-[calc(var(--spacing)*80)] items-center">
         {/* 左侧说明区 auth-intro */}
-        <div className="max-w-[500px]">
+        <div className="max-w-[calc(var(--spacing)*500)] mx-auto lg:mx-0 text-center lg:text-left">
           <Link
             to="/"
-            className="inline-flex items-center gap-[10px] text-[21px] font-[750] tracking-[-0.04em] text-ink mb-[52px] select-none"
+            className="inline-flex items-center gap-[calc(var(--spacing)*10)] text-[calc(var(--spacing)*21)] font-display tracking-tight text-ink mb-[calc(var(--spacing)*28)] lg:mb-[calc(var(--spacing)*52)] select-none"
             aria-label="知间首页"
           >
             <BrandMark size="md" />
@@ -107,36 +107,36 @@ export const RegisterView: React.FC = () => {
           </Link>
 
           <Eyebrow>Join 知间</Eyebrow>
-          <h1 className="text-3xl sm:text-4xl lg:text-[clamp(34px,4vw,52px)] font-bold text-ink leading-[1.18] tracking-tight mt-0 mb-[18px]">
+          <h1 className="text-3xl sm:text-4xl lg:text-[clamp(calc(var(--spacing)*34),4vw,calc(var(--spacing)*52))] font-bold text-ink leading-[1.18] tracking-tight mt-[calc(var(--spacing)*0)] mb-[calc(var(--spacing)*18)]">
             从今天起，<br />
             <span className="text-accent">读得更合心意。</span>
           </h1>
-          <p className="mt-0 text-base text-ink-secondary leading-[1.6]">
+          <p className="mt-[calc(var(--spacing)*0)] text-base text-ink-secondary leading-[1.6]">
             创建账号，收藏你喜欢的文章，关注感兴趣的栏目，让每一次浏览都有迹可循。
           </p>
 
-          <div className="flex flex-wrap gap-[10px] mt-[28px] select-none" aria-label="注册权益">
-            <span className="px-[12px] py-[7px] rounded-full bg-surface border border-border-subtle text-ink-secondary text-[13px]">
+          <div className="flex flex-wrap justify-center lg:justify-start gap-[calc(var(--spacing)*10)] mt-[calc(var(--spacing)*28)] select-none" aria-label="注册权益">
+            <span className="px-[calc(var(--spacing)*12)] py-[calc(var(--spacing)*7)] rounded-full bg-surface border border-border-subtle text-ink-secondary text-[calc(var(--spacing)*13)]">
               专属收藏夹
             </span>
-            <span className="px-[12px] py-[7px] rounded-full bg-surface border border-border-subtle text-ink-secondary text-[13px]">
+            <span className="px-[calc(var(--spacing)*12)] py-[calc(var(--spacing)*7)] rounded-full bg-surface border border-border-subtle text-ink-secondary text-[calc(var(--spacing)*13)]">
               个性化推荐
             </span>
-            <span className="px-[12px] py-[7px] rounded-full bg-surface border border-border-subtle text-ink-secondary text-[13px]">
+            <span className="px-[calc(var(--spacing)*12)] py-[calc(var(--spacing)*7)] rounded-full bg-surface border border-border-subtle text-ink-secondary text-[calc(var(--spacing)*13)]">
               持续阅读
             </span>
           </div>
         </div>
 
         {/* 右侧注册卡片 auth-card */}
-        <div className="p-[36px] border border-border-subtle rounded-[22px] bg-surface shadow-e3">
-          <h2 className="text-[26px] font-bold text-ink mt-0 mb-[6px]">创建账号</h2>
-          <p className="text-[14px] text-ink-tertiary mt-0 mb-[28px]">只需几步，便可开始你的阅读旅程</p>
+        <div className="px-[var(--spacing-20)] py-[var(--spacing-24)] sm:p-[calc(var(--spacing)*36)] border border-border-subtle rounded-[calc(var(--spacing)*18)] sm:rounded-[calc(var(--spacing)*22)] bg-surface shadow-e3">
+          <h2 className="text-[calc(var(--spacing)*26)] font-bold text-ink mt-[calc(var(--spacing)*0)] mb-[calc(var(--spacing)*6)]">创建账号</h2>
+          <p className="text-[calc(var(--spacing)*14)] text-ink-tertiary mt-[calc(var(--spacing)*0)] mb-[calc(var(--spacing)*28)]">只需几步，便可开始你的阅读旅程</p>
 
           <form onSubmit={handleSubmit} noValidate>
             {/* 账号 */}
-            <div className="mb-[18px]">
-              <label htmlFor="registerAccount" className="block text-[14px] font-semibold text-ink mb-[8px]">
+            <div className="mb-[calc(var(--spacing)*18)]">
+              <label htmlFor="registerAccount" className="block text-[calc(var(--spacing)*14)] font-semibold text-ink mb-[calc(var(--spacing)*8)]">
                 手机号或邮箱
               </label>
               <input
@@ -151,21 +151,21 @@ export const RegisterView: React.FC = () => {
                   if (accountError) setAccountError('');
                 }}
                 aria-invalid={accountError ? 'true' : 'false'}
-                className="w-full h-[48px] px-[14px] border border-border-input rounded-[11px] bg-input text-ink text-[14px] outline-none transition-all duration-160 placeholder:text-ink-placeholder focus:border-accent focus:ring-2 focus:ring-focus-halo aria-invalid:border-danger"
+                className="w-full h-[calc(var(--spacing)*48)] px-[calc(var(--spacing)*14)] border border-border-input rounded-[calc(var(--spacing)*11)] bg-input text-ink text-[calc(var(--spacing)*14)] transition-[color,background-color,border-color,transform,box-shadow,opacity] duration-160 placeholder:text-ink-placeholder focus:border-accent aria-invalid:border-danger"
               />
               {accountError && (
-                <p className="mt-[6px] text-[12px] text-danger font-semibold">
+                <p className="mt-[calc(var(--spacing)*6)] text-[calc(var(--spacing)*12)] text-danger font-semibold">
                   {accountError}
                 </p>
               )}
             </div>
 
             {/* 验证码 */}
-            <div className="mb-[18px]">
-              <label htmlFor="verifyCode" className="block text-[14px] font-semibold text-ink mb-[8px]">
+            <div className="mb-[calc(var(--spacing)*18)]">
+              <label htmlFor="verifyCode" className="block text-[calc(var(--spacing)*14)] font-semibold text-ink mb-[calc(var(--spacing)*8)]">
                 验证码
               </label>
-              <div className="flex gap-[8px]">
+              <div className="flex gap-[calc(var(--spacing)*8)]">
                 <input
                   id="verifyCode"
                   name="code"
@@ -178,32 +178,32 @@ export const RegisterView: React.FC = () => {
                     if (codeError) setCodeError('');
                   }}
                   aria-invalid={codeError ? 'true' : 'false'}
-                  className="flex-1 min-w-0 h-[48px] px-[14px] border border-border-input rounded-[11px] bg-input text-ink text-[14px] outline-none transition-all duration-160 placeholder:text-ink-placeholder focus:border-accent focus:ring-2 focus:ring-focus-halo aria-invalid:border-danger"
+                  className="flex-1 min-w-[calc(var(--spacing)*0)] h-[calc(var(--spacing)*48)] px-[calc(var(--spacing)*14)] border border-border-input rounded-[calc(var(--spacing)*11)] bg-input text-ink text-[calc(var(--spacing)*14)] transition-[color,background-color,border-color,transform,box-shadow,opacity] duration-160 placeholder:text-ink-placeholder focus:border-accent aria-invalid:border-danger"
                 />
                 <button
                   type="button"
                   id="codeButton"
                   onClick={handleSendCode}
                   disabled={countdown !== null}
-                  className="w-[116px] min-h-[48px] px-[10px] rounded-[11px] border border-border-subtle bg-surface text-ink text-[13px] font-semibold hover:border-border-strong hover:bg-input disabled:opacity-50 disabled:cursor-not-allowed transition-colors select-none cursor-pointer shrink-0"
+                  className="w-[calc(var(--spacing)*116)] min-h-[calc(var(--spacing)*48)] px-[calc(var(--spacing)*10)] rounded-[calc(var(--spacing)*11)] border border-border-subtle bg-surface text-ink text-[calc(var(--spacing)*13)] font-semibold hover:border-border-strong hover:bg-input disabled:opacity-50 disabled:cursor-not-allowed transition-colors select-none cursor-pointer shrink-0"
                 >
                   {countdown !== null ? `${countdown} 秒后重发` : '获取验证码'}
                 </button>
               </div>
-              <p className="mt-[6px] text-[12px] text-ink-tertiary">演示环境：任意 4 位数字均可</p>
+              <p className="mt-[calc(var(--spacing)*6)] text-[calc(var(--spacing)*12)] text-ink-tertiary">演示环境：任意 4 位数字均可</p>
               {codeError && (
-                <p className="mt-[6px] text-[12px] text-danger font-semibold">
+                <p className="mt-[calc(var(--spacing)*6)] text-[calc(var(--spacing)*12)] text-danger font-semibold">
                   {codeError}
                 </p>
               )}
             </div>
 
             {/* 设置密码 */}
-            <div className="mb-[18px]">
-              <label htmlFor="registerPassword" className="block text-[14px] font-semibold text-ink mb-[8px]">
+            <div className="mb-[calc(var(--spacing)*18)]">
+              <label htmlFor="registerPassword" className="block text-[calc(var(--spacing)*14)] font-semibold text-ink mb-[calc(var(--spacing)*8)]">
                 设置密码
               </label>
-              <div className="flex gap-[8px]">
+              <div className="flex gap-[calc(var(--spacing)*8)]">
                 <input
                   id="registerPassword"
                   name="password"
@@ -216,28 +216,28 @@ export const RegisterView: React.FC = () => {
                     if (passwordError) setPasswordError('');
                   }}
                   aria-invalid={passwordError ? 'true' : 'false'}
-                  className="flex-1 min-w-0 h-[48px] px-[14px] border border-border-input rounded-[11px] bg-input text-ink text-[14px] outline-none transition-all duration-160 placeholder:text-ink-placeholder focus:border-accent focus:ring-2 focus:ring-focus-halo aria-invalid:border-danger"
+                  className="flex-1 min-w-[calc(var(--spacing)*0)] h-[calc(var(--spacing)*48)] px-[calc(var(--spacing)*14)] border border-border-input rounded-[calc(var(--spacing)*11)] bg-input text-ink text-[calc(var(--spacing)*14)] transition-[color,background-color,border-color,transform,box-shadow,opacity] duration-160 placeholder:text-ink-placeholder focus:border-accent aria-invalid:border-danger"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                  className="min-w-[50px] border border-border-subtle rounded-[10px] bg-page text-ink-secondary text-[13px] cursor-pointer grid place-items-center hover:border-border-strong hover:text-ink transition-colors select-none"
+                  className="min-w-[calc(var(--spacing)*50)] border border-border-subtle rounded-[calc(var(--spacing)*10)] bg-page text-ink-secondary text-[calc(var(--spacing)*13)] cursor-pointer grid place-items-center hover:border-border-strong hover:text-ink transition-colors select-none"
                 >
                   {showPassword ? '隐藏' : '显示'}
                 </button>
               </div>
-              <p className="mt-[6px] text-[12px] text-ink-tertiary">至少 8 位，包含字母和数字</p>
+              <p className="mt-[calc(var(--spacing)*6)] text-[calc(var(--spacing)*12)] text-ink-tertiary">至少 8 位，包含字母和数字</p>
               {passwordError && (
-                <p className="mt-[6px] text-[12px] text-danger font-semibold">
+                <p className="mt-[calc(var(--spacing)*6)] text-[calc(var(--spacing)*12)] text-danger font-semibold">
                   {passwordError}
                 </p>
               )}
             </div>
 
             {/* 确认密码 */}
-            <div className="mb-[18px]">
-              <label htmlFor="confirmPassword" className="block text-[14px] font-semibold text-ink mb-[8px]">
+            <div className="mb-[calc(var(--spacing)*18)]">
+              <label htmlFor="confirmPassword" className="block text-[calc(var(--spacing)*14)] font-semibold text-ink mb-[calc(var(--spacing)*8)]">
                 确认密码
               </label>
               <input
@@ -252,23 +252,23 @@ export const RegisterView: React.FC = () => {
                   if (confirmError) setConfirmError('');
                 }}
                 aria-invalid={confirmError ? 'true' : 'false'}
-                className="w-full h-[48px] px-[14px] border border-border-input rounded-[11px] bg-input text-ink text-[14px] outline-none transition-all duration-160 placeholder:text-ink-placeholder focus:border-accent focus:ring-2 focus:ring-focus-halo aria-invalid:border-danger"
+                className="w-full h-[calc(var(--spacing)*48)] px-[calc(var(--spacing)*14)] border border-border-input rounded-[calc(var(--spacing)*11)] bg-input text-ink text-[calc(var(--spacing)*14)] transition-[color,background-color,border-color,transform,box-shadow,opacity] duration-160 placeholder:text-ink-placeholder focus:border-accent aria-invalid:border-danger"
               />
               {confirmError && (
-                <p className="mt-[6px] text-[12px] text-danger font-semibold">
+                <p className="mt-[calc(var(--spacing)*6)] text-[calc(var(--spacing)*12)] text-danger font-semibold">
                   {confirmError}
                 </p>
               )}
             </div>
 
             {/* 协议勾选 */}
-            <label className="flex items-start gap-[9px] text-[13px] text-ink-secondary cursor-pointer mt-[4px] mb-[20px] select-none">
+            <label className="flex items-start gap-[calc(var(--spacing)*9)] text-[calc(var(--spacing)*13)] text-ink-secondary cursor-pointer mt-[calc(var(--spacing)*4)] mb-[calc(var(--spacing)*20)] select-none">
               <input
                 type="checkbox"
                 id="agreeTerms"
                 checked={agreed}
                 onChange={e => setAgreed(e.target.checked)}
-                className="size-[17px] mt-[2px] accent-accent shrink-0"
+                className="size-[calc(var(--spacing)*17)] mt-[calc(var(--spacing)*2)] accent-accent shrink-0"
               />
               <span>
                 我已阅读并同意{' '}
@@ -285,16 +285,16 @@ export const RegisterView: React.FC = () => {
             {/* 创建账号按钮 */}
             <button
               type="submit"
-              className="w-full min-h-[44px] mt-[4px] inline-flex items-center justify-center gap-[8px] rounded-[11px] font-semibold text-[14px] bg-accent text-on-accent shadow-accent hover:bg-accent-hover transition-all duration-180 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.985] cursor-pointer select-none"
+              className="w-full min-h-[calc(var(--spacing)*44)] mt-[calc(var(--spacing)*4)] inline-flex items-center justify-center gap-[calc(var(--spacing)*8)] rounded-[calc(var(--spacing)*11)] font-semibold text-[calc(var(--spacing)*14)] bg-accent text-on-accent shadow-accent hover:bg-accent-hover transition-[color,background-color,border-color,transform,box-shadow,opacity] duration-180 hover:-translate-y-[calc(var(--spacing)*1)] active:translate-y-0 active:scale-[0.985] cursor-pointer select-none"
             >
               创建账号
             </button>
           </form>
 
           {/* 切换去登录 */}
-          <p className="mt-[24px] text-center text-ink-secondary text-[14px]">
+          <p className="mt-[calc(var(--spacing)*24)] text-center text-ink-secondary text-[calc(var(--spacing)*14)]">
             已有账号？
-            <Link to="/login" className="text-accent font-bold hover:underline ml-1">
+            <Link to="/login" className="text-accent font-bold hover:underline ml-[calc(var(--spacing)*4)]">
               去登录
             </Link>
           </p>

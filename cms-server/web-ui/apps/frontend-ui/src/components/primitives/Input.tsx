@@ -1,9 +1,9 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { cn } from '@/lib/cn'
+import { cn } from '../../lib/cn'
 
 /**
- * Input —— 文本输入基元（规范 B2）。尺寸 32 / 36 / 40px。
+ * Input —— 文本输入基元（规范 B2）。尺寸 36 / 46 / 48px。
  *
  * 焦点描边转 accent；焦点环由 styles/index.css 的全局 :focus-visible 提供，
  * 组件不重复声明 ring/outline（避免两圈指示器）。invalid 只改描边色（danger），
@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn'
  */
 export const inputVariants = cva(
   [
-    'block w-full min-w-0 rounded-md border bg-input text-ink',
+    'block w-full min-w-[calc(var(--spacing)*0)] rounded-[var(--button-radius)] border bg-input text-ink',
     'placeholder:text-ink-placeholder',
     'focus:border-border-focus',
     'disabled:cursor-not-allowed disabled:bg-surface-disabled disabled:text-ink-disabled',
@@ -68,7 +68,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const hasKbd = typeof kbd === 'string' && kbd.length > 0
 
   return (
-    <div className="relative min-w-0">
+    <div className="relative min-w-[calc(var(--spacing)*0)]">
       {hasIcon ? (
         <span
           className="pointer-events-none absolute left-[var(--spacing-14)] top-1/2 -translate-y-1/2 text-ink-tertiary"

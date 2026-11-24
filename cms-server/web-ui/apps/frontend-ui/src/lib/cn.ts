@@ -5,7 +5,7 @@ import { twMerge } from 'tailwind-merge'
  * 合并 className 的唯一入口。
  *
  * - clsx：处理条件类、数组、对象。
- * - twMerge：后写覆盖同类前置类（`px-3 px-5` → `px-5`），
+ * - twMerge：后写覆盖同类前置类（`px-[calc(var(--spacing)*12)] px-[calc(var(--spacing)*20)]` → `px-[calc(var(--spacing)*20)]`），
  *   让调用方传入的 className 能安全地覆盖 cva 默认值。
  *
  * 规则：任何同时含有 cva 结果与外部 className 的组件，都必须经过 cn()；

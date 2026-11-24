@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react';
 import { Tag } from '../../../shared/ui';
 import type { PublicArticleSummary } from '../model/types';
 import { articlePath, formatPublishedAt, formatViews } from '../lib/format';
+import { applyImageFallback, articleFallbackImage } from '../lib/imageFallback';
 
 interface ArticleCardProps {
   article: PublicArticleSummary;
@@ -11,8 +12,8 @@ interface ArticleCardProps {
 }
 
 const SubscribedMark: React.FC = () => (
-  <span className="inline-flex items-center gap-1 text-accent font-semibold">
-    <Lock className="size-3.5" strokeWidth={1.5} />
+  <span className="inline-flex items-center gap-[calc(var(--spacing)*4)] text-accent font-semibold">
+    <Lock className="size-[calc(var(--spacing)*14)]" strokeWidth={1.5} />
     订阅内容
   </span>
 );
@@ -26,7 +27,7 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
   const href = articlePath(article.slug);
 
   const meta = (
-    <div className="flex items-center gap-3 text-xs text-ink-tertiary tabular-nums">
+    <div className="flex items-center gap-[calc(var(--spacing)*12)] text-xs text-ink-tertiary tabular-nums">
       <span>{formattedDate}</span>
       <span>{formatViews(article.views)}</span>
       {isSubscribed && <SubscribedMark />}
@@ -35,7 +36,7 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
 
   if (variant === 'list') {
     return (
-      <article className="group py-5 border-b border-border-subtle flex flex-col gap-2">
+      <article className="group py-[calc(var(--spacing)*20)] border-b border-border-subtle flex flex-col gap-[calc(var(--spacing)*8)]">
         {article.columnCode && <Tag tone="coral" size="sm">{article.columnCode}</Tag>}
         <Link to={href} className="block">
           <h3 className="text-lg font-bold text-ink leading-snug group-hover:text-accent transition-colors duration-150">
@@ -51,7 +52,7 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
   }
 
   return (
-    <article className="group flex flex-col gap-3.5 h-full">
+    <article className="group flex flex-col gap-[calc(var(--spacing)*14)] h-full">
       {/* 封面图只是视觉辅助，键盘焦点由下方标题承担 */}
       <Link
         to={href}
@@ -65,14 +66,15 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
             alt=""
             loading="lazy"
             decoding="async"
+            onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(article.columnCode))}
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
           />
         ) : null}
       </Link>
 
-      <div className="flex flex-col gap-1.5 flex-1">
+      <div className="flex flex-col gap-[calc(var(--spacing)*6)] flex-1">
         {article.columnCode && (
-          <div className="mb-0.5">
+          <div className="mb-[calc(var(--spacing)*2)]">
             <Tag tone="coral" size="sm">{article.columnCode}</Tag>
           </div>
         )}
@@ -85,11 +87,11 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
           <p className="text-sm text-ink-secondary leading-relaxed line-clamp-3">{article.summary}</p>
         ) : null}
         {article.tags.length > 0 && (
-          <p className="text-xs text-ink-tertiary truncate mt-1">
+          <p className="text-xs text-ink-tertiary truncate mt-[calc(var(--spacing)*4)]">
             {article.tags.slice(0, 3).map(tag => `#${tag.name}`).join('  ')}
           </p>
         )}
-        <div className="mt-auto pt-2">{meta}</div>
+        <div className="mt-auto pt-[calc(var(--spacing)*8)]">{meta}</div>
       </div>
     </article>
   );

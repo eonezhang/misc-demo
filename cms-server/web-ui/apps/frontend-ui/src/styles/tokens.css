@@ -117,7 +117,7 @@
   --color-ink-secondary: #59625e;
   --color-ink-tertiary: #6d7571;
   --color-ink-disabled: #7d8681;
-  --color-ink-placeholder: #7d8681;
+  --color-ink-placeholder: #a2aaa6;
   --color-ink-placeholder-strong: #6d7571;
   --color-ink-inverse: #fcfbf8;
   --color-accent: #b94740;
@@ -182,10 +182,17 @@
   --text-md: 14px;
   --text-lg: 16px;
   --text-xl: 20px;
+  --text-card-title: 24px;
   --text-2xl: 26px;
+  --text-section: 28px;
   --text-3xl: 34px;
-  --text-fluid-hero: clamp(34px, 4.2vw, 56px);
-  --text-fluid-1: clamp(30px, 4vw, 44px);
+  --text-hero-summary: 17px;
+  --text-hero-summary-mobile: 15px;
+  --text-article-heading: 22px;
+  --text-fluid-hero: clamp(36px, 4.2vw, 56px);
+  --text-fluid-hero-mobile: clamp(35px, 8vw, 48px);
+  --text-fluid-article: clamp(32px, 4vw, 50px);
+  --text-fluid-1: clamp(32px, 3.6vw, 46px);
   --text-fluid-2: clamp(26px, 3vw, 34px);
   --text-fluid-3: clamp(20px, 2.2vw, 26px);
 
@@ -195,10 +202,15 @@
   --text-md--line-height: 1.5;
   --text-lg--line-height: 1.6;
   --text-xl--line-height: 1.3; --text-xl--letter-spacing: -0.02em;
+  --text-card-title--line-height: 1.3; --text-card-title--letter-spacing: -0.02em;
   --text-2xl--line-height: 1.3; --text-2xl--letter-spacing: -0.02em;
+  --text-section--line-height: 1.3; --text-section--letter-spacing: -0.02em;
   --text-3xl--line-height: 1.3; --text-3xl--letter-spacing: -0.02em;
-  --text-fluid-hero--line-height: 1.15; --text-fluid-hero--letter-spacing: -0.04em;
-  --text-fluid-1--line-height: 1.15; --text-fluid-1--letter-spacing: -0.02em;
+  --text-article-heading--line-height: 1.3; --text-article-heading--letter-spacing: -0.02em;
+  --text-fluid-hero--line-height: 1.13; --text-fluid-hero--letter-spacing: -0.055em;
+  --text-fluid-hero-mobile--line-height: 1.13; --text-fluid-hero-mobile--letter-spacing: -0.055em;
+  --text-fluid-article--line-height: 1.2; --text-fluid-article--letter-spacing: -0.02em;
+  --text-fluid-1--line-height: 1.2; --text-fluid-1--letter-spacing: -0.02em;
   --text-fluid-2--line-height: 1.3; --text-fluid-2--letter-spacing: -0.02em;
   --text-fluid-3--line-height: 1.3; --text-fluid-3--letter-spacing: -0.02em;
 
@@ -242,9 +254,11 @@
   --spacing-24: 24px;
   --spacing-28: 28px;
   --spacing-32: 32px;
+  --spacing-36: 36px;
   --spacing-40: 40px;
   --spacing-48: 48px;
   --spacing-56: 56px;
+  --spacing-60: 60px;
   --spacing-64: 64px;
   --spacing-80: 80px;
   --spacing-96: 96px;
@@ -277,23 +291,25 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* ---- 断点：sm/md/lg/xl 变体 ---------------------------------------- */
-  --breakpoint-sm: 640px;
-  --breakpoint-md: 820px;
-  --breakpoint-lg: 1020px;
+  /* ---- 断点：原型 max 600 / 820 / 1020，Tailwind min 错开 1px -------- */
+  --breakpoint-sm: 601px;
+  --breakpoint-md: 821px;
+  --breakpoint-lg: 1021px;
   --breakpoint-xl: 1180px;
 
   /* ---- 布局 / 焦点 / 图标 -------------------------------------------- */
   --container-shell: 1200px;
   --layout-gutter: 24px;
-  --layout-gutter-sm: 16px;
+  --layout-gutter-md: 18px;
+  --layout-gutter-sm: 14px;
   --layout-grid-gap: 24px;
   --layout-header-height: 72px;
+  --layout-header-height-sm: 64px;
   --layout-content-rail: 296px;
   --layout-sidebar-width: 248px;
   --layout-sidebar-width-collapsed: 78px;
   --layout-focus-width: 3px;
-  --layout-focus-offset: 2px;
+  --layout-focus-offset: 3px;
   --layout-grid-columns: 12;
   --icon-stroke: 1.8; --icon-stroke-thin: 1.5; --icon-gap: 8px;
   --icon-size-xs: 16px;
@@ -316,18 +332,19 @@
   --z-skip: 100;
 
   /* ---- 组件规格（无原生 Tailwind 命名空间，用 var() 取值）-------------- */
-  --button-radius: var(--radius-md); --button-gap: var(--spacing-8); --button-weight: var(--font-weight-semibold);
+  --button-radius: 11px; --button-gap: var(--spacing-8); --button-weight: var(--font-weight-semibold);
   --button-disabled-opacity: 0.48; /* 禁用态只用 opacity 不换色（B1）；值来自 tokens.json component.button.disabled.opacity */
-  --button-height-sm: 32px;
-  --button-height-md: 36px;
-  --button-height-lg: 40px;
-  --button-padding-x-sm: var(--spacing-12);
-  --button-padding-x-md: var(--spacing-12);
-  --button-padding-x-lg: var(--spacing-14);
-  --input-height-sm: 32px;
-  --input-height-md: 36px;
-  --input-height-lg: 40px;
-  --input-padding-x: var(--spacing-12);
+  --button-height-sm: 38px;
+  --button-height-md: 44px;
+  --button-height-lg: 48px;
+  --button-size-icon: 40px;
+  --button-padding-x-sm: var(--spacing-14);
+  --button-padding-x-md: var(--spacing-18);
+  --button-padding-x-lg: var(--spacing-20);
+  --input-height-sm: 36px;
+  --input-height-md: 46px;
+  --input-height-lg: 48px;
+  --input-padding-x: var(--spacing-14);
   --card-padding: var(--spacing-16); --modal-padding: var(--spacing-20);
   --table-cell-padding-y: var(--spacing-8); --pill-padding-y: var(--spacing-4);
 }

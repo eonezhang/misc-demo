@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn'
  */
 export const textareaVariants = cva(
   [
-    'block w-full min-w-0 resize-y rounded-md border bg-input text-ink',
+    'block w-full min-w-[calc(var(--spacing)*0)] resize-y rounded-md border bg-input text-ink',
     'px-[var(--input-padding-x)] py-[var(--spacing-8)] text-md leading-normal',
     'placeholder:text-ink-placeholder',
     'focus:border-border-focus',

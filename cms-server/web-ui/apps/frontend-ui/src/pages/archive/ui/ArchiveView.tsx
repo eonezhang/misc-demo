@@ -51,19 +51,19 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ articles }) => {
   }, [groups]);
 
   return (
-    <div className="w-[min(calc(100%-48px),1200px)] mx-auto py-[46px] pb-[80px]">
+    <div className="shell page-shell">
       {/* 面包屑 */}
-      <nav className="flex items-center gap-[10px] text-xs text-ink-tertiary mb-[30px] select-none" aria-label="面包屑">
+      <nav className="flex items-center gap-[calc(var(--spacing)*10)] text-xs text-ink-tertiary mb-[calc(var(--spacing)*30)] select-none" aria-label="面包屑">
         <Link to="/" className="hover:text-accent transition-colors">首页</Link>
         <span>/</span>
         <span className="text-ink font-medium">文章归档</span>
       </nav>
 
       {/* 头部标题 */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[24px] pb-[34px] border-b border-border-subtle">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-[calc(var(--spacing)*24)] pb-[calc(var(--spacing)*34)] border-b border-border-subtle">
         <div>
           <Eyebrow>Archive</Eyebrow>
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-ink mb-[10px] tracking-tight">
+          <h1 className="text-fluid-1 font-bold text-ink mb-[calc(var(--spacing)*10)] tracking-tight">
             文章归档
           </h1>
           <p className="text-sm sm:text-base text-ink-secondary max-w-xl leading-relaxed">
@@ -74,8 +74,8 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ articles }) => {
       </div>
 
       {/* 年份筛选与排序工具条 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] my-[28px]">
-        <div className="flex flex-wrap gap-[8px]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[calc(var(--spacing)*16)] my-[calc(var(--spacing)*28)]">
+        <div className="flex flex-wrap gap-[calc(var(--spacing)*8)]">
           {[
             { id: 'all', label: '全部年份' },
             { id: '2026', label: '2026 年' },
@@ -88,7 +88,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ articles }) => {
                 type="button"
                 onClick={() => setSelectedYear(year.id)}
                 className={cn(
-                  'min-h-[34px] px-[16px] rounded-full text-xs font-semibold border cursor-pointer transition-colors select-none',
+                  'min-h-[calc(var(--spacing)*34)] px-[calc(var(--spacing)*16)] rounded-full text-xs font-semibold border cursor-pointer transition-colors select-none',
                   isActive
                     ? 'border-accent bg-accent text-on-accent shadow-accent'
                     : 'border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink'
@@ -100,12 +100,12 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ articles }) => {
           })}
         </div>
 
-        <label className="inline-flex items-center gap-1.5 text-xs text-ink-tertiary self-end sm:self-auto cursor-pointer">
+        <label className="inline-flex items-center gap-[calc(var(--spacing)*6)] text-xs text-ink-tertiary self-end sm:self-auto cursor-pointer">
           <span>时间顺序</span>
           <select
             value={sortOrder}
             onChange={e => setSortOrder(e.target.value as any)}
-            className="min-h-[32px] border border-border-subtle rounded-[8px] bg-surface px-2.5 text-xs text-ink outline-none cursor-pointer"
+            className="min-h-[calc(var(--spacing)*32)] border border-border-subtle rounded-[calc(var(--spacing)*8)] bg-surface px-[calc(var(--spacing)*10)] text-xs text-ink cursor-pointer"
           >
             <option value="desc">从新到旧</option>
             <option value="asc">从旧到新</option>
@@ -114,17 +114,17 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ articles }) => {
       </div>
 
       {/* 时光轴折叠月份群组 */}
-      <div className="grid gap-[16px]">
+      <div className="grid gap-[calc(var(--spacing)*16)]">
         {groups.map(group => (
           <details
             key={group.key}
             open
-            className="group/details border border-border-subtle rounded-[18px] bg-surface overflow-hidden shadow-e1"
+            className="group/details border border-border-subtle rounded-[calc(var(--spacing)*18)] bg-surface overflow-hidden shadow-e1"
           >
-            <summary className="flex items-center gap-[12px] px-[22px] py-[18px] cursor-pointer hover:bg-surface-hover/60 transition-colors select-none">
+            <summary className="flex items-center gap-[calc(var(--spacing)*12)] px-[calc(var(--spacing)*22)] py-[calc(var(--spacing)*18)] cursor-pointer hover:bg-surface-hover/60 transition-colors select-none">
               {/* 圆点指示器 */}
-              <span className="size-[10px] rounded-full bg-accent ring-4 ring-focus-halo shrink-0" />
-              <strong className="text-[17px] font-bold text-ink">
+              <span className="size-[calc(var(--spacing)*10)] rounded-full bg-accent ring-4 ring-focus-halo shrink-0" />
+              <strong className="text-[calc(var(--spacing)*17)] font-bold text-ink">
                 {group.label}
               </strong>
               <span className="ml-auto">
@@ -132,13 +132,13 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ articles }) => {
               </span>
             </summary>
 
-            <div className="border-t border-border-subtle px-[22px] divide-y divide-border-subtle">
+            <div className="border-t border-border-subtle px-[calc(var(--spacing)*22)] divide-y divide-border-subtle">
               {group.items.map(article => (
                 <article
                   key={article.id}
-                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-[12px] py-[16px] hover:text-accent transition-colors"
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-[calc(var(--spacing)*12)] py-[calc(var(--spacing)*16)] hover:text-accent transition-colors"
                 >
-                  <div className="flex items-center gap-[12px] min-w-0">
+                  <div className="flex items-center gap-[calc(var(--spacing)*12)] min-w-[calc(var(--spacing)*0)]">
                     <Tag tone={categoryToTagTone(article.category)} size="sm">
                       {article.category}
                     </Tag>
@@ -149,7 +149,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ articles }) => {
                       {article.title}
                     </Link>
                   </div>
-                  <div className="flex items-center gap-3 text-2xs sm:text-xs text-ink-tertiary shrink-0 tabular-nums">
+                  <div className="flex items-center gap-[calc(var(--spacing)*12)] text-2xs sm:text-xs text-ink-tertiary shrink-0 tabular-nums">
                     <span>{article.time}</span>
                     <span>·</span>
                     <span>{article.readMinutes} 分钟</span>

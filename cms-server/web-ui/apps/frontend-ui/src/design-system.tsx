@@ -135,7 +135,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-page text-ink">
-      <header className="sticky top-0 z-[var(--z-header)] border-b border-border-subtle bg-bg-header">
+      <header className="sticky top-[calc(var(--spacing)*0)] z-[var(--z-header)] border-b border-border-subtle bg-bg-header">
         <div className="mx-auto flex max-w-shell items-center justify-between gap-[var(--spacing-16)] px-[var(--spacing-24)] py-[var(--spacing-4)]">
           <div>
             <p className="text-lg font-semibold tracking-tight">知间 · Atlas UI</p>

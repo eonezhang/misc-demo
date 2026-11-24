@@ -28,7 +28,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   return (
     <label
       className={cn(
-        'inline-flex min-w-0 items-start gap-[var(--spacing-10)] text-sm text-ink-secondary',
+        'inline-flex min-w-[calc(var(--spacing)*0)] items-start gap-[var(--spacing-10)] text-sm text-ink-secondary',
         disabled ? 'cursor-not-allowed opacity-[var(--button-disabled-opacity)]' : 'cursor-pointer',
       )}
     >
@@ -39,7 +39,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         className={cn(boxClass, 'mt-[var(--spacing-2)]', className)}
         {...rest}
       />
-      <span className="grid min-w-0 gap-[var(--spacing-2)]">
+      <span className="grid min-w-[calc(var(--spacing)*0)] gap-[var(--spacing-2)]">
         <span>{label}</span>
         {description ? <span className="text-xs text-ink-tertiary">{description}</span> : null}
       </span>

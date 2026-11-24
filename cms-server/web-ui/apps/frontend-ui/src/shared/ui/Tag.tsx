@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 
 export const tagVariants = cva(
-  'inline-flex items-center justify-center font-bold whitespace-nowrap rounded-[6px] select-none transition-colors duration-150',
+  'inline-flex items-center justify-center font-bold whitespace-nowrap rounded-[calc(var(--spacing)*6)] select-none transition-colors duration-150',
   {
     variants: {
       tone: {
@@ -14,8 +14,8 @@ export const tagVariants = cva(
         neutral: 'bg-sunken text-ink-secondary',
       },
       size: {
-        sm: 'text-2xs px-[var(--spacing-6)] py-[var(--spacing-2)]',
-        md: 'text-xs px-[var(--spacing-8)] py-[var(--spacing-4)]',
+        sm: 'text-xs px-[calc(var(--spacing)*9)] py-[var(--spacing-4)]',
+        md: 'text-xs px-[calc(var(--spacing)*9)] py-[var(--spacing-4)]',
         lg: 'text-sm px-[var(--spacing-12)] py-[var(--spacing-6)]',
       },
     },
@@ -35,8 +35,8 @@ export interface TagProps
 }
 
 export function categoryToTagTone(category: string): TagTone {
-  if (/漫游|旅行|城市/i.test(category)) return 'amber';
-  if (/文化|现场|历史/i.test(category)) return 'coral';
+  if (/漫游|旅行|城市/i.test(category)) return 'coral';
+  if (/文化|现场|历史/i.test(category)) return 'amber';
   if (/科技|观察|商业/i.test(category)) return 'blue';
   if (/生活|灵感|健康/i.test(category)) return 'green';
   return 'coral';

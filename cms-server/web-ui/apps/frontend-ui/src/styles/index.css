@@ -23,13 +23,13 @@
     background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
     line-height: var(--leading-relaxed);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* 焦点环统一：实色 accent + 3px + 2px 偏移（WCAG 2.4.11 / 1.4.11）
+  /* 焦点环统一：实色 accent + 3px + 3px 偏移（WCAG 2.4.11 / 1.4.11）
      光晕 var(--color-focus-halo) 只做装饰，不是焦点指示器，不得替代本规则。 */
   :focus-visible {
     outline: var(--layout-focus-width) solid var(--color-focus-ring);
@@ -55,6 +55,11 @@
     font: inherit;
   }
 
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
   img,
   svg {
     display: block;
@@ -63,6 +68,56 @@
 
   [hidden] {
     display: none !important;
+  }
+}
+
+@layer components {
+  .shell {
+    width: min(
+      calc(100% - var(--layout-gutter) - var(--layout-gutter)),
+      var(--container-shell)
+    );
+    margin-inline: auto;
+  }
+
+  .page-shell {
+    padding-top: var(--spacing-32);
+    padding-bottom: var(--spacing-60);
+  }
+
+  .auth-page-shell {
+    padding-top: calc(var(--spacing) * 38);
+    padding-bottom: var(--spacing-60);
+  }
+
+  @media (min-width: 601px) {
+    .page-shell {
+      padding-top: calc(var(--spacing) * 46);
+      padding-bottom: var(--spacing-80);
+    }
+
+    .auth-page-shell {
+      padding-top: calc(var(--spacing) * 66);
+      padding-bottom: calc(var(--spacing) * 90);
+    }
+  }
+
+  @media (max-width: 820px) {
+    .shell {
+      width: min(
+        calc(100% - var(--layout-gutter-md) - var(--layout-gutter-md)),
+        var(--container-shell)
+      );
+    }
+  }
+
+  @media (max-width: 600px) {
+    .shell {
+      width: min(
+        calc(100% - var(--layout-gutter-sm) - var(--layout-gutter-sm)),
+        var(--container-shell)
+      );
+    }
   }
 }
 

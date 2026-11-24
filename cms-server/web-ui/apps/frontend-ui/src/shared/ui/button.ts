@@ -1,7 +1,7 @@
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const base =
-  'inline-flex items-center justify-center gap-[var(--spacing-8)] min-h-[var(--button-height-md)] px-[var(--button-padding-x-md)] rounded-md text-sm font-semibold transition-colors duration-150 disabled:opacity-48 disabled:cursor-not-allowed cursor-pointer select-none';
+  'inline-flex items-center justify-center gap-[var(--spacing-8)] min-h-[var(--button-height-md)] px-[var(--button-padding-x-md)] rounded-[var(--button-radius)] text-md font-semibold transition-[background-color,border-color,color,transform,box-shadow] duration-base ease-base enabled:hover:-translate-y-[calc(var(--spacing)*-1)] enabled:active:translate-y-0 enabled:active:scale-[0.985] disabled:opacity-[var(--button-disabled-opacity)] disabled:cursor-not-allowed cursor-pointer select-none';
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-on-accent shadow-accent hover:bg-accent-hover',
