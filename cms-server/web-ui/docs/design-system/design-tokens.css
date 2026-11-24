@@ -1,0 +1,939 @@
+/* ============================================================================
+ * 知间 CMS · 设计令牌真源  design-tokens.css
+ * ----------------------------------------------------------------------------
+ * 版本    1.0.0      （对应 DESIGN-SYSTEM.md 1.0 / AUDIT.md 1.0）
+ * 定位    全站唯一数值来源。三层结构：Primitive → Semantic → Component
+ * 约束    零依赖、零构建、纯 CSS 变量。组件只消费令牌，不得出现硬编码色（K2）
+ *
+ * 接入顺序（任选其一，均已验证可用）：
+ *   ① 推荐：<link design-tokens.css> → <link styles.css> → <link admin.css>
+ *   ② 兼容：<link styles.css> → <link admin.css> → <link design-tokens.css>
+ *   两种顺序都能正确生效，因为第 6 段的兼容层使用 :root:root（特异性 0-2-0），
+ *   高于 styles.css 中 :root(0-1-0) 与 html[data-theme-resolved="dark"](0-1-1)，
+ *   因此「旧变量名」永远跟随「新令牌」，与加载顺序无关。
+ *
+ * 主题机制（不改动现有约定）：
+ *   JS 解析 localStorage['zhijian-theme'] → html[data-theme-resolved="light|dark"]
+ *   本文件第 4 段在此属性上激活深色；第 4b 段为 prefers-color-scheme 兜底（M12）。
+ *
+ * 维护须知（唯一一处刻意重复）：
+ *   深色取值集中存放于第 3 段「深色值冷存储 --ds-dkb-*」，
+ *   第 4a / 4b 两个激活块只是把 --ds-dkb-* 逐个赋给 --ds-color-*，
+ *   因此改深色值只需改第 3 段一处。两个激活块的内容必须保持一致。
+ * ========================================================================== */
+
+
+/* ==========================================================================
+ * 0 · 与主题无关的基础常量
+ * ======================================================================== */
+
+:root {
+  /* ---- 字族 ----------------------------------------------------------------
+   * 在原有栈（-apple-system / PingFang SC / Microsoft YaHei）基础上，于
+   * PingFang 之后插入日文字族回退，修复「日文在 macOS 落到 sans-serif」的
+   * 既有隐患（K3）。中文字形优先级未被移动，中文渲染零变化。
+   */
+  --ds-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans",
+    "Hiragino Sans GB", "Yu Gothic UI", "Yu Gothic", "Microsoft YaHei",
+    "Noto Sans SC", "Noto Sans JP", "Segoe UI", sans-serif;
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* ---- 字号阶梯 8 档（详见 DESIGN-SYSTEM.md A3）----------------------------
+   * 双段式：小字线性 +1px（UI 微调可控），大字加速 +2/+4/+6/+8（层级可见）。
+   * 11 → 12 → 13 → 14 →（+2）16 →（+4）20 →（+6）26 →（+8）34
+   */
+  --ds-text-2xs: 11px;   /* 角标 / 图表标签 / 侧栏分组标题 —— 最小可读下限，禁止用于正文 */
+  --ds-text-xs: 12px;    /* 元信息 / Tag / Status Pill / eyebrow —— 辅助信息标准档 */
+  --ds-text-sm: 13px;    /* 后台正文基准 / 表格单元格 / small 按钮 */
+  --ds-text-md: 14px;    /* 前台正文与控件默认 / 表单值 / 卡片摘要 */
+  --ds-text-lg: 16px;    /* 长文阅读基准（body 默认）/ 大号输入 / 后台 h3 */
+  --ds-text-xl: 20px;    /* 卡片标题 h3 / 统计数字 */
+  --ds-text-2xl: 26px;   /* 区块标题 h2 */
+  --ds-text-3xl: 34px;   /* 页面标题 h1（流式标题的起点与下限） */
+
+  /* ---- 流式标题（唯一允许 clamp 的 3 个位置 + hero 特例）--------------------
+   * 规则：仅用于「首屏视觉焦点」的标题；其余标题一律用固定档位。
+   * 每个 clamp 的下限都等于一个固定档位，保证窄屏时与阶梯对齐。
+   */
+  --ds-text-fluid-hero: clamp(34px, 4.2vw, 56px);  /* 首页 hero H1（原 clamp(36px,4.2vw,56px)，下限对齐 3xl）*/
+  --ds-text-fluid-1: clamp(30px, 4vw, 44px);       /* 页面级 H1（栏目页 / 文章页 / 搜索页）*/
+  --ds-text-fluid-2: clamp(26px, 3vw, 34px);       /* 区块级 H2（后台页头 / 编辑器标题）*/
+  --ds-text-fluid-3: clamp(20px, 2.2vw, 26px);     /* 卡片级 H3（轮播标题）*/
+
+  /* ---- 行高（与字号配对使用，见 A3.5）------------------------------------- */
+  --ds-leading-none: 1;        /* 数字/计量对齐（tabular-nums）*/
+  --ds-leading-tight: 1.15;    /* 流式大标题（≥34px）*/
+  --ds-leading-snug: 1.3;      /* h1–h3 固定档标题 */
+  --ds-leading-normal: 1.5;    /* UI 正文 / 表格 / 控件（后台密度档）*/
+  --ds-leading-relaxed: 1.6;   /* 前台长文正文（沿用 body 现值）*/
+  --ds-leading-loose: 1.75;    /* 极宽松：长段落引文，仅前台 */
+
+  /* ---- 字重 4 档 ----------------------------------------------------------
+   * 实测 400/550/600/650/700/750/800 七值 → 4 档。
+   * 550 与 700 之间不做 650，因为在 Microsoft YaHei（Windows）下 550–750
+   * 全部折叠为 Bold，650 与 700 的差异在主力用户群上不可见。
+   */
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 550;    /* 中文小标题 / 弱强调（macOS 有效，Win 回退 400）*/
+  --ds-weight-semibold: 700;  /* 主力强调：按钮、选中导航、表头、KPI */
+  --ds-weight-display: 800;   /* 仅限角标数字与品牌字，全站用量 <10 */
+
+  /* ---- 字距 -------------------------------------------------------------- */
+  --ds-tracking-tight: -0.04em;  /* 品牌字 / 大标题（沿用 .brand 现值）*/
+  --ds-tracking-snug: -0.02em;   /* h1–h3（沿用现值）*/
+  --ds-tracking-normal: 0;       /* 正文 */
+  --ds-tracking-wide: 0.08em;    /* 全大写小字（角标）*/
+  --ds-tracking-wider: 0.12em;   /* eyebrow 上标 */
+
+  /* ---- 间距阶梯（4px 基座 + 8–24 区间的 2px 半档）-------------------------
+   * 命名即像素值，直接回答「为什么不是相邻那个值」。
+   * 0–24：2px 粒度（实测峰值 8/10/12/14/16/18 全在此区间，事实节奏不可推翻）
+   * 28 以上：严格 8 倍数（垂直节奏，避免视觉抖动）
+   */
+  --ds-space-0: 0;
+  --ds-space-2: 2px;     /* 描边内衬 / 图标光学修正 */
+  --ds-space-4: 4px;     /* 紧贴：tag 上下内距、角标偏移 */
+  --ds-space-6: 6px;     /* 紧贴：chip 内距、kbd 内距 */
+  --ds-space-8: 8px;     /* 组件内最小间隙：图标↔文字、按钮组 */
+  --ds-space-10: 10px;   /* 控件内距基准（实测最高频 ×70）*/
+  --ds-space-12: 12px;   /* 控件内距 / 表单行距 */
+  --ds-space-14: 14px;   /* 列表项内距 / 侧栏项（实测高频 ×50）*/
+  --ds-space-16: 16px;   /* 卡片内距下限 / 栅格槽宽 */
+  --ds-space-18: 18px;   /* 按钮横向内距 / 紧凑卡片内距 */
+  --ds-space-20: 20px;   /* 卡片内距标准 */
+  --ds-space-24: 24px;   /* 卡片内距上限 / Toast 外边距 / 页边距（移动）*/
+  --ds-space-28: 28px;   /* 区块内分隔 */
+  --ds-space-32: 32px;   /* 区块间距（紧凑）/ 后台内容区左右内距 */
+  --ds-space-40: 40px;   /* 区块间距（标准）*/
+  --ds-space-48: 48px;   /* 区块间距（宽松）/ 前台页边距（桌面，48=24×2）*/
+  --ds-space-56: 56px;   /* section 垂直内距（沿用 .section 现值）*/
+  --ds-space-64: 64px;   /* 大区块 / 两栏布局大间距 */
+  --ds-space-80: 80px;   /* hero 垂直内距 */
+  --ds-space-96: 96px;   /* 首屏留白上限 */
+
+  /* ---- 圆角阶梯 7 档 + pill + circle -------------------------------------
+   * 步长 +2/+2/+2/+4/+6/+6：小尺寸线性增长（控件细节可控），
+   * 大尺寸加速增长（大容器若仍按 +2 增长会显得尖锐）。
+   */
+  --ds-radius-xs: 6px;      /* 徽标 / Tag（元素 ≤24px 高）*/
+  --ds-radius-sm: 8px;      /* 内嵌控件：菜单项、kbd、极小按钮 */
+  --ds-radius-md: 10px;     /* 控件基准：按钮、输入、chip、移动导航项（实测主力 ×21）*/
+  --ds-radius-lg: 12px;     /* 中等容器：分页组、Toast、内嵌面板 */
+  --ds-radius-xl: 16px;     /* 卡片基准：文章卡、统计卡、panel（等同旧 --radius）*/
+  --ds-radius-2xl: 22px;    /* 强调容器：feature 卡、轮播、大面板 */
+  --ds-radius-3xl: 28px;    /* 仅 Modal / 移动端全屏容器 */
+  --ds-radius-pill: 999px;  /* 胶囊：Status Pill、filter chip、switch */
+  --ds-radius-circle: 50%;  /* 正圆：图标按钮、头像、圆点 */
+
+  /* ---- 动效 --------------------------------------------------------------
+   * 4 档：fast / base / slow / enter。base=180ms 是实测主力（26 处），
+   * 落在「不产生等待感」的 200ms 阈值内。
+   */
+  --ds-duration-fast: 140ms;   /* 颜色 / 描边 / 位移微反馈 */
+  --ds-duration-base: 180ms;   /* 默认：背景色、transform、border */
+  --ds-duration-slow: 260ms;   /* 浮层进出、侧栏收起、主题切换 */
+  --ds-duration-enter: 420ms;  /* 唯一例外：内容入场动画（轮播换页）*/
+  --ds-ease: cubic-bezier(0.16, 1, 0.3, 1);        /* 主缓动：柔和回弹（品牌性格）*/
+  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);  /* 对称：透明度、遮罩淡入淡出 */
+  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* 单向出场：Toast、Tooltip */
+
+  /* ---- z-index 阶梯（M9）-------------------------------------------------
+   * 相邻档位间距 ≥10，给局部临时层留插空余地。
+   */
+  --ds-z-below: -1;        /* 背景装饰层 */
+  --ds-z-base: 0;          /* 文档流 */
+  --ds-z-inset: 2;         /* 组件内相对抬高：轮播箭头 / 控件浮于图上 */
+  --ds-z-sticky: 20;       /* 次级吸顶：文章目录卡 */
+  --ds-z-header: 30;       /* 顶栏：.site-header / .admin-topbar */
+  --ds-z-scrim-local: 35;  /* 局部遮罩：后台移动侧栏后面的 .admin-overlay */
+  --ds-z-sidebar: 40;      /* 后台侧栏 */
+  --ds-z-dropdown: 50;     /* 下拉菜单 / 气泡浮层 */
+  --ds-z-toast: 60;        /* Toast（前台 .notice / 后台新 Toast）*/
+  --ds-z-scrim: 70;        /* 全局模态遮罩 */
+  --ds-z-modal: 80;        /* Modal 面板 */
+  --ds-z-tooltip: 90;      /* Tooltip（须能浮于 Modal 之上）*/
+  --ds-z-skip: 100;        /* 跳转链接（无障碍最高优先）*/
+
+  /* ---- 图标（A8）-------------------------------------------------------- */
+  --ds-icon-stroke: 1.8;      /* 统一描边，实测事实标准（×14）*/
+  --ds-icon-stroke-thin: 1.5; /* 仅 ≤14px 图标的光学补偿，禁止其他用途 */
+  --ds-icon-xs: 16px;         /* 表格行内、行内文字旁 */
+  --ds-icon-sm: 18px;         /* 默认：导航、按钮内图标 */
+  --ds-icon-md: 20px;         /* 顶栏工具按钮、区块标题前图标 */
+  --ds-icon-lg: 24px;         /* 空态、独立大图标 */
+  --ds-icon-gap: 8px;         /* 图标↔文字间距（唯一值，收敛原 8/9/10/11/12）*/
+
+  /* ---- 焦点（K7 / I7）---------------------------------------------------
+   * 焦点环统一 3px（原 3px×4 与 4px×1 并存），偏移 2px。
+   * 颜色为实色 accent（浅色 5.03:1，深色 7.77:1），满足 SC 1.4.11 的 3:1；
+   * 原 rgba(.,0.32) 半透明环对白底仅 ~1.9:1，不达标。
+   */
+  --ds-focus-width: 3px;
+  --ds-focus-offset: 2px;
+
+  /* ---- 栅格与容器（M11）------------------------------------------------ */
+  --ds-shell: 1200px;            /* 内容最大宽度（沿用旧 --shell）*/
+  --ds-gutter: 24px;             /* 页面左右内距（≥640px），48 = 24×2 */
+  --ds-gutter-sm: 16px;          /* 页面左右内距（<640px）*/
+  --ds-grid-columns: 12;         /* 列数（供开发按 12 列换算，CSS 内用 calc）*/
+  --ds-grid-gap: 24px;           /* 列间距 */
+  --ds-header-h: 72px;           /* 前台顶栏 / 后台 topbar 高度 */
+  --ds-content-rail: 296px;      /* 前台正文右侧栏宽度 */
+  --ds-sidebar-w: 248px;         /* 后台侧栏展开宽度 */
+  --ds-sidebar-w-collapsed: 78px;/* 后台侧栏收起宽度 */
+
+  /* ---- 断点（Q3：收敛为 4 档）--------------------------------------------
+   * CSS 变量无法用于 @media，此处仅为「唯一真源」的机器可读登记；
+   * 实际写法见 DESIGN-SYSTEM.md A4 / C6。
+   * 旧 420/460/520/600/720/760/980 → 并入下列 4 档。
+   */
+  --ds-bp-sm: 640px;   /* 移动 → 单列；页边距 24→16；导航进抽屉 */
+  --ds-bp-md: 820px;   /* 平板 → 两栏折叠；后台侧栏变覆盖式抽屉 */
+  --ds-bp-lg: 1020px;  /* 小桌面 → 后台侧栏可收起；图表降列 */
+  --ds-bp-xl: 1180px;  /* 桌面 → 满宽布局 */
+
+  /* 原生控件与滚动条随主题（M7 / M12）：让 radio / checkbox / file / 滚动条
+   * 在深色下自动呈现深色外观，无需额外手写样式。 */
+  color-scheme: light;
+}
+
+
+/* ==========================================================================
+ * 1 · PRIMITIVE 原始值
+ *    只描述「是什么颜色」，不描述「用在哪里」。组件层禁止直接引用。
+ *    步值规则：每 100 对应约 2 倍亮度差；亮度差不足时插入 50 档。
+ *    注释中的 Y= 是相对亮度（WCAG），用于校验阶梯单调性。
+ * ======================================================================== */
+
+:root {
+  /* ---- sand · 暖纸中性色（浅色主题主用）--------------------------------- */
+  --ds-sand-0:   #ffffff;  /* Y=1.000  纯白：输入框底 / 浮层底 */
+  --ds-sand-50:  #fffefa;  /* Y=0.990  卡片面 */
+  --ds-sand-100: #fcfbf8;  /* Y=0.965  页面底（品牌纸感）*/
+  --ds-sand-150: #f7f6f1;  /* Y=0.920  凹陷面：表头、代码、内嵌区 */
+  --ds-sand-200: #f1f0ec;  /* Y=0.871  禁用底 */
+  --ds-sand-300: #e8e6df;  /* Y=0.791  分隔线（brand line）*/
+  --ds-sand-400: #dcded9;  /* Y=0.725  输入框描边 */
+  --ds-sand-500: #c8cdc7;  /* Y=0.601  强描边：hover、可交互边界 */
+  --ds-sand-600: #a2aaa6;  /* Y=0.392  旧占位符（对比不足，仅保留给别名）*/
+  --ds-sand-700: #7d8681;  /* Y=0.230  新占位符 / 禁用文字 */
+  --ds-sand-800: #6d7571;  /* Y=0.172  三级文字（muted）*/
+  --ds-sand-850: #59625e;  /* Y=0.117  二级文字（ink-soft）*/
+  --ds-sand-900: #292b2a;  /* Y=0.024  一级文字（ink，带绿灰倾向）*/
+  --ds-sand-950: #1b1f1d;  /* Y=0.013  最深：反白底上的强调 */
+
+  /* ---- slate · 墨绿中性色（深色主题主用，非浅色阶的简单反转）------------- */
+  --ds-slate-50:  #f3f4ef;  /* Y=0.900  一级文字 */
+  --ds-slate-100: #c6cec7;  /* Y=0.603  二级文字 */
+  --ds-slate-200: #a7b0a9;  /* Y=0.421  三级文字 / 强占位符 */
+  --ds-slate-300: #8d968f;  /* Y=0.295  占位符 */
+  --ds-slate-400: #4c554e;  /* Y=0.086  强描边 */
+  --ds-slate-500: #3f4841;  /* Y=0.061  输入框描边 */
+  --ds-slate-600: #343b36;  /* Y=0.041  分隔线 */
+  --ds-slate-700: #262c28;  /* Y=0.024  抬升面（浮层）*/
+  --ds-slate-800: #1e2320;  /* Y=0.016  卡片面 */
+  --ds-slate-900: #171c19;  /* Y=0.011  凹陷面 / 输入框底 */
+  --ds-slate-950: #151917;  /* Y=0.009  页面底 */
+
+  /* ---- coral · 品牌陶土红（唯一主色，克制的一点红）---------------------- */
+  --ds-coral-50:  #fdf5f3;  /* 主色极淡底：选中行、accent 背景 */
+  --ds-coral-100: #fae7e3;  /* 主色淡底：danger 以外的强调块 */
+  --ds-coral-200: #f4cdc7;  /* 主色中淡：hover 底 */
+  --ds-coral-300: #f09380;  /* 深色主题的主色 */
+  --ds-coral-400: #e0705f;  /* 深色主题 hover */
+  --ds-coral-500: #cd554b;
+  --ds-coral-600: #b94740;  /* ★ 品牌主色（浅色 accent），5.03:1 on page */
+  --ds-coral-700: #9f3a34;  /* ★ accent-dark（hover / active）6.49:1 */
+  --ds-coral-800: #85302b;
+  --ds-coral-900: #6b2723;
+
+  /* ---- red · 破坏性操作（比 coral 更冷更沉，避免像品牌 CTA）------------- */
+  --ds-red-100: #fbe1de;
+  --ds-red-200: #f6bdb7;
+  --ds-red-300: #ff9c92;  /* 深色主题 danger */
+  --ds-red-400: #e2615a;
+  --ds-red-500: #b93d37;  /* ★ 浅色 danger / danger-solid，白字 5.55:1 */
+  --ds-red-600: #9d2f2a;  /* danger-ink（文字）*/
+
+  /* ---- green · 成功（延续 mint 色相，比 mint-ink 深一档）---------------- */
+  --ds-green-100: #dff1e8;  /* ★ 成功底 / 原 --mint */
+  --ds-green-200: #a9e2c5;  /* 深色 mint-ink */
+  --ds-green-300: #6fcf9f;  /* 深色 success-solid */
+  --ds-green-400: #4a9a75;
+  --ds-green-500: #2f7d5b;  /* ★ 浅色 success-solid，白字 4.99:1 */
+  --ds-green-600: #245c46;  /* ★ 原 --mint-ink（分类标签用）*/
+  --ds-green-700: #1a5740;  /* ★ 浅色 success-ink（状态文字，比 mint-ink 深）*/
+  --ds-green-800: #174c38;
+  --ds-green-900: #10352a;
+
+  /* ---- amber · 警告（延续 apricot 色相，比 apricot-ink 深一档）---------- */
+  --ds-amber-100: #f8e8c9;  /* ★ 警告底 / 原 --apricot */
+  --ds-amber-200: #f0d492;  /* 深色 apricot-ink */
+  --ds-amber-300: #e8b95c;  /* 深色 warning-solid */
+  --ds-amber-400: #d19f34;
+  --ds-amber-500: #a06c11;  /* ★ 浅色 warning-solid，白字 4.52:1 */
+  --ds-amber-600: #775316;  /* ★ 原 --apricot-ink（分类标签用）*/
+  --ds-amber-700: #6b4306;  /* ★ 浅色 warning-ink */
+  --ds-amber-800: #573604;
+
+  /* ---- blue · 信息 / 蓝族 ------------------------------------------------- */
+  --ds-blue-100: #e6f1fb;  /* ★ 原 --blue-soft */
+  --ds-blue-200: #c3ddf5;
+  --ds-blue-300: #a8d0f5;  /* 深色 blue-ink */
+  --ds-blue-400: #79b0e4;
+  --ds-blue-600: #2b5c87;  /* ★ 原 --blue-ink */
+  --ds-blue-700: #234a6d;
+  --ds-blue-800: #1d2f43;  /* 深色 blue-soft */
+
+  /* ---- pink · 后台辅助强调 / 珊瑚分类标签 -------------------------------- */
+  --ds-pink-100: #fbe9ef;  /* ★ 原 --pink-soft */
+  --ds-pink-200: #f6cfdc;
+  --ds-pink-300: #f4b9ce;  /* 深色 pink-ink */
+  --ds-pink-400: #e08aa8;
+  --ds-pink-500: #b25b7e;
+  --ds-pink-600: #873f5c;  /* ★ 原 --pink-ink */
+  --ds-pink-800: #3a2530;  /* 深色 pink-soft */
+
+  /* ---- 透明层（alpha 是「值」不是「色」，单独成组）---------------------- */
+  --ds-alpha-white-60: rgba(255, 255, 255, 0.6);
+  --ds-alpha-white-50: rgba(255, 255, 255, 0.5);
+  --ds-alpha-white-045: rgba(255, 255, 255, 0.045);
+  --ds-alpha-white-08: rgba(255, 255, 255, 0.08);
+  --ds-alpha-ink-05: rgba(41, 43, 42, 0.05);
+  --ds-alpha-coral-12: rgba(185, 71, 64, 0.12);
+  --ds-alpha-coral-32: rgba(185, 71, 64, 0.32);   /* 旧 --focus-ring 浅色原值 */
+  --ds-alpha-dark-50: rgba(20, 22, 20, 0.5);
+  --ds-alpha-dark-40: rgba(20, 22, 20, 0.4);
+  --ds-alpha-black-62: rgba(0, 0, 0, 0.62);
+  --ds-alpha-black-48: rgba(0, 0, 0, 0.48);
+}
+
+
+/* ==========================================================================
+ * 2 · SEMANTIC 语义层 · 浅色（默认）
+ *    只描述「用在哪里」。组件层只允许引用本层与 Component 层。
+ * ======================================================================== */
+
+:root {
+  /* ---- 表面（elevation 0 → 2）------------------------------------------- */
+  --ds-color-bg-page: var(--ds-sand-100);       /* 页面底 */
+  --ds-color-bg-surface: var(--ds-sand-50);     /* 卡片/面板（elevation 1）*/
+  --ds-color-bg-raised: var(--ds-sand-0);       /* 浮层：Modal / Dropdown（elevation 3）*/
+  --ds-color-bg-sunken: var(--ds-sand-150);     /* 凹陷：表头、内嵌区 */
+  --ds-color-bg-input: var(--ds-sand-0);        /* 输入框底（浅色下是「凸起纯白」）*/
+  --ds-color-bg-header: rgba(252, 251, 248, 0.96); /* 顶栏（半透明 + blur）*/
+  --ds-color-bg-mark-bar: #fff8f2;              /* 品牌 mark 横条（K1，禁改）*/
+  --ds-color-surface-hover: var(--ds-alpha-white-60); /* hover 叠加层 */
+  --ds-color-surface-selected: #f7f4ee;         /* 选中行 / 当前项 */
+  --ds-color-surface-disabled: var(--ds-sand-200); /* 禁用底（M1 新增）*/
+  --ds-color-thumb-border: var(--ds-alpha-ink-05); /* 缩略图/图片描边 */
+
+  /* ---- 描边 ------------------------------------------------------------- */
+  --ds-color-border-subtle: var(--ds-sand-300);   /* 分隔线、卡片描边 */
+  --ds-color-border-strong: var(--ds-sand-500);   /* 可交互边界、hover 描边 */
+  --ds-color-border-input: var(--ds-sand-400);    /* 输入框默认描边 */
+  --ds-color-border-disabled: var(--ds-sand-300); /* 禁用描边 */
+  --ds-color-border-focus: var(--ds-coral-600);   /* 输入框获焦描边 */
+
+  /* ---- 文字层级（A2）---------------------------------------------------- */
+  --ds-color-ink: var(--ds-sand-900);             /* 一级：标题、正文、表单值 13.77:1 */
+  --ds-color-ink-secondary: var(--ds-sand-850);   /* 二级：摘要、导航、说明 6.09:1 */
+  --ds-color-ink-tertiary: var(--ds-sand-800);    /* 三级：元信息、时间戳 4.58:1（AA 刚过）*/
+  --ds-color-ink-disabled: var(--ds-sand-700);    /* 禁用文字（豁免，仍可辨 3.08:1）*/
+  --ds-color-ink-placeholder: var(--ds-sand-700); /* 占位符 3.75:1（见 A2.5 例外条款）*/
+  --ds-color-ink-placeholder-strong: var(--ds-sand-800); /* 无可见 label 时必用 4.58:1 */
+  --ds-color-ink-inverse: var(--ds-sand-100);     /* 深底上的文字 */
+
+  /* ---- 主色 ------------------------------------------------------------- */
+  --ds-color-accent: var(--ds-coral-600);         /* 主操作、激活态、链接强调 */
+  --ds-color-accent-hover: var(--ds-coral-700);   /* 主色 hover/active */
+  --ds-color-accent-subtle: var(--ds-coral-50);   /* 主色淡底（选中、强调块）*/
+  --ds-color-on-accent: #ffffff;                  /* 主色上的文字 5.20:1 */
+  --ds-color-focus-ring: var(--ds-coral-600);     /* 焦点环实色 5.03:1（SC 1.4.11）*/
+  --ds-color-focus-halo: var(--ds-alpha-coral-32);/* = 旧 --focus-ring 原值（0.32），兼容层零视觉变化；新组件用实色 focus-ring */
+
+  /* ---- 语义状态：success（M8 新增）-------------------------------------- */
+  --ds-color-success: var(--ds-green-500);        /* 图标、进度条实色 */
+  --ds-color-success-surface: var(--ds-green-100);/* 状态底 */
+  --ds-color-success-ink: var(--ds-green-700);    /* 状态文字 7.21:1 */
+  --ds-color-success-border: #b9e0cd;             /* 描边变体 */
+  --ds-color-success-solid: var(--ds-green-500);  /* 实心填充（Toast 图标底）*/
+  --ds-color-on-success-solid: #ffffff;           /* 实心上的文字 4.99:1 */
+
+  /* ---- 语义状态：warning（M8 新增）------------------------------------- */
+  --ds-color-warning: var(--ds-amber-500);
+  --ds-color-warning-surface: var(--ds-amber-100);
+  --ds-color-warning-ink: var(--ds-amber-700);    /* 7.15:1 */
+  --ds-color-warning-border: #ecdcb0;
+  --ds-color-warning-solid: var(--ds-amber-500);
+  --ds-color-on-warning-solid: #ffffff;           /* 4.52:1 */
+
+  /* ---- 语义状态：danger ------------------------------------------------- */
+  --ds-color-danger: var(--ds-red-500);           /* 原 --danger，5.36:1 */
+  --ds-color-danger-surface: var(--ds-red-100);
+  --ds-color-danger-ink: var(--ds-red-600);       /* 5.89:1 */
+  --ds-color-danger-border: #f2c4be;
+  --ds-color-danger-solid: var(--ds-red-500);
+  --ds-color-on-danger-solid: #ffffff;            /* 5.55:1 */
+
+  /* ---- 语义状态：info --------------------------------------------------- */
+  --ds-color-info: var(--ds-blue-600);
+  --ds-color-info-surface: var(--ds-blue-100);
+  --ds-color-info-ink: var(--ds-blue-600);        /* 6.15:1 */
+  --ds-color-info-border: #c3ddf5;
+  --ds-color-info-solid: var(--ds-blue-600);
+  --ds-color-on-info-solid: #ffffff;              /* 6.42:1 */
+
+  /* ---- 辅色族（内容分类表达，不表达状态）-------------------------------
+   * 禁止用途：不得用于表示 pending/rejected/success 等状态（那是语义状态的职责）。
+   */
+  --ds-color-aux-mint: var(--ds-green-100);
+  --ds-color-aux-mint-ink: var(--ds-green-600);
+  --ds-color-aux-apricot: var(--ds-amber-100);
+  --ds-color-aux-apricot-ink: var(--ds-amber-600);
+  --ds-color-aux-blue: var(--ds-blue-100);
+  --ds-color-aux-blue-ink: var(--ds-blue-600);
+  --ds-color-aux-pink: var(--ds-pink-100);
+  --ds-color-aux-pink-ink: var(--ds-pink-600);
+
+  /* ---- 浮层 / 工具 ------------------------------------------------------ */
+  --ds-color-overlay: var(--ds-alpha-dark-50);      /* 全局模态遮罩 */
+  --ds-color-overlay-soft: var(--ds-alpha-dark-40); /* 局部遮罩 */
+  --ds-color-tooltip-bg: var(--ds-sand-900);
+  --ds-color-tooltip-ink: var(--ds-sand-100);       /* 13.77:1 */
+  --ds-color-skeleton-base: #efede7;
+  --ds-color-skeleton-shine: #f8f7f3;
+
+  /* ---- 阴影 elevation 4 级（A6.1）---------------------------------------
+   * e1 微抬升 → e3 卡片 → e4 顶层浮层。只允许使用这 6 个值（含 e0 与 accent），
+   * 禁止一次性 box-shadow 字面量。
+   * e4 仅限「脱离文档流的顶层浮层」：Modal / Dropdown / Popover。
+   * 卡片与按钮的 hover 一律不改阴影（只位移），避免整页闪动。
+   */
+  --ds-shadow-e0: none;
+  --ds-shadow-e1: 0 1px 2px rgba(41, 43, 42, 0.05);
+  --ds-shadow-e2: 0 6px 16px rgba(41, 43, 42, 0.06);
+  --ds-shadow-e3: 0 14px 38px rgba(41, 43, 42, 0.07);   /* 等同旧 --shadow */
+  --ds-shadow-e4: 0 24px 60px rgba(41, 43, 42, 0.14);   /* 顶层浮层 */
+  --ds-shadow-accent: 0 8px 18px rgba(185, 71, 64, 0.18); /* 仅主 CTA（A6.2）*/
+}
+
+
+/* ==========================================================================
+ * 3 · 深色值冷存储 --ds-dkb-*
+ *    这里只是「把深色取值登记在一处」，本段不参与任何渲染。
+ *    改动深色 → 只改本段，第 4a / 4b 段自动跟随。
+ * ======================================================================== */
+
+:root {
+  --ds-dkb-bg-page: var(--ds-slate-950);
+  --ds-dkb-bg-surface: var(--ds-slate-800);
+  --ds-dkb-bg-raised: var(--ds-slate-700);
+  --ds-dkb-bg-sunken: var(--ds-slate-900);
+  --ds-dkb-bg-input: var(--ds-slate-900);       /* 深色下输入框是「凹陷」，与浅色方向相反 */
+  --ds-dkb-bg-header: rgba(21, 25, 23, 0.94);
+  --ds-dkb-bg-mark-bar: #2a1512;
+  --ds-dkb-surface-hover: var(--ds-alpha-white-045);
+  --ds-dkb-surface-selected: #242a26;
+  --ds-dkb-surface-disabled: #232825;
+  --ds-dkb-thumb-border: var(--ds-alpha-white-08);
+
+  --ds-dkb-border-subtle: var(--ds-slate-600);
+  --ds-dkb-border-strong: var(--ds-slate-400);
+  --ds-dkb-border-input: var(--ds-slate-500);
+  --ds-dkb-border-disabled: #2c332e;
+  --ds-dkb-border-focus: var(--ds-coral-300);
+
+  --ds-dkb-ink: var(--ds-slate-50);              /* 16.05:1 */
+  --ds-dkb-ink-secondary: var(--ds-slate-100);   /* 11.03:1 */
+  --ds-dkb-ink-tertiary: var(--ds-slate-200);    /* 7.97:1 */
+  --ds-dkb-ink-disabled: #7b847e;                /* 4.60:1 */
+  --ds-dkb-ink-placeholder: var(--ds-slate-300); /* 5.66:1 */
+  --ds-dkb-ink-placeholder-strong: var(--ds-slate-200);
+  --ds-dkb-ink-inverse: var(--ds-slate-950);
+
+  --ds-dkb-accent: var(--ds-coral-300);          /* 7.77:1（深色下变浅，非简单反转）*/
+  --ds-dkb-accent-hover: #ffab99;                /* 原 --accent-dark */
+  --ds-dkb-accent-subtle: rgba(240, 147, 128, 0.12);
+  --ds-dkb-on-accent: #2a1512;                   /* 7.57:1 */
+  --ds-dkb-focus-ring: var(--ds-coral-300);
+  --ds-dkb-focus-halo: rgba(240, 147, 128, 0.4);  /* = 旧 --focus-ring 深色原值 */
+
+  --ds-dkb-success: var(--ds-green-300);
+  --ds-dkb-success-surface: #1d3a2e;
+  --ds-dkb-success-ink: #96dcb9;                 /* 7.80:1 */
+  --ds-dkb-success-border: #2c5343;
+  --ds-dkb-success-solid: var(--ds-green-300);
+  --ds-dkb-on-success-solid: #16211c;            /* 8.75:1 */
+
+  --ds-dkb-warning: var(--ds-amber-300);
+  --ds-dkb-warning-surface: #3b321d;
+  --ds-dkb-warning-ink: #ecc87e;                 /* 7.91:1 */
+  --ds-dkb-warning-border: #574a2a;
+  --ds-dkb-warning-solid: var(--ds-amber-300);
+  --ds-dkb-on-warning-solid: #211a0c;            /* 9.46:1 */
+
+  --ds-dkb-danger: var(--ds-red-300);
+  --ds-dkb-danger-surface: #43211e;
+  --ds-dkb-danger-ink: #ffb3aa;                  /* 8.33:1 */
+  --ds-dkb-danger-border: #5f312c;
+  --ds-dkb-danger-solid: var(--ds-red-300);
+  --ds-dkb-on-danger-solid: #2a1512;             /* 8.58:1 */
+
+  --ds-dkb-info: var(--ds-blue-300);
+  --ds-dkb-info-surface: #1d2f43;
+  --ds-dkb-info-ink: var(--ds-blue-300);         /* 8.45:1 */
+  --ds-dkb-info-border: #2c4a68;
+  --ds-dkb-info-solid: var(--ds-blue-300);
+  --ds-dkb-on-info-solid: #12212f;
+
+  --ds-dkb-aux-mint: #1d3a2e;
+  --ds-dkb-aux-mint-ink: var(--ds-green-200);
+  --ds-dkb-aux-apricot: #3b321d;
+  --ds-dkb-aux-apricot-ink: var(--ds-amber-200);
+  --ds-dkb-aux-blue: #1d2f43;
+  --ds-dkb-aux-blue-ink: var(--ds-blue-300);
+  --ds-dkb-aux-pink: #3a2530;
+  --ds-dkb-aux-pink-ink: var(--ds-pink-300);
+
+  --ds-dkb-overlay: var(--ds-alpha-black-62);
+  --ds-dkb-overlay-soft: var(--ds-alpha-black-48);
+  --ds-dkb-tooltip-bg: #3a423d;
+  --ds-dkb-tooltip-ink: var(--ds-slate-50);      /* 9.37:1 */
+  --ds-dkb-skeleton-base: #242a26;
+  --ds-dkb-skeleton-shine: #2e3531;
+
+  --ds-dkb-shadow-e1: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --ds-dkb-shadow-e2: 0 6px 16px rgba(0, 0, 0, 0.36);
+  --ds-dkb-shadow-e3: 0 14px 38px rgba(0, 0, 0, 0.34); /* 等同旧 --shadow 深色值 */
+  --ds-dkb-shadow-e4: 0 24px 60px rgba(0, 0, 0, 0.48);
+  --ds-dkb-shadow-accent: 0 8px 18px rgba(240, 147, 128, 0.15);
+}
+
+
+/* ==========================================================================
+ * 4a · 深色激活 · 显式主题（html[data-theme-resolved="dark"]）
+ * ======================================================================== */
+
+html[data-theme-resolved="dark"] {
+  color-scheme: dark;
+
+  --ds-color-bg-page: var(--ds-dkb-bg-page);
+  --ds-color-bg-surface: var(--ds-dkb-bg-surface);
+  --ds-color-bg-raised: var(--ds-dkb-bg-raised);
+  --ds-color-bg-sunken: var(--ds-dkb-bg-sunken);
+  --ds-color-bg-input: var(--ds-dkb-bg-input);
+  --ds-color-bg-header: var(--ds-dkb-bg-header);
+  --ds-color-bg-mark-bar: var(--ds-dkb-bg-mark-bar);
+  --ds-color-surface-hover: var(--ds-dkb-surface-hover);
+  --ds-color-surface-selected: var(--ds-dkb-surface-selected);
+  --ds-color-surface-disabled: var(--ds-dkb-surface-disabled);
+  --ds-color-thumb-border: var(--ds-dkb-thumb-border);
+
+  --ds-color-border-subtle: var(--ds-dkb-border-subtle);
+  --ds-color-border-strong: var(--ds-dkb-border-strong);
+  --ds-color-border-input: var(--ds-dkb-border-input);
+  --ds-color-border-disabled: var(--ds-dkb-border-disabled);
+  --ds-color-border-focus: var(--ds-dkb-border-focus);
+
+  --ds-color-ink: var(--ds-dkb-ink);
+  --ds-color-ink-secondary: var(--ds-dkb-ink-secondary);
+  --ds-color-ink-tertiary: var(--ds-dkb-ink-tertiary);
+  --ds-color-ink-disabled: var(--ds-dkb-ink-disabled);
+  --ds-color-ink-placeholder: var(--ds-dkb-ink-placeholder);
+  --ds-color-ink-placeholder-strong: var(--ds-dkb-ink-placeholder-strong);
+  --ds-color-ink-inverse: var(--ds-dkb-ink-inverse);
+
+  --ds-color-accent: var(--ds-dkb-accent);
+  --ds-color-accent-hover: var(--ds-dkb-accent-hover);
+  --ds-color-accent-subtle: var(--ds-dkb-accent-subtle);
+  --ds-color-on-accent: var(--ds-dkb-on-accent);
+  --ds-color-focus-ring: var(--ds-dkb-focus-ring);
+  --ds-color-focus-halo: var(--ds-dkb-focus-halo);
+
+  --ds-color-success: var(--ds-dkb-success);
+  --ds-color-success-surface: var(--ds-dkb-success-surface);
+  --ds-color-success-ink: var(--ds-dkb-success-ink);
+  --ds-color-success-border: var(--ds-dkb-success-border);
+  --ds-color-success-solid: var(--ds-dkb-success-solid);
+  --ds-color-on-success-solid: var(--ds-dkb-on-success-solid);
+
+  --ds-color-warning: var(--ds-dkb-warning);
+  --ds-color-warning-surface: var(--ds-dkb-warning-surface);
+  --ds-color-warning-ink: var(--ds-dkb-warning-ink);
+  --ds-color-warning-border: var(--ds-dkb-warning-border);
+  --ds-color-warning-solid: var(--ds-dkb-warning-solid);
+  --ds-color-on-warning-solid: var(--ds-dkb-on-warning-solid);
+
+  --ds-color-danger: var(--ds-dkb-danger);
+  --ds-color-danger-surface: var(--ds-dkb-danger-surface);
+  --ds-color-danger-ink: var(--ds-dkb-danger-ink);
+  --ds-color-danger-border: var(--ds-dkb-danger-border);
+  --ds-color-danger-solid: var(--ds-dkb-danger-solid);
+  --ds-color-on-danger-solid: var(--ds-dkb-on-danger-solid);
+
+  --ds-color-info: var(--ds-dkb-info);
+  --ds-color-info-surface: var(--ds-dkb-info-surface);
+  --ds-color-info-ink: var(--ds-dkb-info-ink);
+  --ds-color-info-border: var(--ds-dkb-info-border);
+  --ds-color-info-solid: var(--ds-dkb-info-solid);
+  --ds-color-on-info-solid: var(--ds-dkb-on-info-solid);
+
+  --ds-color-aux-mint: var(--ds-dkb-aux-mint);
+  --ds-color-aux-mint-ink: var(--ds-dkb-aux-mint-ink);
+  --ds-color-aux-apricot: var(--ds-dkb-aux-apricot);
+  --ds-color-aux-apricot-ink: var(--ds-dkb-aux-apricot-ink);
+  --ds-color-aux-blue: var(--ds-dkb-aux-blue);
+  --ds-color-aux-blue-ink: var(--ds-dkb-aux-blue-ink);
+  --ds-color-aux-pink: var(--ds-dkb-aux-pink);
+  --ds-color-aux-pink-ink: var(--ds-dkb-aux-pink-ink);
+
+  --ds-color-overlay: var(--ds-dkb-overlay);
+  --ds-color-overlay-soft: var(--ds-dkb-overlay-soft);
+  --ds-color-tooltip-bg: var(--ds-dkb-tooltip-bg);
+  --ds-color-tooltip-ink: var(--ds-dkb-tooltip-ink);
+  --ds-color-skeleton-base: var(--ds-dkb-skeleton-base);
+  --ds-color-skeleton-shine: var(--ds-dkb-skeleton-shine);
+
+  --ds-shadow-e1: var(--ds-dkb-shadow-e1);
+  --ds-shadow-e2: var(--ds-dkb-shadow-e2);
+  --ds-shadow-e3: var(--ds-dkb-shadow-e3);
+  --ds-shadow-e4: var(--ds-dkb-shadow-e4);
+  --ds-shadow-accent: var(--ds-dkb-shadow-accent);
+}
+
+
+/* ==========================================================================
+ * 4b · 深色激活 · 系统偏好兜底（M12）
+ *      仅在「JS 未运行、未写入 data-theme-resolved」时生效，
+ *      因此不会与用户的显式 light 选择冲突。
+ *      ⚠ 本段必须与 4a 段逐行一致。
+ * ======================================================================== */
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme-resolved]) {
+    color-scheme: dark;
+
+    --ds-color-bg-page: var(--ds-dkb-bg-page);
+    --ds-color-bg-surface: var(--ds-dkb-bg-surface);
+    --ds-color-bg-raised: var(--ds-dkb-bg-raised);
+    --ds-color-bg-sunken: var(--ds-dkb-bg-sunken);
+    --ds-color-bg-input: var(--ds-dkb-bg-input);
+    --ds-color-bg-header: var(--ds-dkb-bg-header);
+    --ds-color-bg-mark-bar: var(--ds-dkb-bg-mark-bar);
+    --ds-color-surface-hover: var(--ds-dkb-surface-hover);
+    --ds-color-surface-selected: var(--ds-dkb-surface-selected);
+    --ds-color-surface-disabled: var(--ds-dkb-surface-disabled);
+    --ds-color-thumb-border: var(--ds-dkb-thumb-border);
+
+    --ds-color-border-subtle: var(--ds-dkb-border-subtle);
+    --ds-color-border-strong: var(--ds-dkb-border-strong);
+    --ds-color-border-input: var(--ds-dkb-border-input);
+    --ds-color-border-disabled: var(--ds-dkb-border-disabled);
+    --ds-color-border-focus: var(--ds-dkb-border-focus);
+
+    --ds-color-ink: var(--ds-dkb-ink);
+    --ds-color-ink-secondary: var(--ds-dkb-ink-secondary);
+    --ds-color-ink-tertiary: var(--ds-dkb-ink-tertiary);
+    --ds-color-ink-disabled: var(--ds-dkb-ink-disabled);
+    --ds-color-ink-placeholder: var(--ds-dkb-ink-placeholder);
+    --ds-color-ink-placeholder-strong: var(--ds-dkb-ink-placeholder-strong);
+    --ds-color-ink-inverse: var(--ds-dkb-ink-inverse);
+
+    --ds-color-accent: var(--ds-dkb-accent);
+    --ds-color-accent-hover: var(--ds-dkb-accent-hover);
+    --ds-color-accent-subtle: var(--ds-dkb-accent-subtle);
+    --ds-color-on-accent: var(--ds-dkb-on-accent);
+    --ds-color-focus-ring: var(--ds-dkb-focus-ring);
+    --ds-color-focus-halo: var(--ds-dkb-focus-halo);
+
+    --ds-color-success: var(--ds-dkb-success);
+    --ds-color-success-surface: var(--ds-dkb-success-surface);
+    --ds-color-success-ink: var(--ds-dkb-success-ink);
+    --ds-color-success-border: var(--ds-dkb-success-border);
+    --ds-color-success-solid: var(--ds-dkb-success-solid);
+    --ds-color-on-success-solid: var(--ds-dkb-on-success-solid);
+
+    --ds-color-warning: var(--ds-dkb-warning);
+    --ds-color-warning-surface: var(--ds-dkb-warning-surface);
+    --ds-color-warning-ink: var(--ds-dkb-warning-ink);
+    --ds-color-warning-border: var(--ds-dkb-warning-border);
+    --ds-color-warning-solid: var(--ds-dkb-warning-solid);
+    --ds-color-on-warning-solid: var(--ds-dkb-on-warning-solid);
+
+    --ds-color-danger: var(--ds-dkb-danger);
+    --ds-color-danger-surface: var(--ds-dkb-danger-surface);
+    --ds-color-danger-ink: var(--ds-dkb-danger-ink);
+    --ds-color-danger-border: var(--ds-dkb-danger-border);
+    --ds-color-danger-solid: var(--ds-dkb-danger-solid);
+    --ds-color-on-danger-solid: var(--ds-dkb-on-danger-solid);
+
+    --ds-color-info: var(--ds-dkb-info);
+    --ds-color-info-surface: var(--ds-dkb-info-surface);
+    --ds-color-info-ink: var(--ds-dkb-info-ink);
+    --ds-color-info-border: var(--ds-dkb-info-border);
+    --ds-color-info-solid: var(--ds-dkb-info-solid);
+    --ds-color-on-info-solid: var(--ds-dkb-on-info-solid);
+
+    --ds-color-aux-mint: var(--ds-dkb-aux-mint);
+    --ds-color-aux-mint-ink: var(--ds-dkb-aux-mint-ink);
+    --ds-color-aux-apricot: var(--ds-dkb-aux-apricot);
+    --ds-color-aux-apricot-ink: var(--ds-dkb-aux-apricot-ink);
+    --ds-color-aux-blue: var(--ds-dkb-aux-blue);
+    --ds-color-aux-blue-ink: var(--ds-dkb-aux-blue-ink);
+    --ds-color-aux-pink: var(--ds-dkb-aux-pink);
+    --ds-color-aux-pink-ink: var(--ds-dkb-aux-pink-ink);
+
+    --ds-color-overlay: var(--ds-dkb-overlay);
+    --ds-color-overlay-soft: var(--ds-dkb-overlay-soft);
+    --ds-color-tooltip-bg: var(--ds-dkb-tooltip-bg);
+    --ds-color-tooltip-ink: var(--ds-dkb-tooltip-ink);
+    --ds-color-skeleton-base: var(--ds-dkb-skeleton-base);
+    --ds-color-skeleton-shine: var(--ds-dkb-skeleton-shine);
+
+    --ds-shadow-e1: var(--ds-dkb-shadow-e1);
+    --ds-shadow-e2: var(--ds-dkb-shadow-e2);
+    --ds-shadow-e3: var(--ds-dkb-shadow-e3);
+    --ds-shadow-e4: var(--ds-dkb-shadow-e4);
+    --ds-shadow-accent: var(--ds-dkb-shadow-accent);
+  }
+}
+
+
+/* ==========================================================================
+ * 5 · COMPONENT 组件层
+ *    只引用 Semantic 层，因此自动获得深色镜像，无需为深色再写一遍。
+ * ======================================================================== */
+
+:root {
+  /* 组件规格缩小（第二轮）：按钮/输入高度 32/36/40px，横向内距 space-12（lg 用 space-14）。
+     依据：产品仍有 36px 控件（.review-btn / .page-number），md=36 有出处；
+     sm=32 仍 ≥ WCAG 2.5.8 的 24px 触控下限。
+     基础层（--ds-text-* / --ds-leading-* / --ds-space-*）、色彩令牌、卡片/表格/Modal
+     内距、导航 42px 一律不动；本轮只缩按钮与文本输入。 */
+
+  /* ---- Button（B1）------------------------------------------------------ */
+  --ds-btn-radius: var(--ds-radius-md);
+  --ds-btn-gap: var(--ds-space-8);
+  --ds-btn-height-sm: 32px;
+  --ds-btn-height-md: 36px;
+  --ds-btn-height-lg: 40px;
+  --ds-btn-padding-sm: var(--ds-space-12);
+  --ds-btn-padding-md: var(--ds-space-12);
+  --ds-btn-padding-lg: var(--ds-space-14);
+  --ds-btn-font-sm: var(--ds-text-sm);
+  --ds-btn-font-md: var(--ds-text-md);
+  --ds-btn-font-lg: var(--ds-text-lg);
+  --ds-btn-weight: var(--ds-weight-semibold);
+
+  --ds-btn-primary-bg: var(--ds-color-accent);
+  --ds-btn-primary-bg-hover: var(--ds-color-accent-hover);
+  --ds-btn-primary-ink: var(--ds-color-on-accent);
+  --ds-btn-primary-shadow: var(--ds-shadow-accent);
+
+  --ds-btn-secondary-bg: var(--ds-color-bg-surface);
+  --ds-btn-secondary-ink: var(--ds-color-ink);
+  --ds-btn-secondary-border: var(--ds-color-border-subtle);
+  --ds-btn-secondary-border-hover: var(--ds-color-border-strong);
+
+  --ds-btn-ghost-ink: var(--ds-color-ink-secondary);
+  --ds-btn-ghost-ink-hover: var(--ds-color-ink);
+  --ds-btn-ghost-bg-hover: var(--ds-color-surface-hover);
+
+  --ds-btn-danger-bg: var(--ds-color-danger-solid);
+  --ds-btn-danger-ink: var(--ds-color-on-danger-solid);
+  --ds-btn-danger-bg-hover: var(--ds-color-danger-ink);
+
+  /* 禁用（M1）：统一用 opacity 而非换色，保证深浅两主题行为一致 */
+  --ds-btn-disabled-opacity: 0.48;
+
+  /* ---- Input / Select / Textarea（B2）---------------------------------- */
+  --ds-input-height-sm: 32px;
+  --ds-input-height-md: 36px;
+  --ds-input-height-lg: 40px;
+  --ds-input-radius: var(--ds-radius-md);
+  --ds-input-padding-x: var(--ds-space-12);
+  --ds-input-bg: var(--ds-color-bg-input);
+  --ds-input-border: var(--ds-color-border-input);
+  --ds-input-border-focus: var(--ds-color-border-focus);
+  --ds-input-ink: var(--ds-color-ink);
+  --ds-input-placeholder: var(--ds-color-ink-placeholder);
+  --ds-input-invalid-border: var(--ds-color-danger);
+
+  /* ---- Card（B8）------------------------------------------------------- */
+  --ds-card-bg: var(--ds-color-bg-surface);
+  --ds-card-border: var(--ds-color-border-subtle);
+  --ds-card-radius: var(--ds-radius-xl);
+  --ds-card-padding: var(--ds-space-16);
+  --ds-card-shadow: var(--ds-shadow-e3);
+  --ds-card-shadow-flat: var(--ds-shadow-e1);
+
+  /* ---- Modal（B5 · 替代 3 套遮罩）-------------------------------------- */
+  --ds-modal-radius: var(--ds-radius-3xl);
+  --ds-modal-bg: var(--ds-color-bg-raised);
+  --ds-modal-border: var(--ds-color-border-subtle);
+  --ds-modal-shadow: var(--ds-shadow-e4);
+  --ds-modal-scrim: var(--ds-color-overlay);
+  --ds-modal-width-sm: 420px;
+  --ds-modal-width-md: 560px;
+  --ds-modal-width-lg: 760px;
+  --ds-modal-padding: var(--ds-space-20);
+
+  /* ---- Toast（B6）------------------------------------------------------ */
+  --ds-toast-bg: var(--ds-color-ink);
+  --ds-toast-ink: var(--ds-color-ink-inverse);
+  --ds-toast-radius: var(--ds-radius-lg);
+  --ds-toast-shadow: var(--ds-shadow-e3);
+  --ds-toast-max-width: 520px;
+
+  /* ---- Tooltip（B11 补齐）---------------------------------------------- */
+  --ds-tooltip-bg: var(--ds-color-tooltip-bg);
+  --ds-tooltip-ink: var(--ds-color-tooltip-ink);
+  --ds-tooltip-radius: var(--ds-radius-sm);
+  --ds-tooltip-padding-y: var(--ds-space-6);
+  --ds-tooltip-padding-x: var(--ds-space-10);
+  --ds-tooltip-max-width: 260px;
+  --ds-tooltip-font: var(--ds-text-xs);
+
+  /* ---- Skeleton（M2 补齐）---------------------------------------------- */
+  --ds-skeleton-bg: var(--ds-color-skeleton-base);
+  --ds-skeleton-shine: var(--ds-color-skeleton-shine);
+  --ds-skeleton-radius: var(--ds-radius-sm);
+  --ds-skeleton-duration: 1200ms;
+
+  /* ---- Table（B4）------------------------------------------------------ */
+  --ds-table-header-bg: var(--ds-color-bg-sunken);
+  --ds-table-header-ink: var(--ds-color-ink-secondary); /* 5.82:1 on bg-sunken；tertiary 在 sunken 上仅 4.38 不达标（A2.2）*/
+  --ds-table-row-hover: var(--ds-color-surface-hover);
+  --ds-table-row-selected: var(--ds-color-surface-selected);
+  --ds-table-cell-padding-y: var(--ds-space-8);
+  --ds-table-cell-padding-x: var(--ds-space-14);
+  --ds-table-border: var(--ds-color-border-subtle);
+  --ds-table-font: var(--ds-text-sm);
+  --ds-table-font-dense: var(--ds-text-xs);
+
+  /* ---- Badge / Tag / Status Pill（B3）---------------------------------- */
+  --ds-badge-radius: var(--ds-radius-xs);      /* 计数/分类：小方角 */
+  --ds-badge-radius-pill: var(--ds-radius-pill); /* 状态：胶囊 */
+  --ds-badge-font: var(--ds-text-2xs);
+  --ds-pill-font: var(--ds-text-xs);
+  --ds-pill-padding-y: var(--ds-space-4); /* 无 space-3，按 A4 阶梯保持 space-4；不为基础层新增令牌 */
+  --ds-pill-padding-x: var(--ds-space-10);
+  --ds-pill-dot: 6px;                          /* 状态圆点直径 */
+
+  /* ---- Navigation（B7 · P1-3 定案）-------------------------------------
+   * 只保留 2 个尺寸令牌：高度与垂直内距。
+   * 为什么需要 height 令牌：42px 不落在「8 的倍数」上，也不等于任何 spacing 档，
+   *   它来自产品实测（admin.css:15 .nav-item min-height:42px），必须有个名字承载。
+   * 为什么 padding-y 归零：高度必须由 min-height 直接决定。**禁止用
+   *   padding + 文字盒反推高度**——基准行高 1.6 使 14px 字盒成为 22.4px，
+   *   `space-14 × 2 + 22.4 = 50.4px`，该公式在任何目标准值（42/44/40）下都不成立。
+   * 横向内距/圆角/字号不设专用令牌，直接复用 space-10 / radius-md / text-md。
+   */
+  --ds-nav-item-height: 42px;                            /* 后台导航项高（产品实测值，K1 优先）*/
+  --ds-nav-item-padding-y: var(--ds-space-0);            /* 垂直内距 0：高度由 min-height 决定 */
+  --ds-sidebar-active-bg: var(--ds-color-aux-pink);       /* 后台：pink 辅助强调（Q1）*/
+  --ds-sidebar-active-ink: var(--ds-color-aux-pink-ink);
+
+  /* ---- Focus（全局统一）----------------------------------------------- */
+}
+
+
+/* ==========================================================================
+ * 6 · 兼容层（K4 · Q4）旧变量名 → 新令牌
+ * ----------------------------------------------------------------------------
+ * 为什么用 :root:root 而不是 :root：
+ *   styles.css 的 :root 特异性 0-1-0、深色块 html[data-theme-resolved="dark"]
+ *   为 0-1-1；:root:root 为 0-2-0，恒定胜出。因此无论 design-tokens.css
+ *   在 styles.css 之前还是之后加载，旧变量名都会正确指向新令牌，
+ *   现有 29 个页面不改一行即生效。
+ * 为什么不需要为深色再写一遍：
+ *   别名右侧是 var(--ds-color-*) 引用，在「使用处」求值，
+ *   主题切换时自动跟随，无需镜像。
+ * 迁移完成后（Phase ③ 之后）可整段删除，届时须同步更新 AUDIT.md 状态列。
+ * ======================================================================== */
+
+:root:root {
+  /* ---- 表面 ---- */
+  --page: var(--ds-color-bg-page);
+  --surface: var(--ds-color-bg-surface);
+  --header-bg: var(--ds-color-bg-header);
+  --mark-bar: var(--ds-color-bg-mark-bar);
+
+  /* ---- 文字 ---- */
+  --ink: var(--ds-color-ink);
+  --ink-soft: var(--ds-color-ink-secondary);
+  --muted: var(--ds-color-ink-tertiary);
+
+  /* ---- 描边 ---- */
+  --line: var(--ds-color-border-subtle);
+  --border-strong: var(--ds-color-border-strong);
+
+  /* ---- 主色 ---- */
+  --accent: var(--ds-color-accent);
+  --accent-dark: var(--ds-color-accent-hover);
+  --on-accent: var(--ds-color-on-accent);
+  /* 兼容层回到旧原值 rgba(185,71,64,.32)：现有 9 处 box-shadow 消费它，
+     其中 .archive-dot 是装饰性光晕，映射实色会变形（P1-2）。
+     无障碍升级改由新组件消费 --ds-color-focus-ring（实色 5.03:1）承担，
+     故此处保持零视觉变化（K4），见 AUDIT L-01a / L-01b。 */
+  /* ⚠ 特异性警告：本段是 :root:root（0-2-0），高于 4a 的 html[data-theme-resolved]（0-1-1）
+     与 4b 的 html:not([data-theme-resolved])（0-1-1）。因此 **legacy 令牌必须经
+     --ds-color-focus-halo 间接引用**，不得在 4a/4b 里直接给它赋字面值——直接赋值会被
+     本段压低，导致深色主题静默拿到浅色值（rgba(185,71,64,.32) 在 #151917 上约 1.2:1，
+     焦点环几乎不可见，而浅色验收完全正常）。 */
+  --focus-ring: var(--ds-color-focus-halo);
+  --danger: var(--ds-color-danger);
+
+  /* ---- 四辅色族（旧名保留，指向新 primitive）---- */
+  --mint: var(--ds-color-aux-mint);
+  --mint-ink: var(--ds-color-aux-mint-ink);
+  --apricot: var(--ds-color-aux-apricot);
+  --apricot-ink: var(--ds-color-aux-apricot-ink);
+  --blue-soft: var(--ds-color-aux-blue);
+  --blue-ink: var(--ds-color-aux-blue-ink);
+  --pink-soft: var(--ds-color-aux-pink);
+  --pink-ink: var(--ds-color-aux-pink-ink);
+
+  /* ---- 表单 ---- */
+  --input-bg: var(--ds-input-bg);
+  --input-border: var(--ds-input-border);
+  /* ⚠ P0 无障碍修正：旧值 #a2aaa6（2.38:1）→ #7d8681（3.75:1）。
+     场景规则见 DESIGN-SYSTEM.md A2.5，无可见 label 时改用
+     --ds-color-ink-placeholder-strong（4.58:1）。 */
+  --placeholder: var(--ds-color-ink-placeholder);
+
+  /* ---- 交互态 ---- */
+  --hover-bg: var(--ds-color-surface-hover);
+  --thumb-border: var(--ds-color-thumb-border);
+
+  /* ---- 圆角（旧值精确对齐，零视觉变化）---- */
+  --radius: var(--ds-radius-xl);      /* 16px */
+  --radius-sm: var(--ds-radius-md);   /* 10px */
+
+  /* ---- 阴影（旧值精确对齐，零视觉变化）---- */
+  --shadow: var(--ds-shadow-e3);          /* 0 14px 38px rgba(41,43,42,.07) */
+  --shadow-accent: var(--ds-shadow-accent); /* 0 8px 18px rgba(185,71,64,.18) */
+
+  /* ---- 动效 / 布局 ---- */
+  --ease: var(--ds-ease);
+  --shell: var(--ds-shell);
+  --sidebar-w: var(--ds-sidebar-w);   /* admin.css 内在 .admin-app 局部定义，此处兜底 */
+}
+
+
+/* ==========================================================================
+ * 7 · 全局降级：动效偏好（A7.3）
+ *    把时长令牌归零，任何消费 --ds-duration-* 的新组件自动跟随，
+ *    无需逐个组件写 @media（现有 2 处 media query 继续保留，不冲突）。
+ * ======================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :root:root {
+    --ds-duration-fast: 1ms;
+    --ds-duration-base: 1ms;
+    --ds-duration-slow: 1ms;
+    --ds-duration-enter: 1ms;
+  }
+}

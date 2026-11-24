@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/utils" },
+    { "path": "./packages/component" },
+    { "path": "./apps/admin-ui" },
+    { "path": "./apps/portal" }
+  ]
+}

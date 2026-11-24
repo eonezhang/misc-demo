@@ -11,7 +11,7 @@ Take Chinese(中文) as the primary language for the interactions to the AI agen
 - Spring Cache, Actuator, springdoc-openapi
 - Virtual threads for request processing; HikariCP max pool size 20
 - Lombok annotation processing
-- Companion Web UIs under `mock-ui/`: `frontend-ui` (port 5173) and `admin-ui` (port 5174) with React 19 + TypeScript + Vite + Tailwind CSS v4
+- Companion Web UIs under `web-ui/`: `apps/frontend-ui` (port 5173) and `apps/admin-ui` (port 5174) with React 19 + TypeScript + Vite + Tailwind CSS v4, `packages/components` and `packages/ui` hold the shared UI elements and components.
 
 Do not change dependency versions, container images, build settings, or connection-pool settings unless explicitly required.
 
@@ -32,7 +32,7 @@ POSTGRES_URL=jdbc:postgresql://localhost:5433/cms_dev REDIS_PORT=6380 \
 The `dev` profile defaults to Postgres 5432 / Redis 6379; override them as above when using `docker-compose.dev.yml`. The `dev` profile also seeds demo data (`common/seed`).
 
 ## Mock UI (Frontends)
-Before working under `mock-ui/`, read `mock-ui/AGENTS.md`: commands, proxy/ports, auth/CSRF wiring, demo accounts.
+Before working under `mock-ui/`, read `mock-ui/AGENTS.md`: commands, proxy/ports, auth/CSRF wiring, demo accounts. When design, UI, styling, tokens, themes, or accessibility are required, refer to `mock-ui/admin-ui/DESIGN.md`.
 
 ## Database
 - Every schema change MUST be a Flyway migration.

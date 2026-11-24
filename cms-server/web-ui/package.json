@@ -1,0 +1,48 @@
+{
+  "name": "cms-mock-ui",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.4.2",
+  "scripts": {
+    "dev:admin": "pnpm --filter @cms/admin-ui dev",
+    "dev:portal": "pnpm --filter @cms/portal-ui dev",
+    "dev": "pnpm --parallel --filter \"@cms/*\" dev",
+    "build": "lerna run build",
+    "test": "lerna run test",
+    "lint": "oxlint apps packages",
+    "lint:fix": "oxlint --fix apps packages",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "lerna run typecheck",
+    "clean": "lerna run clean",
+    "cleanup": "pnpm run clean && node scripts/cleanup.mjs node_modules .nx"
+  },
+  "keywords": [
+    "CMS",
+    "Nexus"
+  ],
+  "author": "eonezhang",
+  "license": "ISC",
+  "engines": {
+    "node": ">=24"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.4.2",
+      "onFail": "download"
+    }
+  },
+  "type": "module",
+  "devDependencies": {
+    "lerna": "catalog:",
+    "oxlint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  }
+}

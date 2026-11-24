@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="活泼亲和的 CMS 前台信息流界面，包含内容浏览、文章详情、搜索、账号、法律文档与错误兜底页面。" />
+    <meta name="theme-color" content="#fcfbf8" />
+    <title>知间 · 内容发现</title>
+    <script>
+      (function () {
+        try {
+          var preference = localStorage.getItem('zhijian-theme');
+          if (['light', 'dark', 'system'].indexOf(preference) < 0) preference = 'system';
+          var resolved = preference === 'dark' || (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+          document.documentElement.dataset.themePref = preference;
+          document.documentElement.dataset.themeResolved = resolved;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = resolved === 'dark' ? '#151917' : '#fcfbf8';
+        } catch (error) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-page text-ink font-sans antialiased min-h-screen">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

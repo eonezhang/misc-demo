@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" role="img" aria-label="城市里的一束光">
+<defs><clipPath id="c"><rect width="1200" height="720" rx="28"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="1200" height="720" fill="#f9ded6"/>
+<circle cx="936" cy="180" r="158" fill="#e47766" opacity=".55"/>
+<path d="M0 518 Q 240 360 480 503 T 1200 417 V720 H0Z" fill="#a63e35" opacity=".18"/>
+<path d="M0 590 Q 300 460 576 576 T 1200 503 V720 H0Z" fill="#a63e35" opacity=".30"/>
+<rect x="120" y="216" width="552" height="266" rx="18" fill="#fffdf8" opacity=".92"/>
+<rect x="168" y="273" width="360" height="12" rx="6" fill="#a63e35" opacity=".72"/>
+<rect x="168" y="324" width="456" height="8" rx="4" fill="#66706b" opacity=".40"/>
+<rect x="168" y="367" width="384" height="8" rx="4" fill="#66706b" opacity=".28"/>
+<circle cx="708" cy="374" r="86" fill="#e47766" opacity=".75"/>
+<path d="M636 374 L708 324 L780 374 Z" fill="#fffdf8" opacity=".85"/>
+</g></svg>
