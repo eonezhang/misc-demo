@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Next.js 应用脚手架、工作区接线)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## 范围
 
@@ -34,3 +34,7 @@
 
 ## Comments
 
+## Comments
+
+- 已复制读者端令牌/主题、base/.article-prose、Tag/Eyebrow/StatePanel/BrandMark、ArticleCard（next/link、无阅读数）与四张封面回退图；未引入 RTK、mock 数据或站点切换器。
+- 验证：presentation 5 测试通过；typecheck/build 通过；临时静态路由冒烟确认 `'use client'` 组件首屏 HTML 含标题/链接且无“次阅读”。后续 review 删除未使用的 Eyebrow 与 list variant。

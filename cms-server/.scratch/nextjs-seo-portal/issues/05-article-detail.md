@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (站点布局、SEO 工具与首页模块渲染)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## 范围
 
@@ -30,3 +30,7 @@
 
 ## Comments
 
+## Comments
+
+- 已实现详情页、面包屑、封面回退、`.article-prose` 正文、SUBSCRIBED 中性提示、Article/BreadcrumbList JSON-LD、`revalidate=300`；不渲染 views，不跳登录/订阅。
+- 验证：articleView 6 测试通过（累计 64）；FREE 详情含正文/canonical/JSON-LD；SUBSCRIBED 详情无 article-prose、含中性提示；未知 slug/site 404。浏览器 onError 裂图未实测。

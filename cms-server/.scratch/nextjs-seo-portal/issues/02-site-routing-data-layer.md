@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Next.js 应用脚手架、工作区接线)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## 范围
 
@@ -41,3 +41,8 @@
 
 ## Comments
 
+## Comments
+
+- 已实现 Host 规范化/映射、`proxy.ts` 重写与未知 Host 404、后端真实公开 API 类型、服务端 fetch 客户端、`generateStaticParams`/`dynamicParams=false` 与 `.env.development`。
+- `localhost`/`127.0.0.1` 且路径首段为已知 siteCode 时直连放行（仅开发）；ADR-0016 已记录该边界。
+- 验证：portal-web tests 27 通过（后续累计 72）；typecheck/build 通过；Next dev 下 Host 切换、未知 Host 404、直连 200 已验证。无后端改动。

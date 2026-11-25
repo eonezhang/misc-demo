@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (站点布局、SEO 工具与首页模块渲染), 05 (文章详情页与订阅正文遮蔽), 06 (sitemap.xml 与 robots.txt)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## 范围
 
@@ -34,3 +34,9 @@
 
 ## Comments
 
+## Comments
+
+- 已执行 workspace lint/typecheck/build/test：5/5 项目通过，portal-web 65→72 测试；两个 Vite 应用构建未受影响。
+- HTTP 冒烟（后端 :38080 + Next :3000 + dev Nginx :8082）：huatian 首页含 h1/真实卡片/canonical/JSON-LD；FREE 详情含正文/canonical/2×JSON-LD；SUBSCRIBED 无正文、有中性提示；sitemap 12 URL、robots 绝对 Sitemap；unknown Host 404；demo-news/demo-travel 正常；无“次阅读”/mock 数据。
+- 发现并修复客户端卡片载荷携带 views（01e153c）；code review 后修复 assets 回退图 404、sitemap 首页 lastmod、硬编码标题、重复 helpers、错误边界等（ad568eb + 93b811c）。
+- 未验证：文章 ISR 5 分钟实际刷新窗口；浏览器 onError 裂图；media 文件实际 200（dev var/uploads 为空）；format:check 为基线失败，未处理。

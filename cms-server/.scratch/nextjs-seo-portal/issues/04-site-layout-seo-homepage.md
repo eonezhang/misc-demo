@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (站点路由与公开 API 数据层), 03 (样式令牌、展示原语与 ArticleCard)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## 范围
 
@@ -37,3 +37,7 @@
 
 ## Comments
 
+## Comments
+
+- 已实现站点布局/页头页脚、首页按 `modules[]` 顺序渲染、空状态、`revalidate=300`、SEO metadata/JSON-LD 纯函数与模块标题/锚点 helpers。
+- 验证：seo/homepage 测试通过（累计 47）；typecheck/build 通过；dev 冒烟：huatian 首页 200、h1「花田日和」、4 个模块与真实卡片、canonical/og:url 正确、无“次阅读”；demo-news 切换正常。首页 JSON-LD 按规格只做详情页 Article/BreadcrumbList。

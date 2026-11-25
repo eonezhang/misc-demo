@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (站点路由与公开 API 数据层)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## 范围
 
@@ -28,3 +28,7 @@
 
 ## Comments
 
+## Comments
+
+- 已实现 sitemap/robots 纯构建器与路由、`maxPages=100`、`revalidate=600`、未配置 base 时空 urlset、robots 仅在 base 存在时输出绝对 Sitemap；未知站点 404。
+- 验证：sitemap 11 测试通过（累计 58）；huatian sitemap 12 个 URL（首页 + 11 篇），文章 lastmod=publishedAt；robots 含绝对 Sitemap；demo-news 不串站。后续 review 移除首页 lastmod。

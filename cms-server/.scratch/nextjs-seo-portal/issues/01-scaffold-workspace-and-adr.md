@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## 范围
 
@@ -40,3 +40,8 @@
 
 ## Comments
 
+## Comments
+
+- 已新增 `web-ui/apps/portal-web`（Next 16.4.6 + React 19 + Tailwind v4 PostCSS），catalog、`dev:portal-web`、nx build output、`.prettierignore` 与根 tsconfig 引用已接线；`docs/adr/0016-nextjs-seo-portal.md`、`docker/nginx-portal.conf` 与 `cms-dev-portal-nginx`（8082）已落地。
+- TypeScript 7.0.2 与 Next 16.4.6 兼容，未启用 fallback catalog；`.npmrc` 未改。
+- 验证：`pnpm install`、`pnpm --filter @cms/portal-web typecheck`、`build`、`docker compose -f docker-compose.dev.yml config --quiet` 均通过；容器可启动（Next 未起时 502 已接受）。两个 Vite 应用的完整构建回归在 07 完成。
