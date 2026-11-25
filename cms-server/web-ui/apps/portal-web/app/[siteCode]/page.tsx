@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArticleCard } from "../../components/ArticleCard";
 import { StatePanel } from "../../components/ui/StatePanel";
 import { getHomepage, getNavigation, getSiteConfig, isNotFound } from "../../lib/api";
-import { moduleAnchorId, moduleTitle } from "../../lib/homepage";
+import { moduleAnchorId, moduleTitle, toCardArticle } from "../../lib/homepage";
 import { homeMetadata, siteBaseUrl } from "../../lib/seo";
 import { siteCodes, siteMap } from "../../lib/site";
 import type {
@@ -99,7 +99,7 @@ export default async function SiteHomePage({ params }: SitePageProps) {
               </h2>
               <div className="grid grid-cols-1 gap-x-[calc(var(--spacing)*28)] gap-y-[calc(var(--spacing)*36)] sm:grid-cols-2 lg:grid-cols-3">
                 {module.items.map((item) => (
-                  <ArticleCard key={item.slug} article={item} />
+                  <ArticleCard key={item.slug} article={toCardArticle(item)} />
                 ))}
               </div>
             </section>

@@ -6,24 +6,10 @@ import { Lock } from 'lucide-react';
 import { Tag } from './ui/Tag';
 import { articlePath, formatPublishedAt } from '../lib/format';
 import { applyImageFallback, articleFallbackImage } from '../lib/imageFallback';
-
-/**
- * 卡片只消费这些公开字段；由调用方传入后端公开 API 的 Article 摘要。
- * 阅读数（views）刻意不进入展示层：ISR 下该数字低于实际读者数，v1 不呈现。
- */
-export interface ArticleCardArticle {
-  slug: string;
-  title: string;
-  summary: string;
-  columnCode: string | null;
-  tags: ReadonlyArray<{ id: number; name: string }>;
-  publishedAt: string;
-  accessPolicy: 'FREE' | 'SUBSCRIBED';
-  coverMediaUrl: string | null;
-}
+import type { CardArticle } from '../lib/homepage';
 
 interface ArticleCardProps {
-  article: ArticleCardArticle;
+  article: CardArticle;
   variant?: 'card' | 'list';
 }
 
