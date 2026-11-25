@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Eyebrow, CountPill } from '../../../shared/ui';
-import { TAGS, AUTHORS } from '../../../entities/content/model/contentData';
-import type { ShowcaseArticle } from '../../home/model/mockData';
+import { TAGS, AUTHORS } from '../../../entities/content';
+import type { ShowcaseArticle } from '../../../entities/content';
 
 interface SitemapViewProps {
   articles: ShowcaseArticle[];

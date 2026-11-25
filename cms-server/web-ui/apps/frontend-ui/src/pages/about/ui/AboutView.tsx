@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Eyebrow, CountPill } from '../../../shared/ui';
-import { AUTHORS } from '../../../entities/content/model/contentData';
+import { AUTHORS } from '../../../entities/content';
 import { cn } from '../../../lib/cn';
 
 const teamMembers = Object.values(AUTHORS);

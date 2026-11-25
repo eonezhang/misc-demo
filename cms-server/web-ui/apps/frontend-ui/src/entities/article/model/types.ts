@@ -6,7 +6,6 @@ export interface PublicTag {
 }
 
 export interface PublicArticleSummary {
-  id?: number;
   slug: string;
   title: string;
   summary: string;
@@ -16,28 +15,33 @@ export interface PublicArticleSummary {
   views: number;
   accessPolicy: AccessPolicy;
   coverMediaUrl: string | null;
+  banner?: boolean | null;
 }
 
-export interface EffectiveSeo {
-  title: string;
-  description: string;
+export interface PublicArticleSeo {
+  title: string | null;
+  description: string | null;
   keywords: string[];
-  ogImageUrl: string | null;
-  canonicalUrl: string | null;
+  shareImageUrl: string | null;
+  effectiveTitle: string | null;
+  effectiveDescription: string | null;
 }
 
 export interface PublicArticleDetail {
   slug: string;
   title: string;
   summary: string;
+  preview: string;
+  bodyMarkdown?: string;
+  bodyHtml?: string;
   columnCode: string;
+  columnName: string;
   tags: PublicTag[];
   publishedAt: string;
   views: number;
   accessPolicy: AccessPolicy;
-  bodyHtml: string | null;
   coverMediaUrl: string | null;
-  effectiveSeo: EffectiveSeo;
+  seo: PublicArticleSeo;
 }
 
 export interface ArticleListQuery {

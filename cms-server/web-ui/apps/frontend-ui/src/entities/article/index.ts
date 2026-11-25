@@ -1,8 +1,8 @@
 export type {
   AccessPolicy,
   ArticleListQuery,
-  EffectiveSeo,
   PublicArticleDetail,
+  PublicArticleSeo,
   PublicArticleSummary,
   PublicTag,
 } from './model/types';
@@ -11,6 +11,14 @@ export {
   useGetArticleDetailQuery,
   useGetArticlesQuery,
 } from './api/articleApi';
-export { articlePath, columnArticlesPath, formatPublishedAt, formatViews } from './lib/format';
+export {
+  articleListPath,
+  articlePath,
+  columnArticlesPath,
+  formatPublishedAt,
+  formatViews,
+  normalizePublicTagSlug,
+  type PublicArticleListPathOptions,
+} from './lib/format';
 export { applyImageFallback, articleFallbackImage } from './lib/imageFallback';
 export { ArticleCard } from './ui/ArticleCard';

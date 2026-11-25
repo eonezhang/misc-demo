@@ -372,10 +372,10 @@ components:
 
 | 文件 / 目录路径 | 责任主体 | 权限与职责定义 |
 |---|---|---|
-| `src/styles/tokens.css` | 设计系统专家 | `@theme` 令牌定义、基座刻度（`--spacing: 1px`）、深浅两套值。**业务与组件作者只读，严禁修改** |
-| `src/styles/theme.css` | 设计系统专家 | 主题激活选择器、`color-scheme` 控制、深色冷存储覆盖。**组件作者只读** |
+| `apps/theme-tokens.css` | 设计系统专家 | `@theme` 令牌定义、基座刻度（`--spacing: 1px`）、深浅两套值。**业务与组件作者只读，严禁修改** |
+| `apps/theme.css` | 设计系统专家 | 主题激活选择器、`color-scheme` 控制、深色冷存储覆盖。**组件作者只读** |
 | `src/styles/index.css` | 设计系统专家 | 全局样式入口、WCAG 焦点指示器基线、排版基准。**组件作者只读** |
-| `src/components/primitives/` | 组件库开发者 | 原子基元实现（Button、Input、Card、StatusPill）、cva 变体管理、README |
+| `packages/components/src/components/primitives/` | 组件库开发者 | 原子基元实现（Button、Input、Card、StatusPill）、cva 变体管理、README |
 | `src/components/index.ts` | 组件库开发者 | 组件 barrel 导出通道，新基元必须在此对外导出 |
 | `src/lib/cn.ts` | 基础设施 | 唯一的 className 合并与 twMerge 覆写入口 |
 | `src/design-system.tsx` | 组件库开发者 | 设计系统组件画廊（可用性与三语展示证明），挂载于 `/design-system` 路由 |
@@ -486,7 +486,7 @@ components:
 * **禁止三元拼接**：严禁在 JSX 内手写 `variant === 'danger' ? '...' : '...'`，也不得堆砌数十个条件判断。
 * **类名合并**：使用 `cn = twMerge(clsx(...))`，确保调用方传入的 `className` 可以安全覆盖默认样式。
 
-### 6.2 Button 基元 (`src/components/primitives/Button.tsx`)
+### 6.2 Button 基元 (`packages/components/src/components/primitives/Button.tsx`)
 * **变体**：`primary`（每屏最多 1 个）、`secondary`（次要/取消）、`ghost`（工具条/图标动作）、`danger`（破坏性操作）、`link`（纯文本外链）。
 * **尺寸档位（原型真值）**：
   * `sm`: 高度 38px (`min-h-[var(--button-height-sm)]`)，内距 14px，字号 `text-sm`
@@ -497,18 +497,18 @@ components:
   * **禁用态**：使用原生 `disabled` 属性 + `opacity-[var(--button-disabled-opacity)]`（0.48），**不改背景色**（遵循规范 B1）。
   * **加载态**：`loading` 触发 spinner 动画，使用 `aria-busy` + `aria-disabled` 阻止交互，**严禁使用原生 disabled**（防止焦点脱出 Tab 序列导致读屏器丢失上下文）。
 
-### 6.3 Input 基元 (`src/components/primitives/Input.tsx`)
+### 6.3 Input 基元 (`packages/components/src/components/primitives/Input.tsx`)
 * **尺寸档位（原型真值）**：`sm`(36px)、`md`(46px)、`lg`(48px)，表单横向内距统一为 `px-[var(--input-padding-x)]`（14px）。
 * **状态表达**：
   * `default`: `bg-input border-border-input text-ink`
   * `focus`: 描边转 `border-border-focus`，键盘焦点仍由全局基线 `:focus-visible` 统一提供
   * `invalid`: 描边转 `border-danger`，带 `aria-invalid`，错误文本由外部渲染，组件自身不合成错误文案
 
-### 6.4 Card 基元 (`src/components/primitives/Card.tsx`)
+### 6.4 Card 基元 (`packages/components/src/components/primitives/Card.tsx`)
 * **变体**：`elevated`（默认阴影 `shadow-e3`）、`flat`（内嵌面板 `shadow-e1`）、`interactive`（悬浮可交互）。
 * **呼吸感禁令**：`interactive` 悬停时仅做 `translateY(-2px)` 微移，**严禁动态修改阴影（如在 hover 时强升 e4）**。防止列表翻页或一屏多卡时引发大面积重绘与闪烁。
 
-### 6.5 StatusPill 基元 (`src/components/primitives/StatusPill.tsx`)
+### 6.5 StatusPill 基元 (`packages/components/src/components/primitives/StatusPill.tsx`)
 * **结构**：圆角 `rounded-pill` + `before:` 伪元素 6px 正圆圆点（`currentColor`）。
 * **容错机制**：文字强制 `whitespace-nowrap`，超长时采用缩写配合原生 `title` 属性提示，严禁换行破坏行高。
 
@@ -548,9 +548,9 @@ components:
 
 ### 9.1 新增/扩展组件标准流程
 1. **先查规范**：核对 `../docs/design-system/DESIGN-SYSTEM.md` 中对应基元定义，严禁另起炉灶。
-2. **编写代码**：在 `src/components/primitives/Xxx.tsx` 中编写 cva、Props 接口与组件实现。
+2. **编写代码**：在 `packages/components/src/components/primitives/Xxx.tsx` 中编写 cva、Props 接口与组件实现。
 3. **统一导出**：在 `src/components/index.ts` 导出组件、变体及 TypeScript 类型。
-4. **补充文档**：在 `src/components/primitives/README.md` 中更新 Props 表格与使用示例。
+4. **补充文档**：在 `packages/components/src/components/primitives/README.md` 中更新 Props 表格与使用示例。
 5. **挂载画廊**：在 `src/design-system.tsx` 添加对应的展示 `Section`，至少包含一条中/英/日三语文案对比。
 6. **运行自检**：在项目根目录运行检查命令并确保 0 报错：
    ```bash

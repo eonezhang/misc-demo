@@ -1,12 +1,13 @@
 import React from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { TagView } from './TagView';
-import { TAGS, getAllArticles } from '../../../entities/content/model/contentData';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { articleListPath, normalizePublicTagSlug } from '../../../entities/article';
+import { useSiteCode } from '../../../entities/site';
 
 export const TagPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const initialTag = searchParams.get('label') || undefined;
-  const articles = getAllArticles();
+  const siteCode = useSiteCode();
+  const tagLabel = searchParams.get('label')?.trim();
+  const tagSlug = tagLabel ? normalizePublicTagSlug(tagLabel) : undefined;
 
-  return <TagView tags={TAGS} articles={articles} initialTag={initialTag} />;
+  return <Navigate replace to={articleListPath({ siteCode, tagSlug })} />;
 };

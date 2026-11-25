@@ -1,22 +1,26 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { applyImageFallback } from '../../../entities/article';
+import { applyImageFallback, articleFallbackImage } from '../../../entities/article';
+import type { ShowcaseArticle } from '../../../entities/content';
 import { Eyebrow, Tag, buttonClass } from '../../../shared/ui';
-import { HERO_FEATURED_ARTICLE, type ShowcaseArticle } from '../model/mockData';
 
 interface HeroSectionProps {
   featuredArticle: ShowcaseArticle;
+  articleCount: number;
+  topicCount: number;
   onScrollToContent?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   featuredArticle,
+  articleCount,
+  topicCount,
   onScrollToContent,
 }) => {
+  const fallbackImage = articleFallbackImage(featuredArticle.category);
   return (
     <section className="pt-[var(--spacing-40)] pb-[calc(var(--spacing)*52)] sm:pt-[calc(var(--spacing)*52)] sm:pb-[var(--spacing-64)] lg:pt-[calc(var(--spacing)*78)] lg:pb-[calc(var(--spacing)*92)]">
       <div className="grid grid-cols-1 md:grid-cols-[0.92fr_1.08fr] gap-[calc(var(--spacing)*36)] lg:gap-[var(--spacing-64)] items-center">
-        {/* 左侧文字与操作区 */}
         <div className="flex flex-col items-start">
           <Eyebrow>今天值得读一点</Eyebrow>
           <h1 className="w-full text-fluid-hero-mobile md:text-fluid-hero font-display text-ink mb-[var(--spacing-20)]">
@@ -36,17 +40,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-[calc(var(--spacing)*28)] text-sm text-ink-tertiary select-none" aria-label="内容概览">
-            <span>
-              <strong className="text-[var(--spacing-18)] text-ink font-bold mr-[calc(var(--spacing)*5)] tabular-nums">36</strong> 个精选栏目
-            </span>
-            <span>
-              <strong className="text-[var(--spacing-18)] text-ink font-bold mr-[calc(var(--spacing)*5)] tabular-nums">1,280</strong> 篇持续更新
-            </span>
+          <div className="flex items-center gap-[calc(var(--spacing)*28)] text-sm text-ink-tertiary select-none" aria-label="当前首页内容概览">
+            <span><strong className="text-[var(--spacing-18)] text-ink font-bold mr-[calc(var(--spacing)*5)] tabular-nums">{topicCount}</strong> 个栏目入口</span>
+            <span><strong className="text-[var(--spacing-18)] text-ink font-bold mr-[calc(var(--spacing)*5)] tabular-nums">{articleCount}</strong> 篇已编排文章</span>
           </div>
         </div>
 
-        {/* 右侧编辑精选大卡片 */}
         <article className="overflow-hidden bg-surface border border-border-subtle rounded-[calc(var(--spacing)*24)] shadow-e3 group">
           <Link
             to={`/articles/${featuredArticle.slug}`}
@@ -54,22 +53,21 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             tabIndex={-1}
             aria-hidden="true"
           >
-            <img
-              src={featuredArticle.image}
-              alt=""
-              loading="eager"
-              decoding="async"
-              onError={event => applyImageFallback(event.currentTarget, HERO_FEATURED_ARTICLE.image)}
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
-            />
+            {featuredArticle.image ? (
+              <img
+                src={featuredArticle.image}
+                alt=""
+                loading="eager"
+                decoding="async"
+                onError={event => applyImageFallback(event.currentTarget, fallbackImage)}
+                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+              />
+            ) : null}
           </Link>
           <div className="p-[var(--spacing-20)] sm:px-[calc(var(--spacing)*28)] sm:pt-[calc(var(--spacing)*26)] sm:pb-[calc(var(--spacing)*30)]">
             <Tag tone="coral">编辑精选</Tag>
             <h2 className="text-card-title font-bold text-ink mt-[var(--spacing-14)] mb-[var(--spacing-10)] leading-snug">
-              <Link
-                to={`/articles/${featuredArticle.slug}`}
-                className="hover:text-accent transition-colors"
-              >
+              <Link to={`/articles/${featuredArticle.slug}`} className="hover:text-accent transition-colors">
                 {featuredArticle.title}
               </Link>
             </h2>
@@ -77,7 +75,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {featuredArticle.summary}
             </p>
             <span className="text-sm text-ink-tertiary tabular-nums">
-              {featuredArticle.category} · {featuredArticle.readMinutes} 分钟阅读 · {featuredArticle.time}
+              {featuredArticle.category} · {featuredArticle.time} · {featuredArticle.hot} 次阅读
             </span>
           </div>
         </article>

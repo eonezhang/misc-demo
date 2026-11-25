@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Eyebrow } from '../../../shared/ui';
-import type { ColumnData } from '../../../entities/content/model/contentData';
+import type { ColumnData } from '../../../entities/content';
 import { cn } from '../../../lib/cn';
 
 interface ColumnsViewProps {

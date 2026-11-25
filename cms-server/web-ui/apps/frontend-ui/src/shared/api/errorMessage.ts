@@ -1,13 +1,10 @@
-import type { SerializedError } from '@reduxjs/toolkit';
-import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import { isApiError } from './types';
 
-export function errorMessage(
-  error: FetchBaseQueryError | SerializedError | undefined,
-  fallback: string
-): string {
-  if (!error) return fallback;
-  if ('status' in error) {
-    return typeof error.status === 'number' ? `HTTP Error ${error.status}` : error.error;
+export function errorMessage(error: unknown, fallback: string): string {
+  if (isApiError(error)) return error.message || fallback;
+  if (error instanceof Error) return error.message || fallback;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String((error as { message?: unknown }).message || fallback);
   }
-  return error.message || fallback;
+  return fallback;
 }

@@ -1,4 +1,5 @@
 export interface PublicSiteConfig {
+  siteCode?: string;
   siteName?: string;
   tagline?: string;
   logoMediaId?: number;
@@ -12,6 +13,7 @@ export interface PublicSiteConfig {
   summaryMaxLength?: number;
   mediaAccessPrefix?: string;
   sitePublicBaseUrl?: string;
+  configured?: Record<string, boolean>;
   [key: string]: unknown;
 }
 

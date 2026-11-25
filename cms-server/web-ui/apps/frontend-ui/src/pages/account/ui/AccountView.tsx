@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eyebrow, showNotice } from '../../../shared/ui';
 import { useThemePreference, type ThemePreference } from '../../../features/toggle-theme';
-import { AUTHORS } from '../../../entities/content/model/contentData';
-import { SHOWCASE_ARTICLES } from '../../home/model/mockData';
+import { AUTHORS } from '../../../entities/content';
+import { SHOWCASE_ARTICLES } from '../../../entities/content';
 import { cn } from '../../../lib/cn';
 
 type AccountTab = 'profile' | 'favorites' | 'history' | 'preferences';

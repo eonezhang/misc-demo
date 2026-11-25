@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import { applyImageFallback, articleFallbackImage } from '../../../entities/article';
 import { Eyebrow, Tag, categoryToTagTone } from '../../../shared/ui';
-import type { CarouselSlide } from '../model/mockData';
+import type { CarouselSlide } from '../../../entities/content';
 import { cn } from '../../../lib/cn';
 
 interface FeatureCarouselProps {
@@ -28,7 +28,7 @@ export const FeatureCarousel: React.FC<FeatureCarouselProps> = ({ slides }) => {
   }, [total]);
 
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || total === 0) return;
 
     const interval = setInterval(() => {
       if (!isHoveredRef.current && !isFocusedRef.current) {
@@ -37,7 +37,7 @@ export const FeatureCarousel: React.FC<FeatureCarouselProps> = ({ slides }) => {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isPlaying, nextSlide]);
+  }, [isPlaying, nextSlide, total]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowLeft') {
@@ -88,14 +88,16 @@ export const FeatureCarousel: React.FC<FeatureCarouselProps> = ({ slides }) => {
             className="grid grid-cols-1 md:h-[calc(var(--spacing)*360)] md:grid-cols-[1.15fr_0.85fr] items-stretch animate-in fade-in duration-300"
           >
             <div className="h-[calc(var(--spacing)*190)] sm:h-[calc(var(--spacing)*240)] md:h-full md:min-h-[calc(var(--spacing)*360)] overflow-hidden bg-sunken">
-              <img
-                src={currentSlide.image}
-                alt=""
-                className="w-full h-full object-cover"
-                loading="lazy"
-                decoding="async"
-                onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(currentSlide.category))}
-              />
+              {currentSlide.image ? (
+                <img
+                  src={currentSlide.image}
+                  alt=""
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                  onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(currentSlide.category))}
+                />
+              ) : null}
             </div>
 
             <div className="flex flex-col justify-center items-start gap-[calc(var(--spacing)*10)] p-[var(--spacing-20)] pb-[calc(var(--spacing)*58)] sm:p-[var(--spacing-24)] sm:px-[calc(var(--spacing)*26)] sm:pb-[calc(var(--spacing)*62)] md:p-[calc(var(--spacing)*38)] md:px-[var(--spacing-40)]">

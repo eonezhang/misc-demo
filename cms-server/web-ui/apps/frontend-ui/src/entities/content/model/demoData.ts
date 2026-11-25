@@ -7,7 +7,11 @@ export interface ShowcaseArticle {
   image: string;
   time: string;
   hot: number;
-  readMinutes: number;
+  readMinutes?: number;
+  publishedAt?: string;
+  columnCode?: string;
+  tags?: string[];
+  accessPolicy?: 'FREE' | 'SUBSCRIBED';
 }
 
 export interface CarouselSlide {

@@ -1,16 +1,4 @@
-import type { PublicArticleSummary } from '../../../entities/article';
+import type { PortalHomepageModuleSource, PortalHomepageSource } from '../../../entities/content';
 
-export interface HomepageModule {
-  type: 'LATEST' | 'COLUMN' | 'FEATURED';
-  size?: number;
-  columnCode?: string;
-  bannerArticleId?: number;
-  items: PublicArticleSummary[];
-  articles: PublicArticleSummary[];
-}
-
-export interface PublicHomepage {
-  siteCode: string;
-  siteName: string;
-  modules: HomepageModule[];
-}
+export type HomepageModule = PortalHomepageModuleSource;
+export type PublicHomepage = PortalHomepageSource;

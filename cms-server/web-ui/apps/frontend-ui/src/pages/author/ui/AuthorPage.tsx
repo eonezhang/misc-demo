@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { AuthorView } from './AuthorView';
-import { getAuthorById, getAllArticles } from '../../../entities/content/model/contentData';
+import { getAuthorById, getAllArticles } from '../../../entities/content';
 
 export const AuthorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();

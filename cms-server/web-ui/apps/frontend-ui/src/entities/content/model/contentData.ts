@@ -1,4 +1,4 @@
-import { SHOWCASE_ARTICLES, type ShowcaseArticle } from '../../../pages/home/model/mockData';
+import { SHOWCASE_ARTICLES, type ShowcaseArticle } from './demoData';
 
 export interface Author {
   id: string;

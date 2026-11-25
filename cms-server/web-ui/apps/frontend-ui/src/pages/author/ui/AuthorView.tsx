@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { applyImageFallback, articleFallbackImage } from '../../../entities/article';
 import { Eyebrow, Tag, showNotice, Pagination, categoryToTagTone } from '../../../shared/ui';
-import type { Author } from '../../../entities/content/model/contentData';
-import type { ShowcaseArticle } from '../../home/model/mockData';
+import type { Author } from '../../../entities/content';
+import type { ShowcaseArticle } from '../../../entities/content';
 import { cn } from '../../../lib/cn';
 
 interface AuthorViewProps {

@@ -10,10 +10,10 @@ export function useSiteCode(): string {
   return useSelector(selectSiteCode);
 }
 
-// 配置或导航请求失败时退回空值，页面仍可按站点码渲染
+// 站点切换时只读取 currentData，防止旧站点缓存在新站点首屏短暂串线
 export function useCurrentSite() {
   const siteCode = useSiteCode();
-  const { data: config = EMPTY_CONFIG } = useGetSiteConfigQuery(siteCode);
-  const { data: navigation = EMPTY_NAVIGATION } = useGetNavigationQuery(siteCode);
+  const { currentData: config = EMPTY_CONFIG } = useGetSiteConfigQuery(siteCode);
+  const { currentData: navigation = EMPTY_NAVIGATION } = useGetNavigationQuery(siteCode);
   return { siteCode, config, navigation };
 }

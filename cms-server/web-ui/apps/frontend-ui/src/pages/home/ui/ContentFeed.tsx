@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { applyImageFallback, articleFallbackImage } from '../../../entities/article';
 import { Eyebrow, Tag, categoryToTagTone, Pagination } from '../../../shared/ui';
-import type { ShowcaseArticle } from '../model/mockData';
+import type { ShowcaseArticle } from '../../../entities/content';
 import { cn } from '../../../lib/cn';
 
 interface ContentFeedProps {
@@ -159,14 +159,16 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
                   aria-hidden="true"
                   className="w-[calc(var(--spacing)*112)] h-[calc(var(--spacing)*86)] sm:w-[calc(var(--spacing)*172)] sm:h-[calc(var(--spacing)*112)] overflow-hidden rounded-[calc(var(--spacing)*13)] border border-thumb-border bg-sunken shrink-0"
                 >
-                  <img
-                    src={article.image}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(article.category))}
-                    className="w-full h-full object-cover"
-                  />
+                  {article.image ? (
+                    <img
+                      src={article.image}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(article.category))}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : null}
                 </Link>
               )}
 
@@ -188,10 +190,7 @@ export const ContentFeed: React.FC<ContentFeedProps> = ({
                   {article.summary}
                 </p>
                 <div className="mt-auto flex flex-wrap items-center text-xs sm:text-sm text-ink-tertiary tabular-nums">
-                  <span>{article.time} · {article.readMinutes} 分钟阅读 · </span>
-                  <Link to="/author/lin" className="underline underline-offset-[calc(var(--spacing)*3)] hover:text-accent">
-                    知间编辑部
-                  </Link>
+                  <span>{article.time} · {article.hot} 次阅读</span>
                 </div>
               </div>
             </article>

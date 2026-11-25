@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Eyebrow } from '../../../shared/ui';
-import type { ShowcaseArticle } from '../model/mockData';
+import type { ShowcaseArticle } from '../../../entities/content';
 
 interface ContentSidebarProps {
   hotArticles: ShowcaseArticle[];

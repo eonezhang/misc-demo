@@ -12,13 +12,14 @@ export const articleApi = baseApi.injectEndpoints({
         url: tagSlug
           ? `/sites/${encodeURIComponent(siteCode)}/tags/${encodeURIComponent(tagSlug)}/articles`
           : `/sites/${encodeURIComponent(siteCode)}/articles`,
-        params: { ...params, tagSlug },
+        params,
       }),
       transformResponse: (data: PageResponse<PublicArticleSummary>) => ({
         ...data,
         items: data.items.map(normalizeArticleSummary),
       }),
-      // 从详情页返回列表时直接复用缓存结果
+      providesTags: (result, _error, arg) =>
+        result ? [{ type: 'PublicArticle' as const, id: arg.siteCode }] : [],
       keepUnusedDataFor: 300,
     }),
     getArticleDetail: builder.query<PublicArticleDetail, { siteCode: string; slug: string }>({
@@ -27,8 +28,11 @@ export const articleApi = baseApi.injectEndpoints({
       transformResponse: (data: PublicArticleDetail) => ({
         ...data,
         coverMediaUrl: normalizeMediaUrl(data.coverMediaUrl),
-        bodyHtml: normalizeHtmlMediaUrls(data.bodyHtml),
+        bodyHtml: data.bodyHtml == null ? undefined : normalizeHtmlMediaUrls(data.bodyHtml) ?? undefined,
       }),
+      providesTags: (_result, _error, arg) => [
+        { type: 'PublicArticle' as const, id: `${arg.siteCode}:${arg.slug}` },
+      ],
     }),
   }),
 });

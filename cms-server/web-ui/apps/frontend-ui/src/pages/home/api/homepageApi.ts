@@ -8,10 +8,10 @@ export const homepageApi = baseApi.injectEndpoints({
       query: siteCode => `/sites/${encodeURIComponent(siteCode)}/homepage`,
       transformResponse: (data: PublicHomepage) => ({
         ...data,
-        modules: (data.modules || []).map(mod => {
-          const articles = (mod.items || mod.articles || []).map(normalizeArticleSummary);
-          return { ...mod, items: articles, articles };
-        }),
+        modules: (data.modules || []).map(mod => ({
+          ...mod,
+          items: mod.items.map(normalizeArticleSummary),
+        })),
       }),
     }),
   }),
