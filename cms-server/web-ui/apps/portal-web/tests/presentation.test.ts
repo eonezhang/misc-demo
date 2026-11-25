@@ -19,6 +19,11 @@ test('articlePath builds a site-root article URL', () => {
   assert.equal(articlePath('hello-world'), '/articles/hello-world');
 });
 
+test('articlePath encodes the slug so links, canonical URLs and the sitemap agree', () => {
+  assert.equal(articlePath('spring launch'), '/articles/spring%20launch');
+  assert.equal(articlePath('a/b&c'), '/articles/a%2Fb%26c');
+});
+
 test('articleFallbackImage defaults to the culture placeholder', () => {
   assert.equal(articleFallbackImage(), '/assets/images/thumb-culture-1794800697.svg');
   assert.equal(articleFallbackImage(null), '/assets/images/thumb-culture-1794800697.svg');

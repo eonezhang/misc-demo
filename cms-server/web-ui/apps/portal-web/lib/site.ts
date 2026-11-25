@@ -88,6 +88,15 @@ export function isLocalDevHost(host: string | null | undefined): boolean {
   return normalized === "localhost" || normalized === "127.0.0.1";
 }
 
+/**
+ * 应用自身 public/ 下的共享静态资源：回退占位图与 favicon。
+ * 这些路径与站点无关，必须对所有 Host 直接放行，否则会被重写成
+ * /{siteCode}/assets/... 而 404。
+ */
+export function isPublicAssetPath(pathname: string): boolean {
+  return pathname.startsWith("/assets/") || pathname === "/favicon.ico";
+}
+
 /** 路径第一段是否已经是已知 siteCode（仅本地直连时用于放行）。 */
 export function isDirectDevPath(pathname: string, map: SiteMap): boolean {
   const firstSegment = pathname.split("/")[1] ?? "";

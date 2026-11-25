@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import { ArticleCard } from "../../components/ArticleCard";
 import { StatePanel } from "../../components/ui/StatePanel";
-import { getHomepage, getNavigation, getSiteConfig, isNotFound } from "../../lib/api";
+import { getHomepage, getNavigation, getSiteConfig } from "../../lib/api";
 import { moduleAnchorId, moduleTitle, toCardArticle } from "../../lib/homepage";
+import { rethrowAsNotFound } from "../../lib/notFound";
 import { homeMetadata, siteBaseUrl } from "../../lib/seo";
 import { siteCodes, siteMap } from "../../lib/site";
 import type {
@@ -33,10 +33,7 @@ export async function generateMetadata({ params }: SitePageProps): Promise<Metad
     const config = await getSiteConfig(siteCode);
     return homeMetadata(config, siteBaseUrl(config));
   } catch (error) {
-    if (isNotFound(error)) {
-      notFound();
-    }
-    throw error;
+    return rethrowAsNotFound(error);
   }
 }
 
@@ -53,10 +50,7 @@ export default async function SiteHomePage({ params }: SitePageProps) {
       getNavigation(siteCode),
     ]);
   } catch (error) {
-    if (isNotFound(error)) {
-      notFound();
-    }
-    throw error;
+    rethrowAsNotFound(error);
   }
 
   // 公开 API 不会返回空模块，这里仍按空数组防护，避免版式出现空标题块。
@@ -69,7 +63,7 @@ export default async function SiteHomePage({ params }: SitePageProps) {
   return (
     <div className="shell page-shell">
       {siteName || tagline ? (
-        <header className="mb-[calc(var(--spacing)*32)]">
+        <header className="mb-[var(--spacing-32)]">
           {siteName ? (
             <h1 className="font-display text-fluid-hero-mobile text-ink sm:text-fluid-hero">
               {siteName}
@@ -92,12 +86,12 @@ export default async function SiteHomePage({ params }: SitePageProps) {
             <section
               key={anchorId + "-" + index}
               id={anchorId}
-              className="scroll-mt-[calc(var(--spacing)*96)] border-b border-border-subtle py-[calc(var(--spacing)*40)] first:pt-0 last:border-b-0"
+              className="scroll-mt-[var(--spacing-96)] border-b border-border-subtle py-[var(--spacing-40)] first:pt-0 last:border-b-0"
             >
-              <h2 className="mb-[calc(var(--spacing)*24)] font-display text-card-title text-ink">
+              <h2 className="mb-[var(--spacing-24)] font-display text-card-title text-ink">
                 {moduleTitle(module, navigation)}
               </h2>
-              <div className="grid grid-cols-1 gap-x-[calc(var(--spacing)*28)] gap-y-[calc(var(--spacing)*36)] sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-[var(--spacing-28)] gap-y-[var(--spacing-36)] sm:grid-cols-2 lg:grid-cols-3">
                 {module.items.map((item) => (
                   <ArticleCard key={item.slug} article={toCardArticle(item)} />
                 ))}

@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   isDirectDevPath,
   isLocalDevHost,
+  isPublicAssetPath,
   normalizeHost,
   parseSiteMap,
   resolveSiteCode,
@@ -91,6 +92,21 @@ test("isLocalDevHost only accepts localhost and 127.0.0.1 with an optional port"
   assert.equal(isLocalDevHost("127.0.0.1:3000"), true);
   assert.equal(isLocalDevHost("localhost.example.test"), false);
   assert.equal(isLocalDevHost("127.0.0.1.example.test"), false);
+});
+
+test("isPublicAssetPath lets shared public assets bypass Host rewriting", () => {
+  assert.equal(isPublicAssetPath("/assets/images/thumb-tech-1794800697.svg"), true);
+  assert.equal(isPublicAssetPath("/assets/images/thumb-culture-1794800697.svg"), true);
+  assert.equal(isPublicAssetPath("/favicon.ico"), true);
+});
+
+test("isPublicAssetPath leaves site pages and lookalike prefixes to the rewrite", () => {
+  assert.equal(isPublicAssetPath("/"), false);
+  assert.equal(isPublicAssetPath("/assets"), false);
+  assert.equal(isPublicAssetPath("/assetsx/images/thumb.svg"), false);
+  assert.equal(isPublicAssetPath("/huatian/assets/images/thumb.svg"), false);
+  assert.equal(isPublicAssetPath("/articles/spring"), false);
+  assert.equal(isPublicAssetPath("/sitemap.xml"), false);
 });
 
 test("isDirectDevPath accepts a known site code as the first path segment", () => {

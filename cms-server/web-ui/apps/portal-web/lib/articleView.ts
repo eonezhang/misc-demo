@@ -6,6 +6,7 @@
  * bodyMarkdown 从不参与展示：门户只渲染后端净化过的 bodyHtml。
  */
 
+import { nonBlank } from "./text";
 import type { AccessPolicy } from "./types";
 
 export type ArticleBodyInput = {
@@ -27,11 +28,6 @@ export const UNAVAILABLE_BODY_NOTICE = "本文暂无可展示的正文。";
 export type ArticleBody =
   | { readonly kind: "full"; readonly html: string }
   | { readonly kind: "restricted"; readonly preview: string; readonly notice: string };
-
-function nonBlank(value: string | null | undefined): string | null {
-  const text = value?.trim();
-  return text ? text : null;
-}
 
 export function resolveArticleBody(article: ArticleBodyInput): ArticleBody {
   const html = article.bodyHtml;

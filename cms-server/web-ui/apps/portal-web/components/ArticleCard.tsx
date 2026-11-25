@@ -10,50 +10,29 @@ import type { CardArticle } from '../lib/homepage';
 
 interface ArticleCardProps {
   article: CardArticle;
-  variant?: 'card' | 'list';
 }
 
 const SubscribedMark: React.FC = () => (
-  <span className="inline-flex items-center gap-[calc(var(--spacing)*4)] text-accent font-semibold">
-    <Lock className="size-[calc(var(--spacing)*14)]" strokeWidth={1.5} />
+  <span className="inline-flex items-center gap-[var(--spacing-4)] text-accent font-semibold">
+    <Lock className="size-[var(--spacing-14)]" strokeWidth={1.5} />
     订阅内容
   </span>
 );
 
-export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
-  article,
-  variant = 'card',
-}) {
+export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({ article }) {
   const isSubscribed = article.accessPolicy === 'SUBSCRIBED';
   const formattedDate = formatPublishedAt(article.publishedAt, 'short');
   const href = articlePath(article.slug);
 
   const meta = (
-    <div className="flex items-center gap-[calc(var(--spacing)*12)] text-xs text-ink-tertiary tabular-nums">
+    <div className="flex items-center gap-[var(--spacing-12)] text-xs text-ink-tertiary tabular-nums">
       <span>{formattedDate}</span>
       {isSubscribed && <SubscribedMark />}
     </div>
   );
 
-  if (variant === 'list') {
-    return (
-      <article className="group py-[calc(var(--spacing)*20)] border-b border-border-subtle flex flex-col gap-[calc(var(--spacing)*8)]">
-        {article.columnCode && <Tag tone="coral" size="sm">{article.columnCode}</Tag>}
-        <Link href={href} className="block">
-          <h3 className="text-lg font-bold text-ink leading-snug group-hover:text-accent transition-colors duration-150">
-            {article.title}
-          </h3>
-        </Link>
-        {article.summary ? (
-          <p className="text-sm text-ink-secondary leading-relaxed line-clamp-2">{article.summary}</p>
-        ) : null}
-        {meta}
-      </article>
-    );
-  }
-
   return (
-    <article className="group flex flex-col gap-[calc(var(--spacing)*14)] h-full">
+    <article className="group flex flex-col gap-[var(--spacing-14)] h-full">
       {/* 封面图只是视觉辅助，键盘焦点由下方标题承担 */}
       <Link
         href={href}
@@ -73,9 +52,9 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
         ) : null}
       </Link>
 
-      <div className="flex flex-col gap-[calc(var(--spacing)*6)] flex-1">
+      <div className="flex flex-col gap-[var(--spacing-6)] flex-1">
         {article.columnCode && (
-          <div className="mb-[calc(var(--spacing)*2)]">
+          <div className="mb-[var(--spacing-2)]">
             <Tag tone="coral" size="sm">{article.columnCode}</Tag>
           </div>
         )}
@@ -88,11 +67,11 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({
           <p className="text-sm text-ink-secondary leading-relaxed line-clamp-3">{article.summary}</p>
         ) : null}
         {article.tags.length > 0 && (
-          <p className="text-xs text-ink-tertiary truncate mt-[calc(var(--spacing)*4)]">
+          <p className="text-xs text-ink-tertiary truncate mt-[var(--spacing-4)]">
             {article.tags.slice(0, 3).map(tag => `#${tag.name}`).join('  ')}
           </p>
         )}
-        <div className="mt-auto pt-[calc(var(--spacing)*8)]">{meta}</div>
+        <div className="mt-auto pt-[var(--spacing-8)]">{meta}</div>
       </div>
     </article>
   );

@@ -9,7 +9,10 @@
 
 import type { Metadata } from "next";
 
+import { articlePath } from "./format";
+import { nonBlank } from "./text";
 import type { PublicArticleSeo, PublicSiteConfigResponse } from "./types";
+import { withoutTrailingSlashes } from "./url";
 
 /** 只声明生成 SEO 输出真正需要的字段；PublicArticleDetail 可直接传入。 */
 export type SeoArticle = {
@@ -21,17 +24,11 @@ export type SeoArticle = {
   seo: PublicArticleSeo;
 };
 
-function nonBlank(value: string | null | undefined): string | null {
-  const text = value?.trim();
-  return text ? text : null;
-}
-
 function baseUrlOf(base: string | null): string | null {
   if (!base) {
     return null;
   }
-  const normalized = base.trim().replace(/\/+$/, "");
-  return normalized ? normalized : null;
+  return withoutTrailingSlashes(base) || null;
 }
 
 /**
@@ -59,33 +56,31 @@ export function siteMetadata(config: Pick<PublicSiteConfigResponse, "values">): 
   };
 }
 
-/** 首页 metadata：在站点级基础上补上 canonical 与 og:url（仅在 base 存在时）。 */
+/**
+ * 首页 metadata：在站点级基础上补上 canonical 与 og:url（仅在 base 存在时）。
+ * 站点没有名称时省略 title 与 og:title——不编造任何站点标题。
+ */
 export function homeMetadata(
   config: Pick<PublicSiteConfigResponse, "values">,
   base: string | null,
 ): Metadata {
   const siteName = nonBlank(config.values.siteName);
   const tagline = nonBlank(config.values.tagline);
-  const title = siteName ?? "内容站点";
   const description = tagline ?? siteName;
   const root = baseUrlOf(base);
   const homeUrl = root ? root + "/" : null;
 
   return {
-    title,
+    ...(siteName ? { title: siteName } : {}),
     ...(description ? { description } : {}),
     ...(homeUrl ? { alternates: { canonical: homeUrl } } : {}),
     openGraph: {
       type: "website",
-      title,
+      ...(siteName ? { title: siteName } : {}),
       ...(description ? { description } : {}),
       ...(homeUrl ? { url: homeUrl } : {}),
     },
   };
-}
-
-function articlePath(slug: string): string {
-  return "/articles/" + slug;
 }
 
 /**

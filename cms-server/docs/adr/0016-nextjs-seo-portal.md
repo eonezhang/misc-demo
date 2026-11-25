@@ -32,6 +32,11 @@ Status: accepted
 - **Next 只在本应用引入 PostCSS。**
   Next 16 不支持 `@tailwindcss/vite`，因此 `@cms/portal-web` 使用 `postcss.config.mjs` 与 `@tailwindcss/postcss`。这是被显式记录的例外，两个既有 Vite 应用继续使用 Tailwind 原生 Vite 插件，构建约定不变（ADR-0014 仍然有效）。
 
+- **开发期直连与公开静态资源不参与 Host 重写。**
+  仅当 Host 为 `localhost` / `127.0.0.1` 且路径首段已经是映射中的 `siteCode` 时，proxy 原样放行，用于 `http://localhost:3000/huatian` 这类本地验证；其他 Host 一律严格按映射重写或返回 404。
+  同时 `/assets/**` 与 `/favicon.ico` 在重写之前直接放行：封面回退占位图由本应用 `public/` 提供，与具体 Site 无关，必须对所有 Host 都能解析，否则会被改写成 `/{siteCode}/assets/...` 而 404。
+  该绕过只服务本地开发；生产环境仍以通配子域名为唯一入口。
+
 - **Nginx 通配配置仅用于开发验证。**
   新增独立监听端口的 catch-all server，转发公开 API、媒体路径与 Next，并透传原始 `Host`。不改生产部署配置、既有媒体 Nginx、编排文件中的既有服务、端口或镜像版本。
 

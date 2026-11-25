@@ -108,6 +108,35 @@ test("homeMetadata omits the canonical when sitePublicBaseUrl is not configured"
 
   assert.equal(metadata.alternates, undefined);
 });
+
+test("homeMetadata omits title and og:title when the site has no name", () => {
+  const metadata = homeMetadata(siteConfig({ values: { siteName: null } }), null);
+
+  assert.equal(metadata.title, undefined);
+  assert.equal(metadata.description, "慢下来，读一点");
+  assert.equal(openGraphOf(metadata).title, undefined);
+});
+
+test("homeMetadata invents no fallback copy for a blank site config", () => {
+  const metadata = homeMetadata(siteConfig({ values: { siteName: null, tagline: null } }), null);
+
+  assert.equal(metadata.title, undefined);
+  assert.equal(metadata.description, undefined);
+  assert.equal(openGraphOf(metadata).title, undefined);
+  assert.equal(openGraphOf(metadata).description, undefined);
+});
+
+test("article canonical URLs encode the slug exactly like the sitemap and links", () => {
+  const metadata = articleMetadata(
+    article({ slug: "spring launch" }),
+    "https://huatian.example.test/",
+  );
+
+  assert.equal(
+    metadata.alternates?.canonical,
+    "https://huatian.example.test/articles/spring%20launch",
+  );
+});
 type ArticleSeoOverrides = Partial<
   Pick<SeoArticle["seo"], "keywords" | "shareImageUrl" | "effectiveTitle" | "effectiveDescription">
 >;

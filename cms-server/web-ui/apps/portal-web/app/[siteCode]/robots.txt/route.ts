@@ -1,6 +1,10 @@
-import { getSiteConfig } from "../../../lib/api";
+import {
+  configuredBaseUrl,
+  isKnownSite,
+  loadPublicConfig,
+  notFoundResponse,
+} from "../../../lib/publicRoute";
 import { buildRobotsTxt } from "../../../lib/sitemap";
-import { siteCodes, siteMap } from "../../../lib/site";
 
 /** 与 sitemap 同窗口重建：robots 只随公开基址变化。 */
 export const revalidate = 600;
@@ -14,18 +18,16 @@ type RobotsRouteContext = {
 export async function GET(_request: Request, { params }: RobotsRouteContext): Promise<Response> {
   const { siteCode } = await params;
 
-  if (!siteCodes(siteMap).includes(siteCode)) {
-    return new Response("Not Found", {
-      status: 404,
-      headers: { "content-type": TEXT_CONTENT_TYPE },
-    });
+  if (!isKnownSite(siteCode)) {
+    return notFoundResponse();
   }
 
-  const config = await getSiteConfig(siteCode);
-  const baseUrl =
-    config.configured.sitePublicBaseUrl === true ? (config.values.sitePublicBaseUrl ?? "") : "";
+  const config = await loadPublicConfig(siteCode);
+  if (!config) {
+    return notFoundResponse();
+  }
 
-  return new Response(buildRobotsTxt(baseUrl), {
+  return new Response(buildRobotsTxt(configuredBaseUrl(config)), {
     headers: { "content-type": TEXT_CONTENT_TYPE },
   });
 }
