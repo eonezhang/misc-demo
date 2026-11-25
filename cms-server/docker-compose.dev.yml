@@ -52,5 +52,20 @@ services:
       # autoindex off + 原生 Range 支持；冒烟测试也复用这一份配置。
       - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
+  # 静态 SEO 前台（@cms/portal-web）的开发用通配入口（ADR-0016）。
+  # 所有子域名都转发到宿主机上的 Next（:3000），由应用按 Host 决定 Site；
+  # /api/ 与 /uploads/ 分别转发到后端与媒体 nginx。仅用于开发验证。
+  cms-dev-portal-nginx:
+    image: nginx:1.27-alpine
+    container_name: cms-dev-portal-nginx
+    ports:
+      # 宿主机 8082，与媒体 nginx 的 8081 并列。
+      - "8082:80"
+    volumes:
+      - ./docker/nginx-portal.conf:/etc/nginx/conf.d/default.conf:ro
+    extra_hosts:
+      # 让容器通过 host.docker.internal 访问宿主机上的 Next（:3000）与后端（:38080）。
+      - "host.docker.internal:host-gateway"
+
 volumes:
   cms-dev-pgdata:
