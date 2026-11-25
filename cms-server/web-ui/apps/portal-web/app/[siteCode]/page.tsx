@@ -1,3 +1,12 @@
+import { siteCodes, siteMap } from "../../lib/site";
+
+export const dynamicParams = false;
+
+// oxlint-disable-next-line react/only-export-components -- Next.js 要求页面同时导出 generateStaticParams。
+export function generateStaticParams() {
+  return siteCodes(siteMap).map(siteCode => ({ siteCode }));
+}
+
 type SitePageProps = {
   params: Promise<{ siteCode: string }>;
 };
