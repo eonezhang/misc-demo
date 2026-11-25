@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  buildRobotsTxt,
+  buildSitemap,
+  collectSitemapArticles,
+  escapeXml,
+  hasNextPage,
+  MAX_PAGES,
+  type SitemapArticle,
+} from "../lib/sitemap";
+
+const ARTICLE_PUBLISHED_AT = "2026-01-02T03:04:05Z";
+
+test("an empty base URL yields a urlset with no URLs", () => {
+  const xml = buildSitemap("", [{ slug: "spring", publishedAt: ARTICLE_PUBLISHED_AT }]);
+
+  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
+  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(xml, /<\/urlset>$/);
+  assert.doesNotMatch(xml, /<url>/);
+  assert.doesNotMatch(xml, /<loc>/);
+});
+
+test("a configured base URL yields the homepage first, then one encoded URL per article with publishedAt as lastmod", () => {
+  const xml = buildSitemap("https://huatian.example.test/", [
+    { slug: "spring launch", publishedAt: ARTICLE_PUBLISHED_AT },
+    { slug: "a/b&c", publishedAt: "2026-02-03T04:05:06Z" },
+  ]);
+
+  assert.match(xml, /<url><loc>https:\/\/huatian\.example\.test<\/loc><\/url>/);
+  assert.match(
+    xml,
+    /<url><loc>https:\/\/huatian\.example\.test\/articles\/spring%20launch<\/loc><lastmod>2026-01-02T03:04:05Z<\/lastmod><\/url>/,
+  );
+  assert.match(
+    xml,
+    /<url><loc>https:\/\/huatian\.example\.test\/articles\/a%2Fb%26c<\/loc><lastmod>2026-02-03T04:05:06Z<\/lastmod><\/url>/,
+  );
+
+  const homepage = xml.indexOf("<loc>https://huatian.example.test</loc>");
+  const firstArticle = xml.indexOf(
+    "<loc>https://huatian.example.test/articles/spring%20launch</loc>",
+  );
+  assert.ok(homepage >= 0 && firstArticle > homepage);
+});
+
+test("the homepage takes lastmod from the supplied build time while articles keep publishedAt", () => {
+  const xml = buildSitemap(
+    "https://huatian.example.test",
+    [{ slug: "spring", publishedAt: ARTICLE_PUBLISHED_AT }],
+    new Date("2026-03-04T05:06:07Z"),
+  );
+
+  assert.match(
+    xml,
+    /<url><loc>https:\/\/huatian\.example\.test<\/loc><lastmod>2026-03-04T05:06:07\.000Z<\/lastmod><\/url>/,
+  );
+  assert.match(xml, /<lastmod>2026-01-02T03:04:05Z<\/lastmod>/);
+});
+
+test("escapeXml maps the five XML special characters to their entities", () => {
+  assert.equal(escapeXml(`& < > " '`), "&amp; &lt; &gt; &quot; &apos;");
+});
+
+test("generated URLs are XML-escaped so an apostrophe slug stays valid XML", () => {
+  const xml = buildSitemap("https://huatian.example.test", [
+    { slug: "o'brien", publishedAt: ARTICLE_PUBLISHED_AT },
+  ]);
+
+  assert.match(xml, /<loc>https:\/\/huatian\.example\.test\/articles\/o&apos;brien<\/loc>/);
+  assert.doesNotMatch(xml, /articles\/o'brien/);
+});
+
+test("hasNextPage stops on the last page, on an empty result, and on the page cap", () => {
+  assert.equal(hasNextPage(0, 0), false);
+  assert.equal(hasNextPage(0, 1), false);
+  assert.equal(hasNextPage(0, 2), true);
+  assert.equal(hasNextPage(1, 2), false);
+  assert.equal(hasNextPage(2, 5), true);
+  assert.equal(hasNextPage(MAX_PAGES - 2, 1_000), true);
+  assert.equal(hasNextPage(MAX_PAGES - 1, 1_000), false);
+});
+
+test("hasNextPage honors a lower page cap passed in by the caller", () => {
+  assert.equal(hasNextPage(1, 10, 3), true);
+  assert.equal(hasNextPage(2, 10, 3), false);
+  assert.equal(hasNextPage(0, 10, 0), false);
+});
+
+test("collectSitemapArticles walks every page once and stops at the last totalPages", async () => {
+  const pages: SitemapArticle[][] = [
+    [
+      { slug: "a", publishedAt: ARTICLE_PUBLISHED_AT },
+      { slug: "b", publishedAt: ARTICLE_PUBLISHED_AT },
+    ],
+    [
+      { slug: "c", publishedAt: ARTICLE_PUBLISHED_AT },
+      { slug: "d", publishedAt: ARTICLE_PUBLISHED_AT },
+    ],
+  ];
+  const fetched: number[] = [];
+  const sizes: number[] = [];
+
+  const articles = await collectSitemapArticles(async (page, size) => {
+    fetched.push(page);
+    sizes.push(size);
+    return { items: pages[page] ?? [], totalPages: pages.length };
+  });
+
+  assert.deepEqual(fetched, [0, 1]);
+  assert.deepEqual(sizes, [50, 50]);
+  assert.deepEqual(
+    articles.map((article) => article.slug),
+    ["a", "b", "c", "d"],
+  );
+});
+
+test("collectSitemapArticles returns no articles when the site has none", async () => {
+  const fetched: number[] = [];
+
+  const articles = await collectSitemapArticles(async (page) => {
+    fetched.push(page);
+    return { items: [], totalPages: 0 };
+  });
+
+  assert.deepEqual(fetched, [0]);
+  assert.deepEqual(articles, []);
+});
+
+test("collectSitemapArticles stops at MAX_PAGES even when totalPages never ends", async () => {
+  const fetched: number[] = [];
+
+  const articles = await collectSitemapArticles(async (page) => {
+    fetched.push(page);
+    return {
+      items: [{ slug: "post-" + page, publishedAt: ARTICLE_PUBLISHED_AT }],
+      totalPages: 1_000_000,
+    };
+  });
+
+  assert.equal(fetched.length, MAX_PAGES);
+  assert.deepEqual(
+    fetched,
+    Array.from({ length: MAX_PAGES }, (_, index) => index),
+  );
+  assert.equal(articles.length, MAX_PAGES);
+});
+
+test("buildRobotsTxt allows every crawler and advertises the sitemap only when a base exists", () => {
+  const withBase = buildRobotsTxt("https://huatian.example.test/");
+
+  assert.match(withBase, /^User-agent: \*$/m);
+  assert.match(withBase, /^Allow: \/$/m);
+  assert.match(withBase, /^Sitemap: https:\/\/huatian\.example\.test\/sitemap\.xml$/m);
+
+  const withoutBase = buildRobotsTxt("   ");
+
+  assert.match(withoutBase, /^User-agent: \*$/m);
+  assert.match(withoutBase, /^Allow: \/$/m);
+  assert.doesNotMatch(withoutBase, /^Sitemap:/m);
+});
