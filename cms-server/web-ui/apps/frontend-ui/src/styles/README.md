@@ -6,7 +6,7 @@
 
 | 文件 | 职责 |
 |---|---|
-| `index.css` | 入口，`@import "tailwindcss"` → `tokens.css` → `theme.css`，加全局 `@layer base` 重置 |
+| `index.css` | 入口，`@import "tailwindcss"` → `apps/theme-tokens.css` → `apps/theme.css`，加全局 `@layer base` 重置 |
 | `tokens.css` | `@theme` 块：primitive 色阶 + semantic 浅色值 + 全部 scale + 组件规格 |
 | `theme.css` | `@custom-variant dark` + 深色语义色/阴影覆盖 + 系统偏好兜底 |
 | `README.md` | 本文件：映射规则与 AI agent 判定规则 |

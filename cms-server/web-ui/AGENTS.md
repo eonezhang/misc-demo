@@ -1,12 +1,16 @@
-# AGENTS.md — mock-ui
+# AGENTS.md — web-ui
 
-Two independent Vite SPAs (React 19, TypeScript, Tailwind CSS v4, lucide-react), each with its own `pnpm` lockfile:
-- `frontend-ui` (:5173): reader portal — homepage layout modules, article list/detail, subscription paywall, site switcher.
-- `admin-ui` (:5174): staff and platform console — drafts, review, media, columns, tags, homepage layout, site config, members, staff, RBAC, audit.
+pnpm 工作区包含两套 Vite SPA 与两个共享 UI 包（React 19、TypeScript、Tailwind CSS v4、lucide-react）：
+- `apps/frontend-ui` (:5173): Visitor 读者门户。
+- `apps/admin-ui` (:5174): StaffAccount 后台控制台。
+- `packages/components`: 双端共享基础控件的唯一实现。
+- `packages/ui`: 双端共享 `ErrorBoundary`、`LoadingState` 等横切 UI 的唯一实现。
 
 ## Code rules
 Read `../docs/coding-rule/react.md` before writing frontend code. How both apps apply it:
+- **Shared UI**: 业务端只通过 FSD 公共出口消费 `@cms/components` 与 `@cms/ui`；不得在 app 内重建同名 primitive、ErrorBoundary 或 LoadingState。
 - **Design System & UI Rules**: When the task involves design, UI components, layout, styling, design tokens, themes, or accessibility, MUST read and strictly adhere to `admin-ui/DESIGN.md (or frontend-ui/DESIGN.md)` as the authoritative design contract.
+- **Shared theme**: `apps/theme-tokens.css` 是双端共享令牌 SSOT，`apps/theme.css` 是亮暗主题映射 SSOT；子应用只允许在实际 `src/styles/index.css` 中做有限的端级密度变量覆写与业务排版，不得再建立平行 `tokens.css` / `theme.css`。
 - **FSD layers** under `src/`: `app` → `pages` → `widgets` → `features` → `entities` → `shared`; import only downward, never across slices of the same layer, and only through a slice's `index.ts`. Relative imports (no path alias).
 - **Server state = RTK Query.** One `baseApi` per app in `shared/api` (admin: `/api/admin`, CSRF + credentials, errors normalized to `ApiError`); endpoints are injected per slice (`entities/<x>/api`, or `pages/<x>/api` when only one page uses them). Writes invalidate cache tags instead of refetching by hand.
 - **Client state = slices** (current site, persisted via listener middleware). Purely visual state stays local to the component.
@@ -15,11 +19,12 @@ Read `../docs/coding-rule/react.md` before writing frontend code. How both apps 
 - Route-level `ErrorBoundary` (reset on path change) + `Suspense` around lazily loaded pages.
 
 ## Commands
-Run inside `mock-ui/frontend-ui` or `mock-ui/admin-ui`:
+Run inside `web-ui/apps/frontend-ui` or `web-ui/apps/admin-ui`, or use root filters:
 ```bash
 pnpm install
 pnpm dev     # needs cms-server on :38080 and dev Nginx on :8081 (see root AGENTS.md)
 pnpm build   # tsc -b && vite build — the type check
+pnpm test    # where package test infrastructure exists
 ```
 
 ## Wiring
@@ -27,7 +32,8 @@ pnpm build   # tsc -b && vite build — the type check
 - Auth is the server's Redis cookie session (`SESSION`); requests send credentials.
 - Mutations send `X-XSRF-TOKEN` from the `XSRF-TOKEN` cookie; `POST /api/admin/login` is exempt.
 - Dev CORS origins live in `application-dev.yml` (`cms.security.cors.allowed-origins`).
-- Shared theme tokens: `mock-ui/theme.css`, imported by each app's `src/app/styles/index.css` (ADR-0014). Change tokens there, not per app.
+- Shared packages: apps must declare `@cms/components` and `@cms/ui` via workspace dependencies.
+- Shared theme tokens: both apps import `apps/theme-tokens.css` and `apps/theme.css` through the active `src/styles/index.css` entry (ADR-0014); change shared tokens only there.
 
 ## Demo data (`dev` profile)
 `DevShowcaseDataSeeder` seeds site `huatian` with articles in every lifecycle state, columns, media, and tags.

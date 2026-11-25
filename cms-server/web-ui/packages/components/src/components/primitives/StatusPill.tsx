@@ -6,10 +6,10 @@ import { cn } from '../../lib/cn'
  * StatusPill —— 状态胶囊（规范 B11）。语义 tone 与 Status 的映射由调用方负责：
  *
  *   published / approved / active → success
- *   pending / reviewing           → info
- *   draft                         → warning
+ *   pending                       → warning
+ *   reviewing                     → info
  *   rejected / spam               → danger
- *   inactive                      → neutral
+ *   draft / inactive              → neutral
  *
  * 关键决策：状态名是枚举值，因此 nowrap；日文超过 6 字符时缩写成单一名词，
  * 完整语义放 title（B11 的 nowrap + title 策略），不靠换行撑高。
@@ -58,11 +58,11 @@ export const statusTone: Record<
   published: 'success',
   approved: 'success',
   active: 'success',
-  pending: 'info',
+  pending: 'warning',
   reviewing: 'info',
   rejected: 'danger',
   spam: 'danger',
-  draft: 'warning',
+  draft: 'neutral',
   inactive: 'neutral',
 }
 

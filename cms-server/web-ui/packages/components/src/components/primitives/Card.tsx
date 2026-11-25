@@ -1,6 +1,6 @@
 import { forwardRef, type HTMLAttributes } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { cn } from '@/lib/cn'
+import { cn } from '../../lib/cn'
 
 /**
  * Card —— 卡片基元（规范 B14）。三种基元合并为一个组件 + 属性：

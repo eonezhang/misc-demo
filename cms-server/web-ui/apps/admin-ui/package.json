@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --import ../../scripts/ts-test-loader.mjs --test tests/*.test.ts",
     "typecheck": "tsc -b",
     "lint": "oxlint src vite.config.ts",
     "clean": "node ../../scripts/cleanup.mjs dist",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@cms/components": "workspace:*",
+    "@cms/ui": "workspace:*",
     "@reduxjs/toolkit": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",

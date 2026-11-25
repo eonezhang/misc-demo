@@ -3,27 +3,42 @@ import { LoaderCircle } from 'lucide-react';
 
 export interface LoadingStateProps {
   message: string;
-  // 是否占满整屏；仅 console 口径使用
   fullScreen?: boolean;
-  // 视觉口径：reader 为读者门户，console 为后台控制台
-  appearance: 'reader' | 'console';
+  appearance?: 'reader' | 'console';
 }
 
-export const LoadingState: React.FC<LoadingStateProps> = ({ message, fullScreen = false, appearance }) => {
+export const LoadingState: React.FC<LoadingStateProps> = ({
+  message,
+  fullScreen = false,
+  appearance = 'reader',
+}) => {
   if (appearance === 'console') {
     return (
-      <div className={`${fullScreen ? 'min-h-screen bg-canvas' : 'py-20'} flex items-center justify-center`}>
-        <div className="flex items-center gap-2 text-sm text-fg-3">
-          <LoaderCircle className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+      <div
+        className={`${fullScreen ? 'min-h-screen bg-canvas' : 'py-[var(--spacing-80)]'} flex items-center justify-center`}
+        role="status"
+      >
+        <div className="flex items-center gap-[var(--spacing-8)] text-sm text-fg-3">
+          <LoaderCircle
+            className="h-[var(--spacing-16)] w-[var(--spacing-16)] animate-spin"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
           <span>{message}</span>
         </div>
       </div>
     );
   }
   return (
-    <div className="py-24 flex flex-col items-center gap-3" role="status">
-      <div className="size-6 border-2 border-line-strong border-t-fg-2 rounded-full animate-spin" />
-      <p className="text-meta text-fg-3">{message}</p>
+    <div
+      className="flex flex-col items-center gap-[calc(var(--spacing)*12)] py-[calc(var(--spacing)*96)]"
+      role="status"
+    >
+      <div
+        className="size-[var(--spacing-24)] animate-spin rounded-full border-2 border-border-strong border-t-accent"
+        aria-hidden="true"
+      />
+      <p className="text-sm text-ink-tertiary">{message}</p>
     </div>
   );
 };

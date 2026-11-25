@@ -24,6 +24,11 @@
     "typecheck": "tsc -p tsconfig.json",
     "prepublishOnly": "pnpm run build"
   },
+  "dependencies": {
+    "class-variance-authority": "catalog:",
+    "clsx": "catalog:",
+    "tailwind-merge": "catalog:"
+  },
   "peerDependencies": {
     "lucide-react": "catalog:",
     "react": "catalog:",

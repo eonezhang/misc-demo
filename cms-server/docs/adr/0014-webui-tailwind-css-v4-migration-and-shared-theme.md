@@ -1,38 +1,35 @@
-# Web UI 迁移至 Tailwind CSS v4 与共享设计系统主题（SSOT）
+# Web UI 迁移至 Tailwind CSS v4、共享令牌与共享 UI 模块（SSOT）
 
-Web UI 模块（`mock-ui`）下的后台治理控制台（`admin-ui`）与读者门户（`frontend-ui`）原先采用 Tailwind CSS v3 体系。该体系依赖 PostCSS 与 Autoprefixer 中间件处理流，并且将设计系统的主题变量分散硬编码在各自独立的 `tailwind.config.js` 配置文件中。随着界面迭代，微小色阶与字体差异滋生，缺乏单一事实来源（Single Source of Truth），维护成本高且容易遗漏。同时，Tailwind v3 的 JavaScript 配置方式无法与现代 CSS 原生变量以及 Vite 原生构建链路无缝融合。本 ADR 记录双端升级至 Tailwind CSS v4 及建立共享主题层的核心决策与架构规范。
+Web UI 工作区包含后台控制台 `apps/admin-ui` 与读者门户 `apps/frontend-ui`。原先两端各自复制 `tokens.css`、`theme.css`、错误边界、加载态与基础控件，逐渐产生色值、控件密度和运行行为漂移；工作区虽已建立 `packages/ui` 与 `packages/components`，但其实现未被实际消费。本文记录双端共享 Tailwind v4 令牌、共享 UI 模块与端级样式边界的当前约定。
 
 ## 决策
 
-- **构建链路升级：全面切换至 `@tailwindcss/vite` 原生插件，剥离 PostCSS 与 Autoprefixer。**
-  在 `admin-ui` 与 `frontend-ui` 的 Vite 配置中直接引入 `@tailwindcss/vite` 插件，将样式编译下沉至底层的高性能编译引擎（Lightning CSS）。彻底从 `package.json` 的 `devDependencies` 中移除 `postcss` 与 `autoprefixer`，消除中间层处理开销，大幅提升冷启动和 HMR 响应速度。
+- **构建链路继续使用 Tailwind CSS v4 原生 Vite 插件。**
+  `@tailwindcss/vite` 直接编译 CSS；工作区不恢复 PostCSS、Autoprefixer、`tailwind.config.js` 或 JavaScript 运行时主题配置。
 
-- **配置范式革新：采用 CSS-first 架构，废除 JavaScript 配置文件。**
-  彻底删除两端根目录下的 `tailwind.config.js` 与 `postcss.config.js`。完全拥抱 Tailwind CSS v4 的 CSS-first 规范，所有设计系统配置均在 CSS 中声明，不再依赖旧版运行时 JavaScript 解析。
+- **双端共享令牌拆成两份明确职责的唯一真源。**
+  - `web-ui/apps/theme-tokens.css`：`@theme` 中登记 primitive 色阶、semantic 浅色值、间距、字体、断点、层级、阴影与组件规格；它以当前运行中的纸砂 / 珊瑚红 / 多语义辅助色体系为基线。
+  - `web-ui/apps/theme.css`：`@custom-variant dark`、`color-scheme`、深色冷存储与系统偏好兜底。
+  - 两端唯一实际样式入口都按 `tailwindcss → theme-tokens.css → theme.css` 顺序导入；不得再创建应用内的 `tokens.css` 或 `theme.css` 平行副本。
 
-- **设计系统集中化：在 `mock-ui/theme.css` 建立单一事实来源（SSOT）的超集设计主题。**
-  在 `mock-ui/` 根目录创建统一的 `theme.css` 文件，使用 Tailwind CSS v4 原生 `@theme` 指令集中声明双端超集设计令牌（Design Tokens）：
-  - **墨玉青主色系（Jade）**：`--color-forest: #2c5d55`、`--color-forest-deep: #224a44`、`--color-forest-dark: #1a3a35`、`--color-forest-light: #e5efec`、`--color-forest-soft: #eef5f2`。
-  - **陶土色辅助色系（Terracotta）**：`--color-terracotta: #b3784f`、`--color-terracotta-hover: #9c6440`、`--color-terracotta-soft: #f8ede2`。
-  - **中性底色与正文字色（Paper & Ink）**：`--color-paper: #faf9f4`、`--color-ink: #243430`。
-  - **跨平台字体族（Typography）**：
-    - `--font-sans`：融合系统无衬线字体与优质中文字体（`system-ui, -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif`）；
-    - `--font-serif`：融合人文经典衬线字体（`"Noto Serif SC", "Songti SC", STSong, Georgia, serif`）；
-    - `--font-mono`：开发与代码展示等宽字体（`ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`）。
-  这一超集策略既消除了两端在 `dark`、`deep`、`soft` 上的细微微差，又向下兼容现有业务组件已引用的所有颜色类名。
+- **共享几何值为超集，端级密度仅做有限覆写。**
+  门户的读者流式排版、38/44/48px 按钮、36/46/48px 输入与 601/821/1021 断点是共享超集；后台在自身 `src/styles/index.css` 中仅覆写已经确认有控制台密度需求的组件变量与 640/760/980 断点，不得复制整份色板或暗色主题。
 
-- **应用入口与业务样式解耦：各应用按需挂载共享主题并保留特有排版规则。**
-  `admin-ui/src/index.css` 与 `frontend-ui/src/index.css` 分别通过 `@import "tailwindcss";` 导入核心引擎，随后通过 `@import "../../theme.css";` 引入共享设计系统。
-  各端特有的基础重置（`@layer base`）及富文本排版类（后台的 `.admin-markdown-preview`，前台的 `.article-prose`）完整保留在各自的 `src/index.css` 中，实现公共设计令牌集中化与端特有业务样式的清晰解耦。
+- **基础 UI 模块必须通过工作区包消费。**
+  - `web-ui/packages/components` 是 `Button`、`Input`、`Card`、`StatusPill`、`Badge`、`Checkbox`、`Select`、`Switch`、`Textarea` 与 `cn` 的唯一实现。
+  - `web-ui/packages/ui` 是跨应用 `ErrorBoundary` 与 `LoadingState` 的唯一实现；`appearance='reader' | 'console'` 显式表达两端错误与加载呈现。
+  - 两个应用只保留 `src/components/index.ts` 与 `src/shared/ui/index.ts` 作为 FSD 出口，所有业务页不得再创建相同名称的平行基元。
+
+- **应用私有样式只承载端级排版与业务结构。**
+  后台的 `.admin-markdown-preview`、门户的 `.article-prose`、各端全局重置、布局外壳与一次性业务布局继续留在实际运行的 `apps/*/src/styles/index.css` 中；废弃的 `apps/*/src/app/styles/index.css` 不再作为第二入口。
+
+- **Tailwind 必须扫描共享包源码。**
+  双端入口用 `@source` 显式包含 `packages/components/src` 与 `packages/ui/src`，避免共享源码位于应用根目录之外时漏出类名或在生产产物中缺少交互状态样式。
 
 ## 后果
 
-- **正向收益**：
-  - 双端共享同一套视觉规范，修改品牌色阶或全局字体只需在 `mock-ui/theme.css` 单点维护，彻底杜绝色差偏离。
-  - 移除了 PostCSS/Autoprefixer 依赖链条，Vite 编译效率与打包产物体积得到优化。
-  - 纯原生 CSS 变量让开发者可在浏览器 DevTools 中直接检查与动态覆写 `--color-*` 变量，开发调试体验显著提升。
-
-- **后续扩展与演化约束**：
-  - **禁止在子项目中自立主题**：未来任何新增的公共颜色、间距或字体令牌，必须且只能追加在 `mock-ui/theme.css` 的 `@theme` 块内，严禁在子应用内部创建平行的私有变量定义或退回 JS 配置。
-  - **业务特有样式隔离**：若某个组件或页面存在一次性的特殊布局或特定第三方控件样式覆写，必须写在各自项目的 CSS 或组件样式中，严禁侵入公共 `theme.css`。
-  - **构建与测试 Seam 约定**：任何涉及前端样式的重构必须以 `pnpm run build`（即 `tsc -b && vite build`）通过为基线，且产物 CSS 中不得残留未解析的 `@tailwind` 或旧版语法。
+- 双端基础色彩、暗色映射与共享控件行为只在工作区共享文件中维护；一个改动可同步覆盖后台与前台。
+- 后台控制台密度和门户阅读密度通过语义化组件变量区分，而不是复制整套组件源码或重新定义一组品牌色。
+- 门户 `Article` 的真实 `bodyHtml` 由实际挂载的 `.article-prose` 排版；删除应用级死样式入口不会再静默失去长文样式。
+- 新增公共色值、间距、字体或基础 UI 行为时，必须先判断是否属于工作区共享语义；若属于共享语义，只能修改 `apps/theme-tokens.css`、`apps/theme.css`、`packages/components` 或 `packages/ui`，不得在子应用重建第二份真源。
+- 前端样式或共享包重构的最低验证是 `pnpm install`、`pnpm typecheck`、`pnpm lint` 与 `pnpm build`；共享包自己的 `typecheck/build` 必须先于应用构建通过。

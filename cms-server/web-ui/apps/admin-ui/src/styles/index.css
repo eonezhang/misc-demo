@@ -1,13 +1,36 @@
-/* 知间 CMS · 样式入口
- * 顺序固定：tailwindcss → tokens.css（@theme）→ theme.css（深色覆盖）
+/* 知间 CMS · 后台控制台样式入口
+ * 顺序固定：tailwindcss → 工作区共享 theme-tokens.css → 工作区共享 theme.css
  * 由 src/main.tsx 以 `import './styles/index.css'` 引入。
  */
 @import "tailwindcss";
-@import "./tokens.css";
-@import "./theme.css";
+@import "../../../theme-tokens.css";
+@import "../../../theme.css";
+@source "../../../../packages/components/src";
+@source "../../../../packages/ui/src";
 
-/* 兼容尚未迁移的后台 utility；统一引用新语义 token，自动跟随深色主题。 */
+/* 兼容尚未迁移的后台 utility；共享入口作为 SSOT，本块只保留端级密度与历史语义别名。 */
 @theme {
+  --color-ink-placeholder: #7d8681;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Yu Gothic UI", "Yu Gothic", "Microsoft YaHei", "Noto Sans SC", "Noto Sans JP", "Segoe UI", sans-serif;
+  --text-fluid-hero: clamp(34px, 4.2vw, 56px);
+  --text-fluid-1: clamp(30px, 4vw, 44px);
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 760px;
+  --breakpoint-lg: 980px;
+  --layout-gutter-sm: 16px;
+  --layout-focus-offset: 2px;
+  --button-radius: var(--radius-md);
+  --button-height-sm: 38px;
+  --button-height-md: 40px;
+  --button-height-lg: 44px;
+  --button-size-icon: 40px;
+  --button-padding-x-sm: var(--spacing-14);
+  --button-padding-x-md: var(--spacing-14);
+  --button-padding-x-lg: var(--spacing-18);
+  --input-height-sm: 32px;
+  --input-height-md: 40px;
+  --input-height-lg: 44px;
+  --input-padding-x: var(--spacing-12);
   --color-paper: var(--color-bg-page);
   --color-canvas: var(--color-bg-page);
   --color-line: var(--color-border-subtle);
