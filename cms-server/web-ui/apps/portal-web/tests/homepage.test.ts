@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleAnchorId, moduleHref, moduleTitle } from "../lib/homepage";
-import type { NavigationNode } from "../lib/types";
+import { moduleAnchorId, moduleHref, moduleTitle, toCardArticle } from "../lib/homepage";
+import type { NavigationNode, PublicArticleSummary } from "../lib/types";
 
 const navigation: NavigationNode[] = [
   {
@@ -35,4 +35,33 @@ test("moduleAnchorId keeps a stable id for modules without a column", () => {
 
 test("moduleHref points at the homepage module anchor", () => {
   assert.equal(moduleHref("tech"), "/#module-tech");
+});
+test("toCardArticle drops fields the card must not render or serialize", () => {
+  const summary: PublicArticleSummary = {
+    slug: "small-garden",
+    title: "小小花园",
+    summary: "在阳台留一方绿意。",
+    columnCode: "garden",
+    tags: [{ id: 1, name: "花园时光" }],
+    publishedAt: "2026-11-24T11:02:21.905646Z",
+    views: 42,
+    accessPolicy: "FREE",
+    coverMediaUrl: "https://localhost:8081/uploads/cover.jpg",
+    banner: true,
+  };
+
+  const card = toCardArticle(summary);
+
+  assert.deepEqual(Object.keys(card).sort(), [
+    "accessPolicy",
+    "columnCode",
+    "coverMediaUrl",
+    "publishedAt",
+    "slug",
+    "summary",
+    "tags",
+    "title",
+  ]);
+  assert.equal("views" in card, false);
+  assert.equal("banner" in card, false);
 });

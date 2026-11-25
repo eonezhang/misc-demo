@@ -3,7 +3,7 @@
  * 纯函数，便于用 node:test 覆盖；页面层只负责排版。
  */
 
-import type { HomepageModule, NavigationNode } from "./types";
+import type { AccessPolicy, HomepageModule, NavigationNode, PublicArticleSummary } from "./types";
 
 const TYPE_LABELS: Readonly<Record<string, string>> = {
   FEATURED: "精选",
@@ -64,4 +64,34 @@ export function moduleAnchorId(
 /** 页头导航链接：本应用只存在首页模块锚点，不生成会 404 的栏目/列表链接。 */
 export function moduleHref(columnCode: string): string {
   return "/#module-" + columnCode;
+}
+
+/**
+ * 卡片展示所需的公开字段。阅读数（views）刻意不在其中：ISR 下该数字低于
+ * 真实读者数，v1 不呈现；更重要的是 ArticleCard 是客户端组件，传整份摘要
+ * 会把 views 序列化进页面 HTML。
+ */
+export type CardArticle = {
+  slug: string;
+  title: string;
+  summary: string;
+  columnCode: string | null;
+  tags: ReadonlyArray<{ id: number; name: string }>;
+  publishedAt: string;
+  accessPolicy: AccessPolicy;
+  coverMediaUrl: string | null;
+};
+
+/** 把首页模块项裁剪成卡片字段，避免服务端专属字段进入客户端载荷。 */
+export function toCardArticle(article: PublicArticleSummary): CardArticle {
+  return {
+    slug: article.slug,
+    title: article.title,
+    summary: article.summary,
+    columnCode: article.columnCode,
+    tags: article.tags,
+    publishedAt: article.publishedAt,
+    accessPolicy: article.accessPolicy,
+    coverMediaUrl: article.coverMediaUrl,
+  };
 }
