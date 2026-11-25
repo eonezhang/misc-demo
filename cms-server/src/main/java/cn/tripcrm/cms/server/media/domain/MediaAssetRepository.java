@@ -1,6 +1,8 @@
 package cn.tripcrm.cms.server.media.domain;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -18,6 +20,9 @@ public interface MediaAssetRepository {
 	/** 按站点 + id 读取：正文引用的媒体必须属于当前站点，别的站点的 id 视为不存在。
 	 * 已删除/停用的媒体一律视为不存在（工单 14）。 */
 	Optional<MediaAsset> findInSite(Long siteId, Long mediaId);
+
+	/** 按站点批量读取仍未删除的媒体，用于正文多占位替换、引用批量核验与列表封面拼装。 */
+	Map<Long, MediaAsset> findAllInSite(Long siteId, Collection<Long> mediaIds);
 
 	/**
 	 * 删除（软删）一份仍未删除的媒体，当且仅当没有任何未软删文章的 Revision 或

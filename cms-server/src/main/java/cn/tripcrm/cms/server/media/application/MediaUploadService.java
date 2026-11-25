@@ -54,7 +54,7 @@ public class MediaUploadService {
 	}
 
 	public MediaAssetView upload(String siteCode, Long actorId, MultipartFile file) {
-		Site site = requireUploader(siteCode, actorId);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.MEDIA_UPLOAD);
 		String originalFilename = requireFilename(file.getOriginalFilename());
 		MediaType type = requireAllowedType(originalFilename);
 		if (file.isEmpty()) {
@@ -142,10 +142,5 @@ public class MediaUploadService {
 		return MediaType.byExtension(extension)
 				.orElseThrow(() -> new MediaRejectedException(MediaRejectedException.Reason.UNSUPPORTED_TYPE,
 						extension));
-	}
-
-	private Site requireUploader(String siteCode, Long actorId) {
-		return authorizer.requirePermission(siteCode, actorId, Permission.MEDIA_UPLOAD,
-				MediaAccessDeniedException::new);
 	}
 }

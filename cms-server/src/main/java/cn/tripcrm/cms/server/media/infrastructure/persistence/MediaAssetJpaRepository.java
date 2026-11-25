@@ -8,6 +8,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface MediaAssetJpaRepository
@@ -15,6 +17,9 @@ public interface MediaAssetJpaRepository
 
 	/** 已删除/停用的媒体不返回：对前后台都等同于不存在（工单 14）。 */
 	Optional<MediaAssetEntity> findBySiteIdAndIdAndDeletedAtIsNull(Long siteId, Long id);
+
+	/** 按站点批量加载未删除媒体，强制站点隔离谓词。 */
+	List<MediaAssetEntity> findBySiteIdAndIdInAndDeletedAtIsNull(Long siteId, Collection<Long> ids);
 
 	/**
 	 * 引用即禁删（spec §媒体与存储）：软删一份媒体，当且仅当没有任何"未软删文章"的

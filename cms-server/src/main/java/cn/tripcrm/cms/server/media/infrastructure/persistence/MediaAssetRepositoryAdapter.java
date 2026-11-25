@@ -13,9 +13,14 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Repository
 public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
@@ -34,6 +39,20 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 	@Override
 	public Optional<MediaAsset> findInSite(Long siteId, Long mediaId) {
 		return delegate.findBySiteIdAndIdAndDeletedAtIsNull(siteId, mediaId).map(MediaAssetEntity::toDomain);
+	}
+
+	@Override
+	public Map<Long, MediaAsset> findAllInSite(Long siteId, Collection<Long> mediaIds) {
+		if (mediaIds == null || mediaIds.isEmpty()) {
+			return Map.of();
+		}
+		List<Long> distinctIds = mediaIds.stream().filter(Objects::nonNull).distinct().toList();
+		if (distinctIds.isEmpty()) {
+			return Map.of();
+		}
+		return delegate.findBySiteIdAndIdInAndDeletedAtIsNull(siteId, distinctIds).stream()
+				.map(MediaAssetEntity::toDomain)
+				.collect(Collectors.toUnmodifiableMap(MediaAsset::id, Function.identity()));
 	}
 
 	@Override

@@ -37,7 +37,7 @@ public class MediaDeletionService {
 	}
 
 	public void delete(String siteCode, Long actorId, Long mediaId) {
-		Site site = requireDeleter(siteCode, actorId);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.MEDIA_DELETE);
 		MediaAsset asset = media.findInSite(site.id(), mediaId)
 				.orElseThrow(() -> new MediaDomainException.NotFound(mediaId));
 
@@ -56,10 +56,5 @@ public class MediaDeletionService {
 		if (asset.thumbnailRelativeAddress() != null) {
 			storage.delete(asset.thumbnailRelativeAddress());
 		}
-	}
-
-	private Site requireDeleter(String siteCode, Long actorId) {
-		return authorizer.requirePermission(siteCode, actorId, Permission.MEDIA_DELETE,
-				MediaAccessDeniedException::new);
 	}
 }
