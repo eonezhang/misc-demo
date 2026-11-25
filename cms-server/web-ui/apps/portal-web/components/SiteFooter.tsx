@@ -23,11 +23,11 @@ export function SiteFooter({ config }: SiteFooterProps) {
 
   return (
     <footer className="border-t border-border-subtle bg-surface">
-      <div className="shell flex flex-col gap-[calc(var(--spacing)*16)] py-[calc(var(--spacing)*40)] sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-[calc(var(--spacing)*8)]">
+      <div className="shell flex flex-col gap-[var(--spacing-16)] py-[var(--spacing-40)] sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-[var(--spacing-8)]">
           <Link
             href="/"
-            className="inline-flex items-center gap-[calc(var(--spacing)*8)] text-sm font-semibold text-ink transition-colors select-none"
+            className="inline-flex items-center gap-[var(--spacing-8)] text-sm font-semibold text-ink transition-colors select-none"
             aria-label={siteName ? siteName + " 首页" : "首页"}
           >
             <BrandMark size="sm" />

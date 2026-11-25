@@ -13,7 +13,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="mt-[calc(var(--spacing)*24)] inline-flex min-h-[var(--button-height-lg)] items-center rounded-[var(--button-radius)] bg-accent px-[var(--button-padding-x-lg)] text-sm font-semibold text-on-accent shadow-accent transition-colors hover:bg-accent-hover"
+        className="mt-[var(--spacing-24)] inline-flex min-h-[var(--button-height-lg)] items-center rounded-[var(--button-radius)] bg-accent px-[var(--button-padding-x-lg)] text-sm font-semibold text-on-accent shadow-accent transition-colors hover:bg-accent-hover"
       >
         返回首页
       </Link>

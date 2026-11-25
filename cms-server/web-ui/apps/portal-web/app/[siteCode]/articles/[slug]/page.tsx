@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { AccessNotice } from "../../../../components/AccessNotice";
 import { ArticleCover } from "../../../../components/ArticleCover";
 import { JsonLd } from "../../../../components/JsonLd";
 import { Tag, categoryToTagTone } from "../../../../components/ui/Tag";
-import { getArticle, getSiteConfig, isNotFound } from "../../../../lib/api";
+import { getArticle, getSiteConfig } from "../../../../lib/api";
 import { resolveArticleBody } from "../../../../lib/articleView";
 import { formatPublishedAt } from "../../../../lib/format";
+import { rethrowAsNotFound } from "../../../../lib/notFound";
 import { articleJsonLd, articleMetadata, breadcrumbJsonLd, siteBaseUrl } from "../../../../lib/seo";
 import type { PublicArticleDetail, PublicSiteConfigResponse } from "../../../../lib/types";
 
@@ -35,10 +35,7 @@ async function loadArticlePageData(siteCode: string, slug: string): Promise<Arti
     ]);
     return { article, config };
   } catch (error) {
-    if (isNotFound(error)) {
-      notFound();
-    }
-    throw error;
+    return rethrowAsNotFound(error);
   }
 }
 
@@ -70,7 +67,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
       <nav
         aria-label="面包屑"
-        className="mb-[calc(var(--spacing)*30)] flex flex-wrap items-center gap-[calc(var(--spacing)*10)] text-xs text-ink-tertiary select-none"
+        className="mb-[calc(var(--spacing)*30)] flex flex-wrap items-center gap-[var(--spacing-10)] text-xs text-ink-tertiary select-none"
       >
         <Link href="/" className="transition-colors hover:text-accent">
           首页
@@ -93,22 +90,22 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
             {columnLabel}
           </Tag>
         ) : null}
-        <h1 className="mt-[calc(var(--spacing)*16)] mb-[calc(var(--spacing)*18)] font-display text-fluid-article text-ink">
+        <h1 className="mt-[var(--spacing-16)] mb-[var(--spacing-18)] font-display text-fluid-article text-ink">
           {article.title}
         </h1>
         {article.summary ? (
-          <p className="mb-[calc(var(--spacing)*24)] text-hero-summary leading-loose text-ink-secondary">
+          <p className="mb-[var(--spacing-24)] text-hero-summary leading-loose text-ink-secondary">
             {article.summary}
           </p>
         ) : null}
         {publishedAt ? (
-          <div className="border-t border-border-subtle pt-[calc(var(--spacing)*16)] text-xs text-ink-tertiary tabular-nums">
+          <div className="border-t border-border-subtle pt-[var(--spacing-16)] text-xs text-ink-tertiary tabular-nums">
             <time dateTime={article.publishedAt}>{publishedAt}</time>
           </div>
         ) : null}
       </header>
 
-      <div className="mb-[calc(var(--spacing)*36)] max-w-[calc(var(--spacing)*960)]">
+      <div className="mb-[var(--spacing-36)] max-w-[calc(var(--spacing)*960)]">
         <ArticleCover src={article.coverMediaUrl} columnCode={article.columnCode} />
       </div>
 
@@ -121,7 +118,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       {article.tags.length > 0 ? (
         <div
           aria-label="文章标签"
-          className="mt-[calc(var(--spacing)*36)] flex max-w-[70ch] flex-wrap gap-[calc(var(--spacing)*8)] border-t border-border-subtle pt-[calc(var(--spacing)*20)]"
+          className="mt-[var(--spacing-36)] flex max-w-[70ch] flex-wrap gap-[var(--spacing-8)] border-t border-border-subtle pt-[var(--spacing-20)]"
         >
           {article.tags.map((tag) => (
             <Tag key={tag.id} tone="neutral">

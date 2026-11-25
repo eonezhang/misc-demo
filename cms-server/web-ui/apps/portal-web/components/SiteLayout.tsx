@@ -16,7 +16,7 @@ export function SiteLayout({ config, navigation, children }: SiteLayoutProps) {
     <div className="flex min-h-screen flex-col bg-page text-ink">
       <a
         href="#main"
-        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-[calc(var(--spacing)*12)] focus-visible:left-[var(--spacing-16)] focus-visible:z-[var(--z-skip)] focus-visible:rounded-sm focus-visible:bg-ink focus-visible:px-[calc(var(--spacing)*16)] focus-visible:py-[calc(var(--spacing)*10)] focus-visible:text-ink-inverse focus-visible:shadow-e2"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-[var(--spacing-12)] focus-visible:left-[var(--spacing-16)] focus-visible:z-[var(--z-skip)] focus-visible:rounded-sm focus-visible:bg-ink focus-visible:px-[var(--spacing-16)] focus-visible:py-[var(--spacing-10)] focus-visible:text-ink-inverse focus-visible:shadow-e2"
       >
         跳到主要内容
       </a>

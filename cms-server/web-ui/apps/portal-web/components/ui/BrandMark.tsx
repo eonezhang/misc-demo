@@ -7,9 +7,9 @@ interface BrandMarkProps {
 }
 
 const sizeClasses = {
-  sm: 'size-[calc(var(--spacing)*24)] rounded-[calc(var(--spacing)*7)]',
+  sm: 'size-[var(--spacing-24)] rounded-[calc(var(--spacing)*7)]',
   md: 'size-[calc(var(--spacing)*30)] rounded-[calc(var(--spacing)*9)]',
-  lg: 'size-[calc(var(--spacing)*36)] rounded-[calc(var(--spacing)*11)]',
+  lg: 'size-[var(--spacing-36)] rounded-[calc(var(--spacing)*11)]',
 };
 
 /**

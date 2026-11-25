@@ -14,8 +14,11 @@ import type {
   PublicHomepageResponse,
   PublicSiteConfigResponse,
 } from "./types";
+import { withoutTrailingSlashes } from "./url";
 
 const DEFAULT_TIMEOUT_MS = 5_000;
+/** 没有拿到 HTTP 响应（网络失败或超时）时使用的状态码。 */
+const NO_HTTP_RESPONSE = 0;
 const PAGE_REVALIDATE_SECONDS = 300;
 const SITEMAP_REVALIDATE_SECONDS = 600;
 
@@ -37,7 +40,7 @@ export class PublicApiError extends Error {
   readonly url: string;
 
   constructor(status: number, url: string, options?: ErrorOptions) {
-    const reason = status === 0 ? "网络错误或超时" : String(status);
+    const reason = status === NO_HTTP_RESPONSE ? "网络错误或超时" : String(status);
     super("公开 API 请求失败（" + reason + "）：" + url, options);
     this.name = "PublicApiError";
     this.status = status;
@@ -60,7 +63,7 @@ function sitePath(siteCode: string): string {
 }
 
 export function createPublicApi(options: PublicApiOptions) {
-  const root = options.baseUrl.replace(/\/+$/, "");
+  const root = withoutTrailingSlashes(options.baseUrl);
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
@@ -74,7 +77,7 @@ export function createPublicApi(options: PublicApiOptions) {
         next: { revalidate, tags },
       });
     } catch (cause) {
-      throw new PublicApiError(0, url, { cause });
+      throw new PublicApiError(NO_HTTP_RESPONSE, url, { cause });
     }
 
     if (!response.ok) {

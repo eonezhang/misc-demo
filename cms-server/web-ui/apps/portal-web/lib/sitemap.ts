@@ -5,6 +5,9 @@
  * URL 拼接、XML 转义与分页决策，因此可以脱离 Next 运行时用 node:test 覆盖。
  */
 
+import { articlePath } from "./format";
+import { withoutTrailingSlashes } from "./url";
+
 export type SitemapArticle = {
   slug: string;
   /** ISO-8601 时间串（后端 Instant），直接作为 lastmod。 */
@@ -61,14 +64,9 @@ export async function collectSitemapArticles(
   }
 }
 
-/** 去掉首尾空白与尾部斜杠；空值仍然是空串，表示站点没有可用的公开基址。 */
-function normalizeBaseUrl(baseUrl: string): string {
-  return baseUrl.trim().replace(/\/+$/, "");
-}
-
 /** 在站点基址上拼绝对路径；基址为空时不产生地址。 */
 export function joinUrl(baseUrl: string, pathname: string): string {
-  const base = normalizeBaseUrl(baseUrl);
+  const base = withoutTrailingSlashes(baseUrl);
   if (!base) {
     return "";
   }
@@ -118,24 +116,18 @@ export function buildRobotsTxt(baseUrl: string): string {
  *
  * baseUrl 为空（站点未配置 sitePublicBaseUrl）时返回空 urlset：
  * 没有可用的公开基址就无法拼出正确的绝对地址，宁可不输出条目。
+ *
+ * 首页条目不带 lastmod：构建时间不是内容新鲜度；文章条目的 lastmod 只取
+ * publishedAt。文章路径与 canonical、卡片链接共用 articlePath，slug 编码一致。
  */
-export function buildSitemap(
-  baseUrl: string,
-  articles: readonly SitemapArticle[],
-  now?: Date,
-): string {
-  const base = normalizeBaseUrl(baseUrl);
+export function buildSitemap(baseUrl: string, articles: readonly SitemapArticle[]): string {
+  const base = withoutTrailingSlashes(baseUrl);
   const entries: string[] = [];
 
   if (base) {
-    entries.push(urlEntry(base, now?.toISOString()));
+    entries.push(urlEntry(base));
     for (const article of articles) {
-      entries.push(
-        urlEntry(
-          joinUrl(base, "/articles/" + encodeURIComponent(article.slug)),
-          article.publishedAt,
-        ),
-      );
+      entries.push(urlEntry(joinUrl(base, articlePath(article.slug)), article.publishedAt));
     }
   }
 

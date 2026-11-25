@@ -46,18 +46,23 @@ test("a configured base URL yields the homepage first, then one encoded URL per 
   assert.ok(homepage >= 0 && firstArticle > homepage);
 });
 
-test("the homepage takes lastmod from the supplied build time while articles keep publishedAt", () => {
-  const xml = buildSitemap(
-    "https://huatian.example.test",
-    [{ slug: "spring", publishedAt: ARTICLE_PUBLISHED_AT }],
-    new Date("2026-03-04T05:06:07Z"),
-  );
+test("the homepage carries no lastmod so build time never claims freshness", () => {
+  const xml = buildSitemap("https://huatian.example.test", [
+    { slug: "spring", publishedAt: ARTICLE_PUBLISHED_AT },
+  ]);
 
-  assert.match(
-    xml,
-    /<url><loc>https:\/\/huatian\.example\.test<\/loc><lastmod>2026-03-04T05:06:07\.000Z<\/lastmod><\/url>/,
-  );
+  assert.match(xml, /<url><loc>https:\/\/huatian\.example\.test<\/loc><\/url>/);
+  assert.doesNotMatch(xml, /<loc>https:\/\/huatian\.example\.test<\/loc><lastmod>/);
   assert.match(xml, /<lastmod>2026-01-02T03:04:05Z<\/lastmod>/);
+});
+
+test("sitemap article URLs use the same encoded path as canonical links", () => {
+  const xml = buildSitemap("https://huatian.example.test", [
+    { slug: "spring launch", publishedAt: ARTICLE_PUBLISHED_AT },
+  ]);
+
+  assert.match(xml, /<loc>https:\/\/huatian\.example\.test<\/loc>/);
+  assert.ok(xml.includes("<loc>https://huatian.example.test/articles/spring%20launch</loc>"));
 });
 
 test("escapeXml maps the five XML special characters to their entities", () => {

@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 
 import { SiteLayout } from "../../components/SiteLayout";
-import { getNavigation, getSiteConfig, isNotFound } from "../../lib/api";
+import { getNavigation, getSiteConfig } from "../../lib/api";
+import { rethrowAsNotFound } from "../../lib/notFound";
 import { siteMetadata } from "../../lib/seo";
 import { siteCodes, siteMap } from "../../lib/site";
 import type { NavigationNode, PublicSiteConfigResponse } from "../../lib/types";
@@ -21,10 +22,7 @@ async function loadConfig(siteCode: string): Promise<PublicSiteConfigResponse> {
   try {
     return await getSiteConfig(siteCode);
   } catch (error) {
-    if (isNotFound(error)) {
-      notFound();
-    }
-    throw error;
+    return rethrowAsNotFound(error);
   }
 }
 
@@ -33,10 +31,7 @@ async function loadNavigation(siteCode: string): Promise<NavigationNode[]> {
   try {
     return await getNavigation(siteCode);
   } catch (error) {
-    if (isNotFound(error)) {
-      notFound();
-    }
-    throw error;
+    return rethrowAsNotFound(error);
   }
 }
 

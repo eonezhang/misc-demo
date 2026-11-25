@@ -26,14 +26,14 @@ function NavigationItems({ nodes, depth }: { nodes: NavigationNode[]; depth: num
       className={cn(
         "flex flex-wrap items-center",
         depth === 0
-          ? "gap-x-[calc(var(--spacing)*24)] gap-y-[calc(var(--spacing)*6)]"
-          : "gap-x-[calc(var(--spacing)*10)] gap-y-[calc(var(--spacing)*4)]",
+          ? "gap-x-[var(--spacing-24)] gap-y-[var(--spacing-6)]"
+          : "gap-x-[var(--spacing-10)] gap-y-[var(--spacing-4)]",
       )}
     >
       {nodes.map((node) => (
         <li
           key={node.code}
-          className="flex flex-wrap items-center gap-x-[calc(var(--spacing)*8)] gap-y-[calc(var(--spacing)*4)]"
+          className="flex flex-wrap items-center gap-x-[var(--spacing-8)] gap-y-[var(--spacing-4)]"
         >
           <Link href={moduleHref(node.code)} className={navLinkClass(depth)}>
             {node.name}
@@ -53,10 +53,10 @@ export function SiteHeader({ config, navigation }: SiteHeaderProps) {
 
   return (
     <header className="sticky top-0 z-[var(--z-header)] border-b border-border-subtle bg-bg-header backdrop-blur-md">
-      <div className="shell flex min-h-[var(--layout-header-height-sm)] items-center gap-[calc(var(--spacing)*24)] sm:min-h-[var(--layout-header-height)]">
+      <div className="shell flex min-h-[var(--layout-header-height-sm)] items-center gap-[var(--spacing-24)] sm:min-h-[var(--layout-header-height)]">
         <Link
           href="/"
-          className="group inline-flex shrink-0 items-center gap-[calc(var(--spacing)*10)] font-display text-[calc(var(--spacing)*21)] tracking-tight text-ink transition-colors select-none"
+          className="group inline-flex shrink-0 items-center gap-[var(--spacing-10)] font-display text-[calc(var(--spacing)*21)] tracking-tight text-ink transition-colors select-none"
           aria-label={siteName ? siteName + " 首页" : "首页"}
         >
           <BrandMark size="md" />
