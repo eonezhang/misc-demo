@@ -15,7 +15,7 @@ export interface ArticleCardArticle {
   slug: string;
   title: string;
   summary: string;
-  columnCode: string;
+  columnCode: string | null;
   tags: ReadonlyArray<{ id: number; name: string }>;
   publishedAt: string;
   accessPolicy: 'FREE' | 'SUBSCRIBED';

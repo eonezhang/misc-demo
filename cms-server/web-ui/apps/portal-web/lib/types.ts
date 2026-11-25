@@ -18,13 +18,13 @@ type PublicArticleBase = {
   slug: string;
   title: string;
   summary: string;
-  columnCode: string;
+  columnCode: string | null;
   tags: PublicTag[];
   /** ISO-8601 时间串（后端 Instant）。 */
   publishedAt: string;
   views: number;
   accessPolicy: AccessPolicy;
-  coverMediaUrl: string;
+  coverMediaUrl: string | null;
 };
 
 export type PublicArticleSummary = PublicArticleBase & {
@@ -43,7 +43,7 @@ export type PublicArticleSeo = {
 /** 详情：bodyHtml / bodyMarkdown 在正文被遮蔽时字段不存在（不是 null）。 */
 export type PublicArticleDetail = PublicArticleBase & {
   preview: string;
-  columnName: string;
+  columnName: string | null;
   seo: PublicArticleSeo;
   bodyHtml?: string;
   bodyMarkdown?: string;
