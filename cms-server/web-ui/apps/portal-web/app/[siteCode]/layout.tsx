@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 
-import { SiteLayout } from "../../components/SiteLayout";
-import { getNavigation, getSiteConfig } from "../../lib/api";
-import { rethrowAsNotFound } from "../../lib/notFound";
-import { siteMetadata } from "../../lib/seo";
-import { siteCodes, siteMap } from "../../lib/site";
-import type { NavigationNode, PublicSiteConfigResponse } from "../../lib/types";
+import { SiteLayout } from "@/components/SiteLayout";
+import { getNavigation, getSiteConfig } from "@/lib/api";
+import { rethrowAsNotFound } from "@/lib/notFound";
+import { siteMetadata } from "@/lib/seo";
+import { siteCodes, siteMap } from "@/lib/site";
+import type { NavigationNode, PublicSiteConfigResponse } from "@/lib/types";
 
 const knownSiteCodes = new Set(siteCodes(siteMap));
 

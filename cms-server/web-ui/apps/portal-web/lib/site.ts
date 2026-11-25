@@ -35,7 +35,7 @@ export function normalizeHost(raw: string | null | undefined): string {
  */
 export function parseSiteMap(
   raw: string | null | undefined,
-  log: (message: string) => void = message => console.error(message)
+  log: (message: string) => void = (message) => console.error(message),
 ): SiteMap {
   if (!raw || !raw.trim()) {
     return {};
@@ -80,6 +80,15 @@ export function resolveSiteCode(host: string | null | undefined, map: SiteMap): 
 /** 映射里出现过的站点，去重排序后供 generateStaticParams 使用。 */
 export function siteCodes(map: SiteMap): string[] {
   return [...new Set(Object.values(map))].sort();
+}
+
+/** 构建期必须至少有一个有效站点，否则禁止生成无法服务已知 Host 的产物。 */
+export function requireSiteCodes(map: SiteMap): string[] {
+  const codes = siteCodes(map);
+  if (codes.length === 0) {
+    throw new Error("PORTAL_SITE_MAP 未配置或没有有效映射，无法生成站点静态参数");
+  }
+  return codes;
 }
 
 /** 本地直连验证：只有 localhost / 127.0.0.1（可含端口）走路径自带 siteCode 的放行分支。 */

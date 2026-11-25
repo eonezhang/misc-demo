@@ -5,10 +5,10 @@
  * 站点在映射里但公开配置返回 404（已停用或已删除）时同样返回 404，而不是 500。
  */
 
-import { getSiteConfig, isNotFound } from "./api";
-import { siteBaseUrl } from "./seo";
-import { siteCodes, siteMap } from "./site";
-import type { PublicSiteConfigResponse } from "./types";
+import { getSiteConfig, isNotFound } from "@/lib/api";
+import { siteBaseUrl } from "@/lib/seo";
+import { siteCodes, siteMap } from "@/lib/site";
+import type { PublicSiteConfigResponse } from "@/lib/types";
 
 const knownSiteCodes: ReadonlySet<string> = new Set(siteCodes(siteMap));
 

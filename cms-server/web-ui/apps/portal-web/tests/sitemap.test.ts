@@ -9,7 +9,7 @@ import {
   hasNextPage,
   MAX_PAGES,
   type SitemapArticle,
-} from "../lib/sitemap";
+} from "@/lib/sitemap";
 
 const ARTICLE_PUBLISHED_AT = "2026-01-02T03:04:05Z";
 
@@ -151,6 +151,54 @@ test("collectSitemapArticles stops at MAX_PAGES even when totalPages never ends"
     Array.from({ length: MAX_PAGES }, (_, index) => index),
   );
   assert.equal(articles.length, MAX_PAGES);
+});
+
+test("collectSitemapArticles bounds parallel page fetches and preserves page order", async () => {
+  let active = 0;
+  let maxActive = 0;
+
+  const articles = await collectSitemapArticles(
+    async (page) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise<void>((resolve) => setTimeout(resolve, page === 0 ? 0 : 10));
+      active -= 1;
+      return {
+        items: [{ slug: "post-" + page, publishedAt: ARTICLE_PUBLISHED_AT }],
+        totalPages: 4,
+      };
+    },
+    10,
+    2,
+  );
+
+  assert.equal(maxActive, 2);
+  assert.deepEqual(
+    articles.map((article) => article.slug),
+    ["post-0", "post-1", "post-2", "post-3"],
+  );
+});
+
+test("collectSitemapArticles follows a page count that grows after the first response", async () => {
+  const fetched: number[] = [];
+
+  const articles = await collectSitemapArticles(
+    async (page) => {
+      fetched.push(page);
+      return {
+        items: [{ slug: "post-" + page, publishedAt: ARTICLE_PUBLISHED_AT }],
+        totalPages: page === 0 ? 2 : 6,
+      };
+    },
+    10,
+    2,
+  );
+
+  assert.deepEqual(fetched, [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(
+    articles.map((article) => article.slug),
+    ["post-0", "post-1", "post-2", "post-3", "post-4", "post-5"],
+  );
 });
 
 test("buildRobotsTxt allows every crawler and advertises the sitemap only when a base exists", () => {

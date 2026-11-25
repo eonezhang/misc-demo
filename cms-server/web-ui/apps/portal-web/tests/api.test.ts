@@ -7,7 +7,7 @@ import {
   PublicApiError,
   type PublicFetch,
   type PublicFetchInit,
-} from "../lib/api";
+} from "@/lib/api";
 
 const BASE_URL = "http://api.test";
 
@@ -73,7 +73,7 @@ test("listArticles pages with the sitemap cache window", async () => {
   assert.deepEqual(result, page);
   assert.equal(
     calls[0]?.url,
-    "http://api.test/api/public/sites/huatian/articles?page=2&size=50&sort=-publishedAt"
+    "http://api.test/api/public/sites/huatian/articles?page=2&size=50&sort=-publishedAt",
   );
   assert.equal(calls[0]?.init.next?.revalidate, 600);
   assert.deepEqual(calls[0]?.init.next?.tags, ["site:huatian"]);
@@ -86,7 +86,7 @@ test("a 404 response becomes a PublicApiError reported as not found", async () =
     .getArticle("huatian", "gone")
     .then(
       () => null,
-      (reason: unknown) => reason
+      (reason: unknown) => reason,
     );
 
   assert.ok(error instanceof PublicApiError);
@@ -103,7 +103,7 @@ test("other non-2xx responses fail but are not reported as not found", async () 
     .getHomepage("huatian")
     .then(
       () => null,
-      (reason: unknown) => reason
+      (reason: unknown) => reason,
     );
 
   assert.ok(error instanceof PublicApiError);
@@ -121,7 +121,7 @@ test("network failures are wrapped with the request URL and the original cause",
     .getNavigation("huatian")
     .then(
       () => null,
-      (reason: unknown) => reason
+      (reason: unknown) => reason,
     );
 
   assert.ok(error instanceof PublicApiError);
@@ -141,7 +141,7 @@ test("the abort signal times out a hanging request", async () => {
     .getSiteConfig("huatian")
     .then(
       () => null,
-      (reason: unknown) => reason
+      (reason: unknown) => reason,
     );
 
   assert.ok(error instanceof PublicApiError);

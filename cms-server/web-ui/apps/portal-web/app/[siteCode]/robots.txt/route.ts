@@ -3,8 +3,8 @@ import {
   isKnownSite,
   loadPublicConfig,
   notFoundResponse,
-} from "../../../lib/publicRoute";
-import { buildRobotsTxt } from "../../../lib/sitemap";
+} from "@/lib/publicRoute";
+import { buildRobotsTxt } from "@/lib/sitemap";
 
 /** 与 sitemap 同窗口重建：robots 只随公开基址变化。 */
 export const revalidate = 600;

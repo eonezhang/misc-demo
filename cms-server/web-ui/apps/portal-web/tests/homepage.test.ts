@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleAnchorId, moduleHref, moduleTitle, toCardArticle } from "../lib/homepage";
-import type { NavigationNode, PublicArticleSummary } from "../lib/types";
+import { moduleAnchorId, moduleHref, moduleTitle, toCardArticle } from "@/lib/homepage";
+import type { NavigationNode, PublicArticleSummary } from "@/lib/types";
 
 const navigation: NavigationNode[] = [
   {

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AccessNotice } from "../../../../components/AccessNotice";
-import { ArticleCover } from "../../../../components/ArticleCover";
-import { JsonLd } from "../../../../components/JsonLd";
-import { Tag, categoryToTagTone } from "../../../../components/ui/Tag";
-import { getArticle, getSiteConfig } from "../../../../lib/api";
-import { resolveArticleBody } from "../../../../lib/articleView";
-import { formatPublishedAt } from "../../../../lib/format";
-import { rethrowAsNotFound } from "../../../../lib/notFound";
-import { articleJsonLd, articleMetadata, breadcrumbJsonLd, siteBaseUrl } from "../../../../lib/seo";
-import type { PublicArticleDetail, PublicSiteConfigResponse } from "../../../../lib/types";
+import { AccessNotice } from "@/components/AccessNotice";
+import { ArticleCover } from "@/components/ArticleCover";
+import { JsonLd } from "@/components/JsonLd";
+import { Tag, categoryToTagTone } from "@/components/ui/Tag";
+import { getArticle, getSiteConfig } from "@/lib/api";
+import { resolveArticleBody } from "@/lib/articleView";
+import { formatPublishedAt } from "@/lib/format";
+import { rethrowAsNotFound } from "@/lib/notFound";
+import { articleJsonLd, articleMetadata, breadcrumbJsonLd, siteBaseUrl } from "@/lib/seo";
+import type { PublicArticleDetail, PublicSiteConfigResponse } from "@/lib/types";
 
 export const revalidate = 300;
 

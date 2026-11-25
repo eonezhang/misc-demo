@@ -5,8 +5,8 @@
  * URL 拼接、XML 转义与分页决策，因此可以脱离 Next 运行时用 node:test 覆盖。
  */
 
-import { articlePath } from "./format";
-import { withoutTrailingSlashes } from "./url";
+import { articlePath } from "@/lib/format";
+import { withoutTrailingSlashes } from "@/lib/url";
 
 export type SitemapArticle = {
   slug: string;
@@ -21,6 +21,9 @@ export const SITEMAP_PAGE_SIZE = 50;
 
 /** 分页抓取的硬上限：后端 totalPages 异常时也不会无限翻页。 */
 export const MAX_PAGES = 100;
+
+/** sitemap 同时请求的公开列表页数，低于后端数据库连接池上限。 */
+export const SITEMAP_FETCH_CONCURRENCY = 5;
 
 /** 已经抓完第 page 页（0 起）后，是否还需要抓下一页。 */
 export function hasNextPage(
@@ -50,18 +53,45 @@ export type SitemapPage = {
 export async function collectSitemapArticles(
   listPage: (page: number, size: number) => Promise<SitemapPage>,
   maxPages: number = MAX_PAGES,
+  concurrency: number = SITEMAP_FETCH_CONCURRENCY,
 ): Promise<SitemapArticle[]> {
-  const articles: SitemapArticle[] = [];
-  let page = 0;
+  const firstPage = await listPage(0, SITEMAP_PAGE_SIZE);
+  let pageCount = hasNextPage(0, firstPage.totalPages, maxPages)
+    ? Math.min(firstPage.totalPages, maxPages)
+    : 1;
+  const pages: SitemapPage[] = new Array(pageCount);
+  pages[0] = firstPage;
+  let nextPage = 1;
+  let stopped = false;
 
-  for (;;) {
-    const response = await listPage(page, SITEMAP_PAGE_SIZE);
-    articles.push(...response.items);
-    if (!hasNextPage(page, response.totalPages, maxPages)) {
-      return articles;
+  const workerCount = Math.min(Math.max(1, Math.floor(concurrency)), Math.max(0, pageCount - 1));
+
+  async function fetchRemainingPages(): Promise<void> {
+    while (!stopped && nextPage < pageCount) {
+      const page = nextPage;
+      nextPage += 1;
+      try {
+        const response = await listPage(page, SITEMAP_PAGE_SIZE);
+        pages[page] = response;
+        if (hasNextPage(page, response.totalPages, maxPages)) {
+          pageCount = Math.max(pageCount, Math.min(response.totalPages, maxPages));
+        }
+      } catch (error) {
+        stopped = true;
+        throw error;
+      }
     }
-    page += 1;
   }
+
+  const results = await Promise.allSettled(
+    Array.from({ length: workerCount }, fetchRemainingPages),
+  );
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed?.status === "rejected") {
+    throw failed.reason;
+  }
+
+  return pages.flatMap((page) => page.items);
 }
 
 /** 在站点基址上拼绝对路径；基址为空时不产生地址。 */

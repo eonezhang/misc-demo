@@ -1,4 +1,4 @@
-import { serializeJsonLd } from "../lib/seo";
+import { serializeJsonLd } from "@/lib/seo";
 
 type JsonLdProps = {
   data: unknown;

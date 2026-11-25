@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { isNotFound } from "./api";
+import { isNotFound } from "@/lib/api";
 
 /**
  * 公开 API 的 404 映射为 Next 的 notFound()，其他失败继续抛出。

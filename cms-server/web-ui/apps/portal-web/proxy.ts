@@ -6,7 +6,7 @@ import {
   isPublicAssetPath,
   resolveSiteCode,
   siteMap,
-} from "./lib/site";
+} from "@/lib/site";
 
 /**
  * 把 Host 映射成内部 siteCode 路径。

@@ -64,10 +64,10 @@ docker compose -f docker-compose.dev.yml up -d cms-dev-portal-nginx
 
 ### Host → Site 映射
 
-| Host | siteCode | 站点名 |
-| --- | --- | --- |
-| `huatian.example.test` | `huatian` | 花田日和 |
-| `demo-news.example.test` | `demo-news` | 城市观察 |
+| Host                       | siteCode      | 站点名   |
+| -------------------------- | ------------- | -------- |
+| `huatian.example.test`     | `huatian`     | 花田日和 |
+| `demo-news.example.test`   | `demo-news`   | 城市观察 |
 | `demo-travel.example.test` | `demo-travel` | 慢行地图 |
 
 未知 Host 返回 404。
@@ -117,13 +117,17 @@ http://localhost:3000/huatian/sitemap.xml
 cd web-ui
 pnpm --filter @cms/portal-web test
 pnpm --filter @cms/portal-web typecheck
-pnpm --filter @cms/portal-web build
+PORTAL_SITE_MAP='{"huatian.example.test":"huatian","demo-news.example.test":"demo-news","demo-travel.example.test":"demo-travel"}' \
+  PORTAL_API_BASE_URL=http://localhost:38080 \
+  pnpm --filter @cms/portal-web build
 pnpm --filter @cms/portal-web lint
 ```
+
+构建会静态读取公开 API，因此运行生产构建前需先启动后端 dev 服务。
 
 ## 6. 开发期已知行为
 
 - canonical 与 `og:url` 使用种子配置的 `sitePublicBaseUrl`（如 `https://huatian.example.test`），不是本地访问地址；这是预期行为。
 - 种子里的 `mediaAccessPrefix` 是 `https://localhost:8081/uploads`，本地证书或文件缺失时图片可能裂图；封面有 SVG 占位回退。
 - `/assets/**` 与 `/favicon.ico` 不参与 Host 重写，这样共享的回退图在所有子域名下都能加载。
-- `.env.development` 只在 `next dev` 生效。`next build` / `next start` 需要提供 `PORTAL_SITE_MAP` 和 `PORTAL_API_BASE_URL`；站点静态参数在构建期由 site map 生成，新增站点需更新映射并重新构建。
+- `.env.development` 只在 `next dev` 生效。`next build` / `next start` 需要提供 `PORTAL_SITE_MAP` 和 `PORTAL_API_BASE_URL`；缺少有效站点映射时构建会失败，避免生成无法响应已知 Host 的空产物。站点静态参数在构建期由 site map 生成，新增站点需更新映射并重新构建。

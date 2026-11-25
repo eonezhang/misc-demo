@@ -13,8 +13,8 @@ import type {
   PublicArticleSummary,
   PublicHomepageResponse,
   PublicSiteConfigResponse,
-} from "./types";
-import { withoutTrailingSlashes } from "./url";
+} from "@/lib/types";
+import { withoutTrailingSlashes } from "@/lib/url";
 
 const DEFAULT_TIMEOUT_MS = 5_000;
 /** 没有拿到 HTTP 响应（网络失败或超时）时使用的状态码。 */
@@ -96,7 +96,7 @@ export function createPublicApi(options: PublicApiOptions) {
       return readJson<PublicSiteConfigResponse>(
         sitePath(siteCode) + "/config",
         PAGE_REVALIDATE_SECONDS,
-        ["site:" + siteCode]
+        ["site:" + siteCode],
       );
     },
 
@@ -104,7 +104,7 @@ export function createPublicApi(options: PublicApiOptions) {
       return readJson<NavigationNode[]>(
         sitePath(siteCode) + "/navigation",
         PAGE_REVALIDATE_SECONDS,
-        ["site:" + siteCode]
+        ["site:" + siteCode],
       );
     },
 
@@ -112,7 +112,7 @@ export function createPublicApi(options: PublicApiOptions) {
       return readJson<PublicHomepageResponse>(
         sitePath(siteCode) + "/homepage",
         PAGE_REVALIDATE_SECONDS,
-        ["site:" + siteCode]
+        ["site:" + siteCode],
       );
     },
 
@@ -120,13 +120,13 @@ export function createPublicApi(options: PublicApiOptions) {
       return readJson<PublicArticleDetail>(
         sitePath(siteCode) + "/articles/" + encodeURIComponent(slug),
         PAGE_REVALIDATE_SECONDS,
-        ["site:" + siteCode, "article:" + siteCode + ":" + slug]
+        ["site:" + siteCode, "article:" + siteCode + ":" + slug],
       );
     },
 
     listArticles(
       siteCode: string,
-      { page = 0, size = 20 }: { page?: number; size?: number } = {}
+      { page = 0, size = 20 }: { page?: number; size?: number } = {},
     ): Promise<PageResponse<PublicArticleSummary>> {
       const query = new URLSearchParams({
         page: String(page),
@@ -136,7 +136,7 @@ export function createPublicApi(options: PublicApiOptions) {
       return readJson<PageResponse<PublicArticleSummary>>(
         sitePath(siteCode) + "/articles?" + query.toString(),
         SITEMAP_REVALIDATE_SECONDS,
-        ["site:" + siteCode]
+        ["site:" + siteCode],
       );
     },
   };
@@ -177,7 +177,7 @@ export function getArticle(siteCode: string, slug: string): Promise<PublicArticl
 
 export function listArticles(
   siteCode: string,
-  options?: { page?: number; size?: number }
+  options?: { page?: number; size?: number },
 ): Promise<PageResponse<PublicArticleSummary>> {
   return applicationClient().listArticles(siteCode, options);
 }

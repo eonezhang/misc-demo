@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 
-import { ArticleCard } from "../../components/ArticleCard";
-import { StatePanel } from "../../components/ui/StatePanel";
-import { getHomepage, getNavigation, getSiteConfig } from "../../lib/api";
-import { moduleAnchorId, moduleTitle, toCardArticle } from "../../lib/homepage";
-import { rethrowAsNotFound } from "../../lib/notFound";
-import { homeMetadata, siteBaseUrl } from "../../lib/seo";
-import { siteCodes, siteMap } from "../../lib/site";
+import { ArticleCard } from "@/components/ArticleCard";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { getHomepage, getNavigation, getSiteConfig } from "@/lib/api";
+import { moduleAnchorId, moduleTitle, toCardArticle } from "@/lib/homepage";
+import { rethrowAsNotFound } from "@/lib/notFound";
+import { homeMetadata, siteBaseUrl } from "@/lib/seo";
+import { requireSiteCodes, siteMap } from "@/lib/site";
 import type {
   HomepageModule,
   NavigationNode,
   PublicHomepageResponse,
   PublicSiteConfigResponse,
-} from "../../lib/types";
+} from "@/lib/types";
 
 export const dynamicParams = false;
 export const revalidate = 300;
 
 // oxlint-disable-next-line react/only-export-components -- Next.js 要求页面同时导出 generateStaticParams。
 export function generateStaticParams() {
-  return siteCodes(siteMap).map((siteCode) => ({ siteCode }));
+  return requireSiteCodes(siteMap).map((siteCode) => ({ siteCode }));
 }
 
 type SitePageProps = {

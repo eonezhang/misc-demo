@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import type { PublicSiteConfigResponse } from "../lib/types";
-import { BrandMark } from "./ui/BrandMark";
+import type { PublicSiteConfigResponse } from "@/lib/types";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 type SiteFooterProps = {
   config: PublicSiteConfigResponse;

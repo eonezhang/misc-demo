@@ -1,12 +1,16 @@
-'use client';
+"use client";
 
-import React from 'react';
-import Link from 'next/link';
-import { Lock } from 'lucide-react';
-import { Tag } from './ui/Tag';
-import { articlePath, formatPublishedAt } from '../lib/format';
-import { applyImageFallback, articleFallbackImage } from '../lib/imageFallback';
-import type { CardArticle } from '../lib/homepage';
+import React from "react";
+import Link from "next/link";
+import { Lock } from "lucide-react";
+import { Tag } from "@/components/ui/Tag";
+import { articlePath, formatPublishedAt } from "@/lib/format";
+import {
+  applyImageFallback,
+  articleFallbackImage,
+  resolveArticleCoverSource,
+} from "@/lib/imageFallback";
+import type { CardArticle } from "@/lib/homepage";
 
 interface ArticleCardProps {
   article: CardArticle;
@@ -20,9 +24,10 @@ const SubscribedMark: React.FC = () => (
 );
 
 export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({ article }) {
-  const isSubscribed = article.accessPolicy === 'SUBSCRIBED';
-  const formattedDate = formatPublishedAt(article.publishedAt, 'short');
+  const isSubscribed = article.accessPolicy === "SUBSCRIBED";
+  const formattedDate = formatPublishedAt(article.publishedAt, "short");
   const href = articlePath(article.slug);
+  const coverSrc = resolveArticleCoverSource(article.coverMediaUrl, article.columnCode);
 
   const meta = (
     <div className="flex items-center gap-[var(--spacing-12)] text-xs text-ink-tertiary tabular-nums">
@@ -40,22 +45,24 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({ a
         aria-hidden="true"
         className="block aspect-[16/10] rounded-xl overflow-hidden bg-sunken border border-thumb-border"
       >
-        {article.coverMediaUrl ? (
-          <img
-            src={article.coverMediaUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={event => applyImageFallback(event.currentTarget, articleFallbackImage(article.columnCode))}
-            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-          />
-        ) : null}
+        <img
+          src={coverSrc}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={(event) =>
+            applyImageFallback(event.currentTarget, articleFallbackImage(article.columnCode))
+          }
+          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+        />
       </Link>
 
       <div className="flex flex-col gap-[var(--spacing-6)] flex-1">
         {article.columnCode && (
           <div className="mb-[var(--spacing-2)]">
-            <Tag tone="coral" size="sm">{article.columnCode}</Tag>
+            <Tag tone="coral" size="sm">
+              {article.columnCode}
+            </Tag>
           </div>
         )}
         <Link href={href} className="block">
@@ -64,11 +71,16 @@ export const ArticleCard = React.memo<ArticleCardProps>(function ArticleCard({ a
           </h3>
         </Link>
         {article.summary ? (
-          <p className="text-sm text-ink-secondary leading-relaxed line-clamp-3">{article.summary}</p>
+          <p className="text-sm text-ink-secondary leading-relaxed line-clamp-3">
+            {article.summary}
+          </p>
         ) : null}
         {article.tags.length > 0 && (
           <p className="text-xs text-ink-tertiary truncate mt-[var(--spacing-4)]">
-            {article.tags.slice(0, 3).map(tag => `#${tag.name}`).join('  ')}
+            {article.tags
+              .slice(0, 3)
+              .map((tag) => `#${tag.name}`)
+              .join("  ")}
           </p>
         )}
         <div className="mt-auto pt-[var(--spacing-8)]">{meta}</div>

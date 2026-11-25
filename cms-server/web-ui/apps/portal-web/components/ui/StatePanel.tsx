@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 
 interface StatePanelProps {
   title: string;
@@ -9,6 +9,10 @@ interface StatePanelProps {
 export const StatePanel: React.FC<StatePanelProps> = ({ title, description }) => (
   <div className="max-w-md mx-auto py-[var(--spacing-96)] text-center">
     <h2 className="text-xl font-semibold text-ink">{title}</h2>
-    {description ? <p className="mt-[var(--spacing-8)] text-md text-ink-secondary leading-relaxed">{description}</p> : null}
+    {description ? (
+      <p className="mt-[var(--spacing-8)] text-md text-ink-secondary leading-relaxed">
+        {description}
+      </p>
+    ) : null}
   </div>
 );

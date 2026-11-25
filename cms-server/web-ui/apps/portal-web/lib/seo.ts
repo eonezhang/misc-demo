@@ -9,10 +9,10 @@
 
 import type { Metadata } from "next";
 
-import { articlePath } from "./format";
-import { nonBlank } from "./text";
-import type { PublicArticleSeo, PublicSiteConfigResponse } from "./types";
-import { withoutTrailingSlashes } from "./url";
+import { articlePath } from "@/lib/format";
+import { nonBlank } from "@/lib/text";
+import type { PublicArticleSeo, PublicSiteConfigResponse } from "@/lib/types";
+import { withoutTrailingSlashes } from "@/lib/url";
 
 /** 只声明生成 SEO 输出真正需要的字段；PublicArticleDetail 可直接传入。 */
 export type SeoArticle = {

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import type { NavigationNode, PublicSiteConfigResponse } from "../lib/types";
-import { SiteFooter } from "./SiteFooter";
-import { SiteHeader } from "./SiteHeader";
+import type { NavigationNode, PublicSiteConfigResponse } from "@/lib/types";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 
 type SiteLayoutProps = {
   config: PublicSiteConfigResponse;

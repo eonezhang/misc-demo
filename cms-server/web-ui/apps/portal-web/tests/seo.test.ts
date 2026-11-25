@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type {
-  PublicSiteConfigResponse,
-  SiteConfigConfigured,
-  SiteConfigValues,
-} from "../lib/types";
+import type { PublicSiteConfigResponse, SiteConfigConfigured, SiteConfigValues } from "@/lib/types";
 import {
   articleJsonLd,
   articleMetadata,
@@ -15,7 +11,7 @@ import {
   siteBaseUrl,
   siteMetadata,
   type SeoArticle,
-} from "../lib/seo";
+} from "@/lib/seo";
 
 function siteConfig(
   overrides: {

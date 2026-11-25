@@ -19,12 +19,12 @@
     --ds-dark-bg-raised: #262c28;
     --ds-dark-bg-sunken: #171c19;
     --ds-dark-bg-input: #171c19;
-    --ds-dark-bg-header: rgba(21,25,23,0.94);
+    --ds-dark-bg-header: rgba(21, 25, 23, 0.94);
     --ds-dark-bg-mark-bar: #2a1512;
-    --ds-dark-surface-hover: rgba(255,255,255,0.045);
+    --ds-dark-surface-hover: rgba(255, 255, 255, 0.045);
     --ds-dark-surface-selected: #242a26;
     --ds-dark-surface-disabled: #232825;
-    --ds-dark-thumb-border: rgba(255,255,255,0.08);
+    --ds-dark-thumb-border: rgba(255, 255, 255, 0.08);
     --ds-dark-border-subtle: #343b36;
     --ds-dark-border-strong: #4c554e;
     --ds-dark-border-input: #3f4841;
@@ -39,10 +39,10 @@
     --ds-dark-ink-inverse: #151917;
     --ds-dark-accent: #f09380;
     --ds-dark-accent-hover: #ffab99;
-    --ds-dark-accent-subtle: rgba(240,147,128,0.12);
+    --ds-dark-accent-subtle: rgba(240, 147, 128, 0.12);
     --ds-dark-on-accent: #2a1512;
     --ds-dark-focus-ring: #f09380;
-    --ds-dark-focus-halo: rgba(240,147,128,0.4);
+    --ds-dark-focus-halo: rgba(240, 147, 128, 0.4);
     --ds-dark-success: #6fcf9f;
     --ds-dark-success-surface: #1d3a2e;
     --ds-dark-success-ink: #96dcb9;
@@ -75,19 +75,19 @@
     --ds-dark-aux-blue-ink: #a8d0f5;
     --ds-dark-aux-pink: #3a2530;
     --ds-dark-aux-pink-ink: #f4b9ce;
-    --ds-dark-overlay: rgba(0,0,0,0.62);
-    --ds-dark-overlay-soft: rgba(0,0,0,0.48);
+    --ds-dark-overlay: rgba(0, 0, 0, 0.62);
+    --ds-dark-overlay-soft: rgba(0, 0, 0, 0.48);
     --ds-dark-tooltip-bg: #3a423d;
     --ds-dark-tooltip-ink: #f3f4ef;
     --ds-dark-skeleton-base: #242a26;
     --ds-dark-skeleton-shine: #2e3531;
 
     --ds-dark-shadow-e0: none;
-    --ds-dark-shadow-e1: 0 1px 2px rgba(0,0,0,0.32);
-    --ds-dark-shadow-e2: 0 6px 16px rgba(0,0,0,0.36);
-    --ds-dark-shadow-e3: 0 14px 38px rgba(0,0,0,0.34);
-    --ds-dark-shadow-e4: 0 24px 60px rgba(0,0,0,0.48);
-    --ds-dark-shadow-accent: 0 8px 18px rgba(240,147,128,0.15);
+    --ds-dark-shadow-e1: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --ds-dark-shadow-e2: 0 6px 16px rgba(0, 0, 0, 0.36);
+    --ds-dark-shadow-e3: 0 14px 38px rgba(0, 0, 0, 0.34);
+    --ds-dark-shadow-e4: 0 24px 60px rgba(0, 0, 0, 0.48);
+    --ds-dark-shadow-accent: 0 8px 18px rgba(240, 147, 128, 0.15);
   }
 
   /* 显式选择深色（属性由主题脚本写入）-------------------------------- */

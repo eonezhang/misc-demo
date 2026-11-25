@@ -1,9 +1,9 @@
 import Link from "next/link";
 
-import { moduleHref } from "../lib/homepage";
-import type { NavigationNode, PublicSiteConfigResponse } from "../lib/types";
-import { cn } from "../lib/cn";
-import { BrandMark } from "./ui/BrandMark";
+import { moduleHref } from "@/lib/homepage";
+import type { NavigationNode, PublicSiteConfigResponse } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 type SiteHeaderProps = {
   config: PublicSiteConfigResponse;

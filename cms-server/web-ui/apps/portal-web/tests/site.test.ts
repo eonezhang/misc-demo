@@ -7,9 +7,10 @@ import {
   isPublicAssetPath,
   normalizeHost,
   parseSiteMap,
+  requireSiteCodes,
   resolveSiteCode,
   siteCodes,
-} from "../lib/site";
+} from "@/lib/site";
 
 const map = parseSiteMap(
   JSON.stringify({
@@ -17,7 +18,7 @@ const map = parseSiteMap(
     "demo-news.example.test": "demo-news",
     "demo-travel.example.test": "demo-travel",
     "shared-one.example.test": "huatian",
-  })
+  }),
 );
 
 test("normalizeHost strips port, lowercases, trims and drops the trailing dot", () => {
@@ -56,23 +57,38 @@ test("parseSiteMap drops non-string values instead of breaking the map", () => {
 
 test("parseSiteMap degrades malformed JSON to an empty map with exactly one error log", () => {
   const logs: string[] = [];
-  const parsed = parseSiteMap("{not json", message => logs.push(message));
+  const parsed = parseSiteMap("{not json", (message) => logs.push(message));
   assert.deepEqual(parsed, {});
   assert.equal(logs.length, 1);
 });
 
 test("parseSiteMap rejects non-object JSON payloads", () => {
   const logs: string[] = [];
-  assert.deepEqual(parseSiteMap("[]", message => logs.push(message)), {});
-  assert.deepEqual(parseSiteMap("null", message => logs.push(message)), {});
+  assert.deepEqual(
+    parseSiteMap("[]", (message) => logs.push(message)),
+    {},
+  );
+  assert.deepEqual(
+    parseSiteMap("null", (message) => logs.push(message)),
+    {},
+  );
   assert.equal(logs.length, 2);
 });
 
 test("parseSiteMap treats an absent value as an empty map without logging", () => {
   const logs: string[] = [];
-  assert.deepEqual(parseSiteMap(undefined, message => logs.push(message)), {});
-  assert.deepEqual(parseSiteMap("", message => logs.push(message)), {});
-  assert.deepEqual(parseSiteMap("   ", message => logs.push(message)), {});
+  assert.deepEqual(
+    parseSiteMap(undefined, (message) => logs.push(message)),
+    {},
+  );
+  assert.deepEqual(
+    parseSiteMap("", (message) => logs.push(message)),
+    {},
+  );
+  assert.deepEqual(
+    parseSiteMap("   ", (message) => logs.push(message)),
+    {},
+  );
   assert.equal(logs.length, 0);
 });
 
@@ -84,6 +100,11 @@ test("resolveSiteCode returns undefined for unknown and empty hosts", () => {
 test("siteCodes lists each site once for static params", () => {
   assert.deepEqual(siteCodes(map), ["demo-news", "demo-travel", "huatian"]);
   assert.deepEqual(siteCodes({}), []);
+});
+
+test("requireSiteCodes rejects an empty build-time map", () => {
+  assert.throws(() => requireSiteCodes({}), /PORTAL_SITE_MAP/);
+  assert.deepEqual(requireSiteCodes(map), ["demo-news", "demo-travel", "huatian"]);
 });
 
 test("isLocalDevHost only accepts localhost and 127.0.0.1 with an optional port", () => {

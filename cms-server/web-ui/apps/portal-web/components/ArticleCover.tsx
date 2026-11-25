@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { articleFallbackImage } from "../lib/imageFallback";
+import { articleFallbackImage } from "@/lib/imageFallback";
 
 type ArticleCoverProps = {
   src: string | null;

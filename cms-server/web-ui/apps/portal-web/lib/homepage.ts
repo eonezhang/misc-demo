@@ -3,7 +3,12 @@
  * 纯函数，便于用 node:test 覆盖；页面层只负责排版。
  */
 
-import type { AccessPolicy, HomepageModule, NavigationNode, PublicArticleSummary } from "./types";
+import type {
+  AccessPolicy,
+  HomepageModule,
+  NavigationNode,
+  PublicArticleSummary,
+} from "@/lib/types";
 
 const TYPE_LABELS: Readonly<Record<string, string>> = {
   FEATURED: "精选",

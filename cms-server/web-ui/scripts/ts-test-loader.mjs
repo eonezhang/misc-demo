@@ -1,17 +1,17 @@
-import { existsSync, statSync } from 'node:fs';
-import { registerHooks } from 'node:module';
-import { dirname, resolve as resolvePath } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { dirname, resolve as resolvePath } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const CANDIDATE_SUFFIXES = [
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.js',
-  '.mjs',
-  '/index.ts',
-  '/index.tsx',
-  '/index.js',
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".js",
+  ".mjs",
+  "/index.ts",
+  "/index.tsx",
+  "/index.js",
 ];
 
 function tryResolveFile(basePath) {
@@ -29,21 +29,42 @@ function tryResolveFile(basePath) {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith('./') || specifier.startsWith('../')) {
-      const parentDir = context.parentURL ? dirname(fileURLToPath(context.parentURL)) : process.cwd();
+    if (specifier.startsWith("./") || specifier.startsWith("../")) {
+      const parentDir = context.parentURL
+        ? dirname(fileURLToPath(context.parentURL))
+        : process.cwd();
       const hit = tryResolveFile(resolvePath(parentDir, specifier));
       if (hit) {
         return nextResolve(hit, context);
       }
-    } else if (specifier.startsWith('@/') && context.parentURL) {
-      const parentPath = fileURLToPath(context.parentURL);
-      const srcIndex = parentPath.lastIndexOf('/src/');
-      if (srcIndex !== -1) {
-        const srcRoot = parentPath.slice(0, srcIndex + 4);
-        const hit = tryResolveFile(resolvePath(srcRoot, specifier.slice(2)));
-        if (hit) {
-          return nextResolve(hit, context);
+    } else if (specifier.startsWith("@/") && context.parentURL) {
+      let currentDir = dirname(fileURLToPath(context.parentURL));
+
+      while (true) {
+        const tsconfigPath = resolvePath(currentDir, "tsconfig.json");
+        if (existsSync(tsconfigPath)) {
+          try {
+            const tsconfig = JSON.parse(readFileSync(tsconfigPath, "utf8"));
+            const targets = tsconfig.compilerOptions?.paths?.["@/*"];
+            if (Array.isArray(targets)) {
+              for (const target of targets) {
+                const aliasedPath = target.replace("*", specifier.slice(2));
+                const hit = tryResolveFile(resolvePath(currentDir, aliasedPath));
+                if (hit) {
+                  return nextResolve(hit, context);
+                }
+              }
+            }
+          } catch {
+            // Continue to a parent tsconfig if this one cannot be parsed.
+          }
         }
+
+        const parentDir = dirname(currentDir);
+        if (parentDir === currentDir) {
+          break;
+        }
+        currentDir = parentDir;
       }
     }
     return nextResolve(specifier, context);

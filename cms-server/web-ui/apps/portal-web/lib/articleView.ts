@@ -6,8 +6,8 @@
  * bodyMarkdown 从不参与展示：门户只渲染后端净化过的 bodyHtml。
  */
 
-import { nonBlank } from "./text";
-import type { AccessPolicy } from "./types";
+import { nonBlank } from "@/lib/text";
+import type { AccessPolicy } from "@/lib/types";
 
 export type ArticleBodyInput = {
   readonly bodyHtml?: string | null;

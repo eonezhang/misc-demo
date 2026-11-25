@@ -1,11 +1,11 @@
-import { listArticles } from "../../../lib/api";
+import { listArticles } from "@/lib/api";
 import {
   configuredBaseUrl,
   isKnownSite,
   loadPublicConfig,
   notFoundResponse,
-} from "../../../lib/publicRoute";
-import { buildSitemap, collectSitemapArticles } from "../../../lib/sitemap";
+} from "@/lib/publicRoute";
+import { buildSitemap, collectSitemapArticles } from "@/lib/sitemap";
 
 /** sitemap 每 600 秒重建；站点停用后的可见窗口由此限制（见 ADR-0016）。 */
 export const revalidate = 600;

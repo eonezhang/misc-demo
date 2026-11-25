@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { resolveArticleBody } from "../lib/articleView";
+import { resolveArticleBody } from "@/lib/articleView";
 
 test("a readable article renders bodyHtml as the full body", () => {
   const body = resolveArticleBody({
