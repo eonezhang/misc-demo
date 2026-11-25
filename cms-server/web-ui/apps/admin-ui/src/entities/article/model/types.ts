@@ -58,6 +58,11 @@ export interface ActiveRevision extends ArticleContentVersion {
   lastModifiedByUsername?: string | null;
 }
 
+export interface ArticleResourceWarning {
+  code: string;
+  mediaId?: number | null;
+}
+
 export interface AdminArticle {
   id: number;
   siteCode: string;
@@ -75,9 +80,12 @@ export interface AdminArticle {
   publicationState: PublicationState;
   reviewState: ReviewState;
   publishAt: string | null;
+  hasActiveRevision: boolean;
+  slugImmutable: boolean;
   authorId: number;
   authorUsername: string;
   version: number;
+  warnings: ArticleResourceWarning[];
   submissionWarnings: string[];
   seo?: ArticleSeo;
   createdAt: string;
@@ -89,7 +97,6 @@ export interface AdminArticle {
   pendingPublishAt?: string | null;
   pendingRevisionReviewState?: ReviewState | null;
   publicationType?: PublicationType | null;
-  slugImmutable?: boolean;
 }
 
 export interface ArticleFieldDiff {

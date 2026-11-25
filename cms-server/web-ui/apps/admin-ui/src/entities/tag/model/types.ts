@@ -6,3 +6,8 @@ export interface TagItem {
   referencedCount: number;
   version: number;
 }
+
+export interface TagVocabulary {
+  items: TagItem[];
+  maxTagsPerArticle: number;
+}

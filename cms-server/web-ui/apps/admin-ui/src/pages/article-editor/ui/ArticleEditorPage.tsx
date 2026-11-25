@@ -10,19 +10,21 @@ import {
 import { useGetColumnsQuery, type ColumnItem } from '../../../entities/column';
 import type { MediaItem } from '../../../entities/media';
 import { useSession } from '../../../entities/session';
-import { useGetTagsQuery, type TagItem } from '../../../entities/tag';
-import { errorMessage, isApiError } from '../../../shared/api';
+import { useGetTagVocabularyQuery, type TagItem } from '../../../entities/tag';
+import { errorMessage } from '../../../shared/api';
 import { useErrorToast, useToasts } from '../../../shared/ui';
-import { deriveEditorPermissions } from '../model/editorPermissions';
+import {
+  DEFAULT_MAX_TAGS_PER_ARTICLE,
+  editorArticleKey,
+  formatDraftSaveError,
+  formatDraftSubmitError,
+} from '../model/articleDraftWorkspace';
 import type { MediaPickerTarget } from '../model/types';
-import { useArticleForm } from '../model/useArticleForm';
-import { useEditorArticle } from '../model/useEditorArticle';
+import { useArticleDraftWorkspace } from '../model/useArticleDraftWorkspace';
 import { ArticleEditorView } from './ArticleEditorView';
 
 const EMPTY_COLUMNS: ColumnItem[] = [];
 const EMPTY_TAGS: TagItem[] = [];
-
-const articleKey = (siteCode: string, articleId: number) => `${siteCode}:${articleId}`;
 
 export const ArticleEditorPage: React.FC = () => {
   const { currentSite, identity } = useSession();
@@ -32,18 +34,22 @@ export const ArticleEditorPage: React.FC = () => {
   const articleId = Number.isNaN(parsedId) ? undefined : parsedId;
   const navigate = useNavigate();
   const { toasts, addToast, dismissToast } = useToasts();
-  const form = useArticleForm();
 
   const { currentData: columns = EMPTY_COLUMNS, error: columnsError } = useGetColumnsQuery(currentSite);
-  const { currentData: existingTags = EMPTY_TAGS, error: tagsError } = useGetTagsQuery(currentSite);
-  const { article, fetched, error: articleError, remember } = useEditorArticle(currentSite, articleId);
+  const { currentData: tagVocabulary, error: tagsError } = useGetTagVocabularyQuery(currentSite);
+  const existingTags = tagVocabulary?.items ?? EMPTY_TAGS;
+  const maxTagsPerArticle = tagVocabulary?.maxTagsPerArticle ?? DEFAULT_MAX_TAGS_PER_ARTICLE;
+
+  const { article, articleError, form, permissions, remember } = useArticleDraftWorkspace(
+    currentSite,
+    articleId,
+    isNew,
+    identity,
+    maxTagsPerArticle
+  );
   useErrorToast(columnsError, '加载栏目失败', addToast);
   useErrorToast(tagsError, '加载标签失败', addToast);
   useErrorToast(articleError, '加载文章详情失败', addToast);
-
-  if (fetched && articleId !== undefined && fetched.id === articleId) {
-    form.hydrate(articleKey(currentSite, articleId), fetched);
-  }
 
   const [diffOpen, setDiffOpen] = useState(false);
   const {
@@ -61,7 +67,7 @@ export const ArticleEditorPage: React.FC = () => {
 
   const handleAddTag = (tagName: string) => {
     if (form.addTag(tagName) === 'limit') {
-      addToast('warning', '文章标签已达到上限 (10个)');
+      addToast('warning', `文章标签已达到本站上限 (${maxTagsPerArticle}个)`);
     }
   };
 
@@ -86,7 +92,7 @@ export const ArticleEditorPage: React.FC = () => {
       if (isNew) {
         const created = await createArticle({ siteCode: currentSite, payload }).unwrap();
         remember(created);
-        form.replaceWith(articleKey(currentSite, created.id), created);
+        form.replaceWith(editorArticleKey(currentSite, created.id), created);
         addToast('success', '草稿创建成功');
         navigate(`/articles/${created.id}/edit`);
       } else {
@@ -96,15 +102,11 @@ export const ArticleEditorPage: React.FC = () => {
           payload: { expectedVersion: form.expectedVersion, ...payload },
         }).unwrap();
         remember(updated);
-        form.setExpectedVersion(updated.version);
+        form.replaceWith(editorArticleKey(currentSite, updated.id), updated);
         addToast('success', `保存成功 (版本推进至 v${updated.version})`);
       }
     } catch (err: unknown) {
-      if (isApiError(err) && err.status === 409) {
-        addToast('error', `版本冲突 (409)：文章已被 ${err.problem?.lastModifiedBy || '他人'} 修改，当前最新版本为 v${err.problem?.currentVersion}`);
-      } else {
-        addToast('error', errorMessage(err, '保存失败'));
-      }
+      addToast('error', formatDraftSaveError(err));
     }
   };
 
@@ -120,14 +122,10 @@ export const ArticleEditorPage: React.FC = () => {
         payload: { expectedVersion: form.expectedVersion, note: note.trim() || undefined },
       }).unwrap();
       remember(sub);
-      form.setExpectedVersion(sub.version);
+      form.replaceWith(editorArticleKey(currentSite, sub.id), sub);
       addToast('success', '文章已成功提交进入审校流程');
     } catch (err: unknown) {
-      if (isApiError(err) && err.code === 'SUBMISSION_PROBLEMS') {
-        addToast('error', `提审未通过检查：${err.problem?.detail || '请检查栏目与媒体引用'}`);
-      } else {
-        addToast('error', errorMessage(err, '提审失败'));
-      }
+      addToast('error', formatDraftSubmitError(err));
     }
   };
 
@@ -151,7 +149,7 @@ export const ArticleEditorPage: React.FC = () => {
       columns={columns}
       existingTags={existingTags}
       form={form}
-      permissions={deriveEditorPermissions(article, isNew, identity)}
+      permissions={permissions}
       diffOpen={diffOpen}
       articleDiff={diffQueryError ? null : articleDiff ?? null}
       diffLoading={diffLoading}

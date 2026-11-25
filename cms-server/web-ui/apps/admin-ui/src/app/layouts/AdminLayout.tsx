@@ -32,7 +32,7 @@ export const AdminLayout: React.FC = () => {
   };
 
   if (loading) {
-    return <LoadingState message="正在检查登录状态" fullScreen />;
+    return <LoadingState message="正在检查登录状态" appearance="console" fullScreen />;
   }
 
   if (!identity) {
@@ -66,8 +66,8 @@ export const AdminLayout: React.FC = () => {
           id="adminMain"
           className="mx-auto min-w-0 w-full max-w-[calc(var(--spacing)*1500)] px-[var(--layout-gutter-sm)] pb-[var(--spacing-64)] pt-[var(--spacing-24)] sm:px-[var(--layout-gutter)] sm:pt-[var(--spacing-32)]"
         >
-          <ErrorBoundary resetKey={pathname}>
-            <Suspense fallback={<LoadingState message="正在加载" />}>
+          <ErrorBoundary appearance="console" resetKey={pathname}>
+            <Suspense fallback={<LoadingState message="正在加载" appearance="console" />}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>

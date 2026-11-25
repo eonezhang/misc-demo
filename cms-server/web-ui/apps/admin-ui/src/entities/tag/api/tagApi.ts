@@ -1,5 +1,5 @@
 import { baseApi } from '../../../shared/api';
-import type { TagItem } from '../model/types';
+import type { TagItem, TagVocabulary } from '../model/types';
 
 interface TagResponse {
   id: number;
@@ -21,21 +21,32 @@ interface TagRef {
 
 const tagsPath = (siteCode: string) => `/sites/${encodeURIComponent(siteCode)}/tags`;
 
+function mapTagItems(items: TagResponse[]): TagItem[] {
+  return items.map(tag => ({
+    id: tag.id,
+    name: tag.name,
+    // Mirrors Tag.normalized() on the backend; the API does not return it.
+    normalizedName: tag.name.trim().toLowerCase(),
+    active: tag.enabled,
+    referencedCount: tag.referenceCount,
+    version: tag.version,
+  }));
+}
+
 // 标签的改名、合并、停用都会改变文章上的标签，因此同时失效 Article
 export const tagApi = baseApi.injectEndpoints({
   endpoints: builder => ({
     getTags: builder.query<TagItem[], string>({
       query: tagsPath,
-      transformResponse: (data: TagVocabularyResponse) =>
-        data.items.map(tag => ({
-          id: tag.id,
-          name: tag.name,
-          // Mirrors Tag.normalized() on the backend; the API does not return it.
-          normalizedName: tag.name.trim().toLowerCase(),
-          active: tag.enabled,
-          referencedCount: tag.referenceCount,
-          version: tag.version,
-        })),
+      transformResponse: (data: TagVocabularyResponse) => mapTagItems(data.items),
+      providesTags: ['Tag'],
+    }),
+    getTagVocabulary: builder.query<TagVocabulary, string>({
+      query: tagsPath,
+      transformResponse: (data: TagVocabularyResponse): TagVocabulary => ({
+        items: mapTagItems(data.items),
+        maxTagsPerArticle: data.maxTagsPerArticle,
+      }),
       providesTags: ['Tag'],
     }),
     createTag: builder.mutation<TagItem, { siteCode: string; name: string }>({
@@ -75,6 +86,7 @@ export const tagApi = baseApi.injectEndpoints({
 
 export const {
   useGetTagsQuery,
+  useGetTagVocabularyQuery,
   useCreateTagMutation,
   useRenameTagMutation,
   useMergeTagMutation,

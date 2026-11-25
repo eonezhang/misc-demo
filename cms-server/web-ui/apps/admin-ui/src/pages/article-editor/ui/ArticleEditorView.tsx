@@ -8,7 +8,7 @@ import { MediaPickerModal } from '../../../features/pick-media';
 import { formatDateTime } from '../../../shared/lib';
 import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
 import type { ArticleEditorPermissions, MediaPickerTarget } from '../model/types';
-import type { ArticleForm } from '../model/useArticleForm';
+import type { ArticleForm } from '../model/useArticleDraftWorkspace';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -270,12 +270,19 @@ export const ArticleEditorView: React.FC<ArticleEditorViewProps> = ({
             <div className="flex items-center justify-between gap-[var(--spacing-16)]">
               <h2 className="text-sm font-medium text-fg">当前线上版本</h2>
               <span className={ui.mono}>
-                {article.publishedVersion ? `v${article.publishedVersion.version}` : '未上线'}
+                {article.publishedVersion
+                  ? `v${article.publishedVersion.version}`
+                  : article.publicationState === 'PUBLISHED'
+                    ? '线上'
+                    : '未上线'}
               </span>
             </div>
             <div className="mt-[var(--spacing-8)] space-y-[var(--spacing-4)] text-meta text-fg-3">
               <div className="text-sm text-fg line-clamp-2">
-                {article.publishedVersion?.title || '当前没有对外可见内容'}
+                {article.publishedVersion?.title ||
+                  (article.publicationState === 'PUBLISHED'
+                    ? '当前线上 Article 仍保持上一版内容；在“查看版本差异”中比较详细快照'
+                    : '当前没有对外可见内容')}
               </div>
               <div>线上状态：{PUBLICATION_STATE_LABELS[article.publicationState] ?? '未上线'}</div>
               {article.publishedVersion?.lastModifiedBy && <div>最后修改人：{article.publishedVersion.lastModifiedBy}</div>}
@@ -415,7 +422,7 @@ export const ArticleEditorView: React.FC<ArticleEditorViewProps> = ({
 
             <div>
               <label className={ui.label}>
-                标签 <span className="font-normal text-fg-3 tabular-nums">{tags.length}/10</span>
+                标签 <span className="font-normal text-fg-3 tabular-nums">{tags.length}/{form.maxTags}</span>
               </label>
               <div className="flex items-center gap-[var(--spacing-8)]">
                 <input

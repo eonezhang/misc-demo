@@ -1,9 +1,10 @@
-export type { TagItem } from './model/types';
+export type { TagItem, TagVocabulary } from './model/types';
 export {
   tagApi,
   useCreateTagMutation,
   useDeactivateTagMutation,
   useDeleteTagMutation,
+  useGetTagVocabularyQuery,
   useGetTagsQuery,
   useMergeTagMutation,
   useRenameTagMutation,
