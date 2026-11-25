@@ -110,10 +110,10 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		if (updated == 0) {
 			throw conflict(article.siteId(), article.id(), expectedVersion);
 		}
-		int transitioned = revisions.transition(article.siteId(), article.id(), revision.reviewState().name(),
-				revision.submittedAt(), revision.active(), revision.submittedBy(), revision.submissionNote(),
-				revision.publishAt(), revision.version(), revision.updatedBy(), revision.updatedAt(),
-				expectedVersion);
+		int transitioned = revisions.transition(article.siteId(), article.id(), revision.id(),
+				revision.reviewState().name(), revision.submittedAt(), revision.active(), revision.submittedBy(),
+				revision.submissionNote(), revision.publishAt(), revision.version(), revision.updatedBy(),
+				revision.updatedAt(), expectedVersion);
 		if (transitioned == 0) {
 			throw conflict(article.siteId(), article.id(), expectedVersion);
 		}

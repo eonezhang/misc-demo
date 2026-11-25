@@ -1,20 +1,12 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
-
 import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
-import cn.tripcrm.cms.server.article.domain.ReviewConclusion;
 import cn.tripcrm.cms.server.article.domain.ReviewReason;
-import cn.tripcrm.cms.server.article.domain.ReviewRecord;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
-import cn.tripcrm.cms.server.article.domain.ReviewState;
-import cn.tripcrm.cms.server.article.domain.Revision;
+import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
-import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +16,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * 线上事实的两个终局动作（工单 10）：撤回与软删。
+ * 线上事实的终局与预约反悔动作（工单 10 / 16）：撤回、作废预约与软删。
  *
  * <p>撤回必须写理由，且落在只增不改的审核留痕里；撤回后这份内容回到草稿，
  * 重新上线必须再次走提审与认可，"曾经通过"不构成永久通行证。
@@ -33,23 +25,21 @@ import java.util.List;
 @Service
 public class ArticlePublicationService {
 
-	private final ArticleSiteAccess access;
-	private final ArticleRepository articles;
+	private final SiteContextAuthorizer authorizer;
+	private final ArticleTransitionPersistence persistence;
 	private final ReviewRecordRepository reviewRecords;
 	private final TagRepository tags;
 	private final ArticleSnapshotAssembler snapshots;
-	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
-	public ArticlePublicationService(ArticleSiteAccess access, ArticleRepository articles,
+	public ArticlePublicationService(SiteContextAuthorizer authorizer, ArticleTransitionPersistence persistence,
 			ReviewRecordRepository reviewRecords, TagRepository tags, ArticleSnapshotAssembler snapshots,
-			StaffAccountRepository accounts, Clock clock) {
-		this.access = access;
-		this.articles = articles;
+			Clock clock) {
+		this.authorizer = authorizer;
+		this.persistence = persistence;
 		this.reviewRecords = reviewRecords;
 		this.tags = tags;
 		this.snapshots = snapshots;
-		this.accounts = accounts;
 		this.clock = clock;
 	}
 
@@ -57,65 +47,32 @@ public class ArticlePublicationService {
 	@Transactional
 	public ArticleSnapshot withdraw(String siteCode, long actorId, long articleId, Long expectedVersion,
 			String rawReason) {
-		long expected = requireExpectedVersion(expectedVersion);
-		Site site = access.requirePermission(siteCode, actorId, Permission.ARTICLE_WITHDRAW);
+		long expected = persistence.requireExpectedVersion(expectedVersion);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_WITHDRAW);
 		ReviewReason reason = new ReviewReason(rawReason);
-		LoadedArticle loaded = requireArticle(site, articleId);
+		LoadedArticle loaded = persistence.requireArticle(site, articleId);
 
 		Instant now = Instant.now(clock);
-		Article withdrawn;
-		Revision reopened;
-		try {
-			withdrawn = loaded.article().withdraw(expected, actorId, now);
-			reopened = loaded.revision().reopenAfterWithdrawal(expected, actorId, now);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-
-		LoadedArticle saved;
-		try {
-			saved = articles.transition(withdrawn, reopened, expected);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
-				ReviewConclusion.WITHDRAW, reason.value(), loaded.revision().submissionNote(), now));
-		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId), List.of());
+		LoadedArticle.TransitionWithRecord outcome = persistence.guardingConflict(articleId,
+				() -> loaded.withdraw(reason, expected, actorId, now));
+		LoadedArticle saved = persistence.persistTransition(articleId, outcome.updated(), expected);
+		reviewRecords.append(outcome.record());
+		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));
 	}
 
-	/**
-	 * 作废预约：只清空预约时间，审核阶段仍是已通过，因此它不会被撤回、也不会错误地报告"内容已下线"。
-	 * 用于尚未上线的已通过内容反悔一次预约；到期时自动作废走同一个领域迁移。
-	 */
+	/** 作废待生效预约：清空预约时间并退回草稿，记录 SCHEDULE_VOIDED 留痕。 */
 	@Transactional
 	public ArticleSnapshot voidSchedule(String siteCode, long actorId, long articleId, Long expectedVersion) {
-		long expected = requireExpectedVersion(expectedVersion);
-		Site site = access.requirePermission(siteCode, actorId, Permission.ARTICLE_CANCEL_SCHEDULED_PUBLICATION);
-		LoadedArticle loaded = requireArticle(site, articleId);
-		if (loaded.revision().reviewState() != ReviewState.APPROVED) {
-			throw new ArticleDomainException.ScheduledPublicationNotPending(loaded.revision().reviewState(),
-					loaded.revision().publishAt() != null);
-		}
+		long expected = persistence.requireExpectedVersion(expectedVersion);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_CANCEL_SCHEDULED_PUBLICATION);
+		LoadedArticle loaded = persistence.requireArticle(site, articleId);
 
 		Instant now = Instant.now(clock);
-		Article advanced;
-		Revision voided;
-		try {
-			advanced = loaded.article().advanceVersion(expected, actorId, now);
-			voided = loaded.revision().voidSchedule(expected, actorId, now);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-
-		LoadedArticle saved;
-		try {
-			saved = articles.transition(advanced, voided, expected);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
-				ReviewConclusion.SCHEDULE_VOIDED, null, loaded.revision().submissionNote(), now));
-		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId), List.of());
+		LoadedArticle.TransitionWithRecord outcome = persistence.guardingConflict(articleId,
+				() -> loaded.cancelSchedule(expected, actorId, now));
+		LoadedArticle saved = persistence.persistTransition(articleId, outcome.updated(), expected);
+		reviewRecords.append(outcome.record());
+		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));
 	}
 
 	/**
@@ -124,33 +81,9 @@ public class ArticlePublicationService {
 	 */
 	@Transactional
 	public void delete(String siteCode, long actorId, long articleId) {
-		Site site = access.requirePermission(siteCode, actorId, Permission.ARTICLE_DELETE);
-		LoadedArticle loaded = requireArticle(site, articleId);
-		loaded.article().requireSoftDeletable(loaded.revision());
-		Article deleted = loaded.article().softDelete(loaded.article().version(), actorId,
-				Instant.now(clock));
-		try {
-			articles.softDelete(deleted, loaded.article().version());
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-	}
-
-	private long requireExpectedVersion(Long expectedVersion) {
-		if (expectedVersion == null) {
-			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
-		}
-		return expectedVersion;
-	}
-
-	private ArticleConflictException conflict(long articleId, ArticleDomainException.VersionConflict conflict) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new ArticleConflictException(articleId, conflict.currentVersion(), lastModifiedBy);
-	}
-
-	private LoadedArticle requireArticle(Site site, long articleId) {
-		return articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_DELETE);
+		LoadedArticle loaded = persistence.requireArticle(site, articleId);
+		Article deleted = loaded.softDelete(actorId, Instant.now(clock));
+		persistence.persistSoftDelete(articleId, deleted, loaded.article().version());
 	}
 }

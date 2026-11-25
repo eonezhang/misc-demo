@@ -77,6 +77,7 @@ public final class Article {
 	public Article revise(String newSlug, Long newColumnId, long expectedVersion, long editorId,
 			Instant editedAt) {
 		requireVersion(expectedVersion);
+		requireSlugMutable(newSlug);
 		return new Article(id, siteId, validatedSlug(newSlug), newColumnId, publicationState, publishedAt,
 				viewCount, authorId, version + 1, createdBy, editorId, createdAt,
 				Objects.requireNonNull(editedAt, "editedAt"), deletedAt);
@@ -147,7 +148,13 @@ public final class Article {
 	 */
 	public boolean liveFrozen(Revision revision) {
 		return publicationState == PublicationState.PUBLISHED
-				&& revision.reviewState() == ReviewState.APPROVED;
+				&& revision.reviewState() == ReviewState.APPROVED
+				&& revision.publishAt() == null;
+	}
+
+	/** 文章一旦曾经上线（PUBLISHED 或 WITHDRAWN），永久链接固定不可变。 */
+	public boolean slugImmutable() {
+		return publicationState != PublicationState.NOT_PUBLISHED;
 	}
 
 	/**
@@ -157,24 +164,11 @@ public final class Article {
 	 * <p>传入 {@code null} 表示"保留现有 slug"，视为合法。
 	 */
 	public void requireSlugMutable(String newSlug) {
-		if (publicationState == PublicationState.PUBLISHED
+		if (slugImmutable()
 				&& newSlug != null
 				&& !newSlug.equals(slug)) {
 			throw new ArticleDomainException.SlugImmutable(slug, newSlug);
 		}
-	}
-
-	/**
-	 * 内容编辑入口：草稿与被打回的内容直接改写；已上线文章的已通过内容解锁回草稿再改写——
-	 * 线上那份是冻结副本，因此编辑不改变线上事实，读者在再次过审前读到的仍是旧内容。
-	 */
-	public Revision beginEditing(Revision revision, ArticleContent newContent, long expectedVersion,
-			long editorId, Instant editedAt) {
-		requireVersion(expectedVersion);
-		if (liveFrozen(revision)) {
-			return revision.reopenForEditing(newContent, expectedVersion, editorId, editedAt);
-		}
-		return revision.revise(newContent, expectedVersion, editorId, editedAt);
 	}
 
 	/**

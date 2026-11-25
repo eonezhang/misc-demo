@@ -1,16 +1,10 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.Article;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.DueScheduledPublication;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
 import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
-import cn.tripcrm.cms.server.article.domain.PublishedVersion;
-import cn.tripcrm.cms.server.article.domain.ReviewConclusion;
-import cn.tripcrm.cms.server.article.domain.ReviewRecord;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
-import cn.tripcrm.cms.server.article.domain.ReviewState;
-import cn.tripcrm.cms.server.article.domain.Revision;
 import cn.tripcrm.cms.server.article.domain.ScheduledPublicationRepository;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
@@ -70,36 +64,28 @@ public class ScheduledPublicationPublisher {
 		}
 		Site site = sites.findAllByIds(List.of(item.siteId())).stream().findFirst().orElse(null);
 		if (site == null || !site.enabled()) {
-			voidSchedule(item, loaded, now, "The site was disabled before the scheduled publication time.");
+			voidSchedule(loaded, now, "The site was disabled before the scheduled publication time.");
 			return false;
 		}
 		// 撤回会把这份内容退回草稿但保留预约时间，到期时在这里统一作废（ADR-0006）。
 		// 反过来，"已撤回后又被预约通过"的 Revision 仍是 APPROVED，应当正常上线（WITHDRAWN -> PUBLISHED）。
-		if (loaded.revision().reviewState() != ReviewState.APPROVED) {
-			voidSchedule(item, loaded, now, "The article was withdrawn before the scheduled publication time.");
+		if (!loaded.readyForScheduledPublication()) {
+			voidSchedule(loaded, now, "The article was withdrawn before the scheduled publication time.");
 			return false;
 		}
 
 		long expected = loaded.article().version();
-		long actorId = loaded.revision().updatedBy();
-		Article publishedArticle = loaded.article().publish(expected, actorId, now);
-		Revision publishedRevision = loaded.revision().markPublished(expected, actorId, now);
-		articles.transition(publishedArticle, publishedRevision, expected);
-		// 逐字冻结被认可的内容：Markdown 与 HTML 一起进线上版本（ADR-0003）。
-		publishedArticles.publish(PublishedVersion.freeze(site.id(), item.articleId(),
-				loaded.revision().id(), loaded.revision().content(), now));
-		reviewRecords.append(new ReviewRecord(null, site.id(), item.articleId(), loaded.revision().id(),
-				actorId, ReviewConclusion.PUBLISH, null, loaded.revision().submissionNote(), now));
+		LoadedArticle.ReviewOutcome outcome = loaded.publishDueSchedule(now);
+		articles.transition(outcome.updated().article(), outcome.updated().revision(), expected);
+		publishedArticles.publish(outcome.publishedVersion());
+		reviewRecords.append(outcome.record());
 		return true;
 	}
 
-	private void voidSchedule(DueScheduledPublication item, LoadedArticle loaded, Instant now, String reason) {
+	private void voidSchedule(LoadedArticle loaded, Instant now, String reason) {
 		long expected = loaded.article().version();
-		long actorId = loaded.revision().updatedBy();
-		Article advanced = loaded.article().advanceVersion(expected, actorId, now);
-		Revision voided = loaded.revision().voidSchedule(expected, actorId, now);
-		articles.transition(advanced, voided, expected);
-		reviewRecords.append(new ReviewRecord(null, item.siteId(), item.articleId(), loaded.revision().id(),
-				actorId, ReviewConclusion.SCHEDULE_VOIDED, reason, loaded.revision().submissionNote(), now));
+		LoadedArticle.TransitionWithRecord outcome = loaded.voidDueSchedule(reason, now);
+		articles.transition(outcome.updated().article(), outcome.updated().revision(), expected);
+		reviewRecords.append(outcome.record());
 	}
 }

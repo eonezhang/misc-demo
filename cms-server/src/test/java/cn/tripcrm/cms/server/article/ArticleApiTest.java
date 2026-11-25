@@ -129,6 +129,14 @@ class ArticleApiTest extends HttpApiSeamTest {
 		assertThat(warning).containsEntry("code", "MEDIA_NOT_FOUND");
 		assertThat(((Number) warning.get("mediaId")).longValue()).isEqualTo(999999L);
 		assertThat((String) jsonOf(saved).get("bodyHtml")).contains("media://999999");
+		HttpResponse<String> reloaded = get(articlePath(NEWS, articleId));
+		assertThat(reloaded.statusCode()).isEqualTo(200);
+		assertThat(warningsOf(jsonOf(reloaded)))
+				.as("重新读取草稿时仍必须报告存量正文里的缺失媒体")
+				.singleElement()
+				.satisfies(reloadedWarning -> assertThat(reloadedWarning)
+						.containsEntry("code", "MEDIA_NOT_FOUND")
+						.containsEntry("mediaId", 999999));
 
 		long mediaId = insertMedia(NEWS, "png");
 		HttpResponse<String> repeated = putJson(articlePath(NEWS, articleId),

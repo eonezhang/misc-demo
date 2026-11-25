@@ -68,7 +68,11 @@ class PublicationApiTest extends HttpApiSeamTest {
 				json(Map.of("expectedVersion", 2, "decision", "APPROVE")));
 		assertThat(approved.statusCode()).isEqualTo(200);
 		assertThat(jsonOf(approved)).containsEntry("reviewState", "APPROVED")
-				.containsEntry("publicationState", "PUBLISHED").containsEntry("version", 3);
+				.containsEntry("publicationState", "PUBLISHED")
+				.containsEntry("hasActiveRevision", false)
+				.containsEntry("slugImmutable", true)
+				.containsEntry("coverMediaUrl", MEDIA_PREFIX + "/" + image.relativeAddress())
+				.containsEntry("version", 3);
 
 		Map<String, Object> frozen = jdbc.queryForMap(
 				"select pv.body_markdown, pv.body_html, r.body_markdown as revision_markdown,"
@@ -219,12 +223,20 @@ class PublicationApiTest extends HttpApiSeamTest {
 		assertThat(error.get("errors").toString())
 				.contains("slug").contains("PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
 
-		// 保留原 slug → 编辑应正常通过
+		// 保留原 slug → 编辑应正常通过，开启新的活动 Revision
 		HttpResponse<String> accepted = putJson(articlePath(articleId),
 				updateJson(3, "Slug Post", "slug-fixed", columnId, "Updated body"));
 		assertThat(accepted.statusCode()).as("保留原 slug 的编辑允许通过").isEqualTo(200);
 		assertThat(jsonOf(accepted)).containsEntry("reviewState", "DRAFT")
-				.containsEntry("publicationState", "PUBLISHED");
+				.containsEntry("publicationState", "PUBLISHED")
+				.containsEntry("hasActiveRevision", true)
+				.containsEntry("slugImmutable", true);
+
+		// 第二次继续编辑活动草稿时修改 slug 同样被拒绝
+		HttpResponse<String> secondRefused = putJson(articlePath(articleId),
+				updateJson(4, "Slug Post", "slug-changed-again", columnId, "Updated body 2"));
+		assertThat(secondRefused.statusCode()).as("活动 Revision 连续编辑期间同样不允许改写已上线 slug").isEqualTo(409);
+		assertThat(jsonOf(secondRefused)).containsEntry("code", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
 	}
 
 	@Test
@@ -314,6 +326,14 @@ class PublicationApiTest extends HttpApiSeamTest {
 		assertThat(publicArticle("live-post").statusCode()).as("撤回后该 slug 立即 404").isEqualTo(404);
 		assertThat(postJson(withdrawalPath(articleId), json(Map.of("expectedVersion", 4,
 				"reason", "Twice"))).statusCode()).as("已撤回的内容不能再次撤回").isEqualTo(409);
+
+		login(EDITOR);
+		HttpResponse<String> withdrawnSlugChange = putJson(articlePath(articleId),
+				updateJson(4, "Live", "different-after-withdrawal", columnId, "Body"));
+		assertThat(withdrawnSlugChange.statusCode()).as("曾经上线后即使撤回也不能改写永久链接")
+				.isEqualTo(409);
+		assertThat(jsonOf(withdrawnSlugChange)).containsEntry("code", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
+		login(AUDITOR);
 
 		List<Map<String, Object>> records = jsonArrayOf(get(reviewPath(articleId)));
 		assertThat(records).extracting(record -> record.get("conclusion"))

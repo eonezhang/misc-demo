@@ -45,7 +45,7 @@ public class ColumnAdministration {
 	@Transactional
 	public Column create(String siteCode, Long actorId, String code, String name, String parentCode,
 			Integer sortOrder) {
-		Site site = requireColumnManager(siteCode, actorId);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.COLUMN_MANAGE);
 		Column parent = parentCode == null ? null
 				: columns.findByCode(site.id(), parentCode)
 						.orElseThrow(() -> new ColumnDomainException.NotFound(parentCode));
@@ -57,7 +57,7 @@ public class ColumnAdministration {
 
 	@Transactional(readOnly = true)
 	public ColumnTree treeAsMember(String siteCode, Long actorId) {
-		Site site = requireMembership(siteCode, actorId);
+		Site site = authorizer.requireMember(siteCode, actorId);
 		return ColumnTree.of(columns.findAllBySite(site.id()));
 	}
 
@@ -65,7 +65,7 @@ public class ColumnAdministration {
 	@Transactional
 	public Column update(String siteCode, Long actorId, Long columnId, String code, String name,
 			Integer sortOrder, Boolean enabled, long expectedVersion) {
-		Site site = requireColumnManager(siteCode, actorId);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.COLUMN_MANAGE);
 		Column current = requireColumn(site, columnId);
 		try {
 			Column revised = current.revise(code, name, sortOrder == null ? current.sortOrder() : sortOrder,
@@ -86,7 +86,7 @@ public class ColumnAdministration {
 	 */
 	@Transactional
 	public void delete(String siteCode, Long actorId, Long columnId) {
-		Site site = requireColumnManager(siteCode, actorId);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.COLUMN_MANAGE);
 		Column column = requireColumn(site, columnId);
 		if (columns.hasArticles(site.id(), columnId)) {
 			throw new ColumnDomainException.HasArticles(column.code());
@@ -115,14 +115,5 @@ public class ColumnAdministration {
 
 	private Column requireColumn(Site site, Long columnId) {
 		return columns.findInSite(site.id(), columnId).orElseThrow(() -> new ColumnDomainException.NotFound(columnId));
-	}
-
-	private Site requireMembership(String siteCode, Long actorId) {
-		return authorizer.requireMember(siteCode, actorId);
-	}
-
-	private Site requireColumnManager(String siteCode, Long actorId) {
-		return authorizer.requirePermission(siteCode, actorId, Permission.COLUMN_MANAGE,
-				ColumnAccessDeniedException::new);
 	}
 }

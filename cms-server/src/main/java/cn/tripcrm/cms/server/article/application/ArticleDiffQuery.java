@@ -13,10 +13,11 @@ import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
 import cn.tripcrm.cms.server.article.domain.PublishedVersion;
 import cn.tripcrm.cms.server.article.domain.PublishedVersionSnapshot;
 import cn.tripcrm.cms.server.article.domain.Revision;
-import cn.tripcrm.cms.server.article.domain.ReviewState;
 import cn.tripcrm.cms.server.article.domain.SeoMetadata;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
+import cn.tripcrm.cms.server.common.security.SiteAccessDeniedException;
+import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.media.application.PublicMediaUrls;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
@@ -39,7 +40,7 @@ import java.util.Optional;
 @Service
 public class ArticleDiffQuery {
 
-	private final ArticleSiteAccess access;
+	private final SiteContextAuthorizer authorizer;
 	private final ArticleRepository articles;
 	private final PublishedArticleRepository publishedArticles;
 	private final TagRepository tags;
@@ -48,10 +49,10 @@ public class ArticleDiffQuery {
 	private final StaffUsernameResolver usernames;
 	private final SiteArticlePolicies policies;
 
-	public ArticleDiffQuery(ArticleSiteAccess access, ArticleRepository articles,
+	public ArticleDiffQuery(SiteContextAuthorizer authorizer, ArticleRepository articles,
 			PublishedArticleRepository publishedArticles, TagRepository tags, ColumnRepository columns,
 			PublicMediaUrls mediaUrls, StaffUsernameResolver usernames, SiteArticlePolicies policies) {
-		this.access = access;
+		this.authorizer = authorizer;
 		this.articles = articles;
 		this.publishedArticles = publishedArticles;
 		this.tags = tags;
@@ -63,15 +64,14 @@ public class ArticleDiffQuery {
 
 	@Transactional(readOnly = true)
 	public ArticleDiffView diff(String siteCode, long actorId, long articleId) {
-		Site site = access.requireMember(siteCode, actorId);
+		Site site = authorizer.requireMember(siteCode, actorId);
 		LoadedArticle loaded = articles.findInSite(site.id(), articleId)
 				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
 		Article article = loaded.article();
 		Revision revision = loaded.revision();
 		requireReader(site, article, actorId);
 		// 已经生效的 APPROVED Revision 是历史快照，不是活动编辑版本；预约待生效的 APPROVED 仍可比较。
-		if (!revision.active() || (revision.reviewState() == ReviewState.APPROVED
-				&& revision.publishAt() == null)) {
+		if (!loaded.hasActiveRevision()) {
 			throw new ArticleDiffNotAvailableException();
 		}
 
@@ -97,12 +97,12 @@ public class ArticleDiffQuery {
 
 	private void requireReader(Site site, Article article, long actorId) {
 		if (article.ownedBy(actorId)
-				|| access.hasPermission(site, actorId, Permission.ARTICLE_READ_ANY)
-				|| access.hasPermission(site, actorId, Permission.ARTICLE_APPROVE)
-				|| access.hasPermission(site, actorId, Permission.ARTICLE_REJECT)) {
+				|| authorizer.hasPermission(site, actorId, Permission.ARTICLE_READ_ANY)
+				|| authorizer.hasPermission(site, actorId, Permission.ARTICLE_APPROVE)
+				|| authorizer.hasPermission(site, actorId, Permission.ARTICLE_REJECT)) {
 			return;
 		}
-		throw new ArticleAccessDeniedException();
+		throw new SiteAccessDeniedException();
 	}
 
 	private String publicationType(Article article, boolean hasBaseline) {

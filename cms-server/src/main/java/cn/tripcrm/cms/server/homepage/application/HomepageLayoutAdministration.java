@@ -2,7 +2,6 @@ package cn.tripcrm.cms.server.homepage.application;
 
 import cn.tripcrm.cms.server.common.cache.ConfigurationCache;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
-import cn.tripcrm.cms.server.site.application.SiteConfigAccessDeniedException;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
@@ -51,7 +50,7 @@ public class HomepageLayoutAdministration {
 	/** 后台读取：任何本站成员都能看（EDITOR / AUDITOR 只读）。从未编排过时返回版本 0 的空版式。 */
 	@Transactional(readOnly = true)
 	public HomepageLayoutView readAsMember(String siteCode, Long actorId) {
-		Site site = requireMembership(siteCode, actorId);
+		Site site = authorizer.requireMember(siteCode, actorId);
 		HomepageLayout layout = layouts.findBySite(site.id())
 				.orElseGet(() -> HomepageLayout.empty(site.id()));
 		return view(site, layout);
@@ -60,7 +59,7 @@ public class HomepageLayoutAdministration {
 	/** 整版替换：expectedVersion 落后即 409；首次写入必须带 0；每次成功写入追加一条留痕。 */
 	@Transactional
 	public HomepageLayoutView update(String siteCode, Long actorId, HomepageLayoutCommand command) {
-		Site site = requireConfigManager(siteCode, actorId);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.SITE_CONFIG_MANAGE);
 		if (command.expectedVersion() == null) {
 			throw new HomepageDomainException.InvalidLayout("expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
@@ -114,14 +113,5 @@ public class HomepageLayoutAdministration {
 	private HomepageConflictException enrich(HomepageDomainException.VersionConflict conflict) {
 		return new HomepageConflictException(conflict.currentVersion(),
 				usernameResolver.resolve(conflict.lastModifiedBy()));
-	}
-
-	private Site requireMembership(String siteCode, Long actorId) {
-		return authorizer.requireMember(siteCode, actorId);
-	}
-
-	private Site requireConfigManager(String siteCode, Long actorId) {
-		return authorizer.requirePermission(siteCode, actorId, Permission.SITE_CONFIG_MANAGE,
-				SiteConfigAccessDeniedException::new);
 	}
 }

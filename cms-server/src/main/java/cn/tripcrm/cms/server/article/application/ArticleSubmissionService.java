@@ -1,15 +1,9 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
-
-import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
-import cn.tripcrm.cms.server.article.domain.Revision;
+import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
-import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,23 +22,21 @@ import java.util.List;
 @Service
 public class ArticleSubmissionService {
 
-	private final ArticleSiteAccess access;
-	private final ArticleRepository articles;
+	private final SiteContextAuthorizer authorizer;
+	private final ArticleTransitionPersistence persistence;
 	private final TagRepository tags;
 	private final ArticleSnapshotAssembler snapshots;
 	private final SubmissionReadinessValidator readiness;
-	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
-	public ArticleSubmissionService(ArticleSiteAccess access, ArticleRepository articles,
+	public ArticleSubmissionService(SiteContextAuthorizer authorizer, ArticleTransitionPersistence persistence,
 			TagRepository tags, ArticleSnapshotAssembler snapshots, SubmissionReadinessValidator readiness,
-			StaffAccountRepository accounts, Clock clock) {
-		this.access = access;
-		this.articles = articles;
+			Clock clock) {
+		this.authorizer = authorizer;
+		this.persistence = persistence;
 		this.tags = tags;
 		this.snapshots = snapshots;
 		this.readiness = readiness;
-		this.accounts = accounts;
 		this.clock = clock;
 	}
 
@@ -52,82 +44,34 @@ public class ArticleSubmissionService {
 	@Transactional
 	public ArticleSnapshot submit(String siteCode, long actorId, long articleId, Long expectedVersion,
 			String note) {
-		long expected = requireExpectedVersion(expectedVersion);
-		Site site = access.requirePermission(siteCode, actorId, Permission.ARTICLE_SUBMIT);
-		LoadedArticle loaded = requireOwnedArticle(site, articleId, actorId);
+		long expected = persistence.requireExpectedVersion(expectedVersion);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_SUBMIT);
+		LoadedArticle loaded = persistence.requireOwnedArticle(site, articleId, actorId);
 
 		Instant now = Instant.now(clock);
-		Revision submitted;
-		try {
-			// 先过状态与版本：对已在待审的内容重复提审应是 409，而不是被后续的硬校验说成 400。
-			submitted = loaded.revision().submit(note, expected, actorId, now);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
+		// 先过状态与版本：对已在待审的内容重复提审应是 409，而不是被后续的硬校验说成 400。
+		LoadedArticle transitioned = persistence.guardingConflict(articleId,
+				() -> loaded.submit(note, expected, actorId, now));
 		List<SubmissionProblem> problems = readiness.problems(site, loaded);
 		if (!problems.isEmpty()) {
 			throw new ArticleSubmissionRejectedException(problems);
 		}
-		Article transitionedArticle;
-		try {
-			transitionedArticle = loaded.article().advanceVersion(expected, actorId, now);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-		return save(site, articleId, transitionedArticle, submitted, expected);
+		LoadedArticle saved = persistence.persistTransition(articleId, transitioned, expected);
+		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));
 	}
 
 	/** 撤回提交：只作用于待审内容；回到草稿，提交说明随之作废。 */
 	@Transactional
 	public ArticleSnapshot withdrawSubmission(String siteCode, long actorId, long articleId,
 			Long expectedVersion) {
-		long expected = requireExpectedVersion(expectedVersion);
-		Site site = access.requirePermission(siteCode, actorId, Permission.ARTICLE_WITHDRAW_SUBMISSION);
-		LoadedArticle loaded = requireOwnedArticle(site, articleId, actorId);
+		long expected = persistence.requireExpectedVersion(expectedVersion);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_WITHDRAW_SUBMISSION);
+		LoadedArticle loaded = persistence.requireOwnedArticle(site, articleId, actorId);
 
 		Instant now = Instant.now(clock);
-		Article transitionedArticle;
-		Revision transitionedRevision;
-		try {
-			transitionedArticle = loaded.article().advanceVersion(expected, actorId, now);
-			transitionedRevision = loaded.revision().withdrawSubmission(expected, actorId, now);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-		return save(site, articleId, transitionedArticle, transitionedRevision, expected);
+		LoadedArticle transitioned = persistence.guardingConflict(articleId,
+				() -> loaded.withdrawSubmission(expected, actorId, now));
+		LoadedArticle saved = persistence.persistTransition(articleId, transitioned, expected);
+		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));
 	}
-
-	private ArticleSnapshot save(Site site, long articleId, Article article, Revision revision,
-			long expectedVersion) {
-		LoadedArticle saved;
-		try {
-			saved = articles.transition(article, revision, expectedVersion);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId), List.of());
-	}
-
-	private long requireExpectedVersion(Long expectedVersion) {
-		if (expectedVersion == null) {
-			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
-		}
-		return expectedVersion;
-	}
-
-	private ArticleConflictException conflict(long articleId, ArticleDomainException.VersionConflict conflict) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new ArticleConflictException(articleId, conflict.currentVersion(), lastModifiedBy);
-	}
-
-	private LoadedArticle requireOwnedArticle(Site site, long articleId, long actorId) {
-		LoadedArticle loaded = articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
-		if (!loaded.article().ownedBy(actorId)) {
-			throw new ArticleAccessDeniedException();
-		}
-		return loaded;
-	}
-
 }

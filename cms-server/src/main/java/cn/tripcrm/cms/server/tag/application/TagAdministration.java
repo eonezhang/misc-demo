@@ -56,7 +56,7 @@ public class TagAdministration {
 	 */
 	@Transactional
 	public TagCreationResult resolveOrCreate(String siteCode, Long actorId, String name) {
-		Site site = requireTagManager(siteCode, actorId, Permission.TAG_ATTACH);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_ATTACH);
 		Resolved resolved = resolve(site, actorId, name);
 		return new TagCreationResult(snapshot(resolved.tag()), resolved.created());
 	}
@@ -67,7 +67,7 @@ public class TagAdministration {
 	 */
 	@Transactional
 	public List<Tag> resolveForAttachment(String siteCode, Long actorId, List<String> names) {
-		Site site = requireTagManager(siteCode, actorId, Permission.TAG_ATTACH);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_ATTACH);
 		Map<String, Tag> resolved = new java.util.LinkedHashMap<>();
 		for (String name : names) {
 			Tag tag = resolve(site, actorId, name).tag();
@@ -94,7 +94,7 @@ public class TagAdministration {
 	/** 词表读模型：含停用标签与每项引用数，以及本站每篇标签数上限的有效值。 */
 	@Transactional(readOnly = true)
 	public TagVocabulary vocabulary(String siteCode, Long actorId) {
-		Site site = requireMembership(siteCode, actorId);
+		Site site = authorizer.requireMember(siteCode, actorId);
 		Map<Long, Integer> counts = tags.referenceCounts(site.id());
 		List<TagSnapshot> items = tags.findAllBySite(site.id()).stream()
 				.map(tag -> new TagSnapshot(tag, counts.getOrDefault(tag.id(), 0)))
@@ -109,7 +109,7 @@ public class TagAdministration {
 	/** 改名：身份与引用都不变，名字与归一化结果更新，版本 +1；撞既有归一化名回 409。 */
 	@Transactional
 	public TagSnapshot rename(String siteCode, Long actorId, Long tagId, String name, long expectedVersion) {
-		Site site = requireTagManager(siteCode, actorId, Permission.TAG_RENAME);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_RENAME);
 		Tag current = requireTag(site, tagId);
 		try {
 			Tag renamed = current.rename(name, expectedVersion, actorId, Instant.now(clock));
@@ -128,7 +128,7 @@ public class TagAdministration {
 	@Transactional
 	public TagSnapshot merge(String siteCode, Long actorId, Long sourceTagId, Long targetTagId,
 			long expectedVersion) {
-		Site site = requireTagManager(siteCode, actorId, Permission.TAG_MERGE);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_MERGE);
 		Tag source = requireTag(site, sourceTagId);
 		Tag target = requireTag(site, targetTagId);
 		if (source.id().equals(target.id())) {
@@ -151,7 +151,7 @@ public class TagAdministration {
 	/** 停用：只翻转 enabled，名字仍被占用，因而不再可被新引用选中；已有引用原样保留。 */
 	@Transactional
 	public TagSnapshot deactivate(String siteCode, Long actorId, Long tagId, long expectedVersion) {
-		Site site = requireTagManager(siteCode, actorId, Permission.TAG_DEACTIVATE);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_DEACTIVATE);
 		Tag current = requireTag(site, tagId);
 		try {
 			Tag disabled = current.disable(expectedVersion, actorId, Instant.now(clock));
@@ -166,7 +166,7 @@ public class TagAdministration {
 	/** 物理删除：仍有引用禁止删除、只能停用；"无引用"由单条 DELETE 裁定，兜住并发新增引用。 */
 	@Transactional
 	public void delete(String siteCode, Long actorId, Long tagId) {
-		Site site = requireTagManager(siteCode, actorId, Permission.TAG_DELETE);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_DELETE);
 		requireTag(site, tagId);
 		if (tags.referenceCount(site.id(), tagId) > 0) {
 			throw new TagDomainException.HasReferences(tagId);
@@ -200,13 +200,5 @@ public class TagAdministration {
 
 	private Tag requireTag(Site site, Long tagId) {
 		return tags.findInSite(site.id(), tagId).orElseThrow(() -> new TagDomainException.NotFound(tagId));
-	}
-
-	private Site requireMembership(String siteCode, Long actorId) {
-		return authorizer.requireMember(siteCode, actorId);
-	}
-
-	private Site requireTagManager(String siteCode, Long actorId, Permission required) {
-		return authorizer.requirePermission(siteCode, actorId, required, TagAccessDeniedException::new);
 	}
 }

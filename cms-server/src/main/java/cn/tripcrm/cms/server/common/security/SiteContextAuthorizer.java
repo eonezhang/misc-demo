@@ -10,12 +10,11 @@ import cn.tripcrm.cms.server.staff.domain.Permission;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
-import java.util.function.Supplier;
 
 /**
  * 统一的站点成员与 RBAC 权限校验守护：
  * <p>多站点安全策略：不是本站成员一律 404（不泄露站点是否存在），
- * 是成员但缺少所需 Permission 时抛出相应的拒绝异常（403）。
+ * 是成员但缺少所需 Permission 时抛出统一的拒绝异常（403）。
  */
 @Component
 public class SiteContextAuthorizer {
@@ -38,13 +37,12 @@ public class SiteContextAuthorizer {
 		return site;
 	}
 
-	/** 要求本站成员且具备指定权限；非成员 404，缺权限抛出指定拒绝异常。 */
-	public Site requirePermission(String siteCode, long actorId, Permission required,
-			Supplier<? extends RuntimeException> accessDeniedExceptionSupplier) {
+	/** 要求本站成员且具备指定权限；非成员 404，缺权限 403。 */
+	public Site requirePermission(String siteCode, long actorId, Permission required) {
 		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
 		SiteMembership membership = membershipOrNotFound(site, actorId);
 		if (!rolePermissions.permissionsOf(membership.role()).contains(required)) {
-			throw accessDeniedExceptionSupplier.get();
+			throw new SiteAccessDeniedException();
 		}
 		return site;
 	}

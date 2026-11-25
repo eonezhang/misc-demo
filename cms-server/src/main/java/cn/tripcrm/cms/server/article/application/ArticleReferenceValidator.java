@@ -1,11 +1,14 @@
 package cn.tripcrm.cms.server.article.application;
 
 import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
-
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
-import cn.tripcrm.cms.server.media.domain.MediaAssetRepository;
+import cn.tripcrm.cms.server.media.application.PublicMediaUrls;
 import cn.tripcrm.cms.server.site.domain.Site;
 import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 结构性引用必须先指向本站真实存在的实体：栏目、封面、SEO 分享图。
@@ -15,26 +18,34 @@ import org.springframework.stereotype.Component;
 public class ArticleReferenceValidator {
 
 	private final ColumnRepository columns;
-	private final MediaAssetRepository media;
+	private final PublicMediaUrls mediaUrls;
 
-	public ArticleReferenceValidator(ColumnRepository columns, MediaAssetRepository media) {
+	public ArticleReferenceValidator(ColumnRepository columns, PublicMediaUrls mediaUrls) {
 		this.columns = columns;
-		this.media = media;
+		this.mediaUrls = mediaUrls;
 	}
 
 	public void validate(Site site, ArticleCommand command) {
 		if (command.columnId() != null && columns.findInSite(site.id(), command.columnId()).isEmpty()) {
 			throw new ArticleDomainException.InvalidData("columnId", "COLUMN_NOT_FOUND");
 		}
-		requireMedia(site, command.coverMediaId(), "coverMediaId");
-		if (command.seo() != null) {
-			requireMedia(site, command.seo().shareImageMediaId(), "seoShareImageMediaId");
+		Long shareImageId = command.seo() == null ? null : command.seo().shareImageMediaId();
+		List<Long> mediaRefs = new ArrayList<>(2);
+		if (command.coverMediaId() != null) {
+			mediaRefs.add(command.coverMediaId());
 		}
-	}
-
-	private void requireMedia(Site site, Long mediaId, String field) {
-		if (mediaId != null && media.findInSite(site.id(), mediaId).isEmpty()) {
-			throw new ArticleDomainException.InvalidData(field, "MEDIA_NOT_FOUND");
+		if (shareImageId != null) {
+			mediaRefs.add(shareImageId);
+		}
+		if (mediaRefs.isEmpty()) {
+			return;
+		}
+		Set<Long> missing = mediaUrls.findMissingIds(site, mediaRefs);
+		if (command.coverMediaId() != null && missing.contains(command.coverMediaId())) {
+			throw new ArticleDomainException.InvalidData("coverMediaId", "MEDIA_NOT_FOUND");
+		}
+		if (shareImageId != null && missing.contains(shareImageId)) {
+			throw new ArticleDomainException.InvalidData("seoShareImageMediaId", "MEDIA_NOT_FOUND");
 		}
 	}
 }

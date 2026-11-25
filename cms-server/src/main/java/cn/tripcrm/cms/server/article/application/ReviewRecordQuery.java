@@ -5,6 +5,7 @@ import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.ReviewRecord;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
+import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.staff.domain.StaffAccount;
@@ -23,14 +24,14 @@ import java.util.stream.Collectors;
 @Service
 public class ReviewRecordQuery {
 
-	private final ArticleSiteAccess access;
+	private final SiteContextAuthorizer authorizer;
 	private final ArticleRepository articles;
 	private final ReviewRecordRepository records;
 	private final StaffAccountRepository accounts;
 
-	public ReviewRecordQuery(ArticleSiteAccess access, ArticleRepository articles,
+	public ReviewRecordQuery(SiteContextAuthorizer authorizer, ArticleRepository articles,
 			ReviewRecordRepository records, StaffAccountRepository accounts) {
-		this.access = access;
+		this.authorizer = authorizer;
 		this.articles = articles;
 		this.records = records;
 		this.accounts = accounts;
@@ -38,7 +39,7 @@ public class ReviewRecordQuery {
 
 	@Transactional(readOnly = true)
 	public List<ReviewRecordView> list(String siteCode, long actorId, long articleId) {
-		Site site = access.requireReviewPermission(siteCode, actorId, Permission.REVIEW_RECORD_READ);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.REVIEW_RECORD_READ);
 		if (articles.findInSite(site.id(), articleId).isEmpty()) {
 			throw new ArticleDomainException.NotFound(articleId);
 		}

@@ -39,9 +39,11 @@ public interface ArticleRevisionJpaRepository extends JpaRepository<ArticleRevis
 			       item.updatedAt = :updatedAt
 			 where item.siteId = :siteId
 			   and item.articleId = :articleId
+			   and item.id = :revisionId
 			   and item.version = :expectedVersion
 			""")
 	int transition(@Param("siteId") Long siteId, @Param("articleId") Long articleId,
+			@Param("revisionId") Long revisionId,
 			@Param("reviewState") String reviewState, @Param("submittedAt") Instant submittedAt, @Param("active") boolean active,
 			@Param("submittedBy") Long submittedBy, @Param("submissionNote") String submissionNote,
 			@Param("publishAt") Instant publishAt,

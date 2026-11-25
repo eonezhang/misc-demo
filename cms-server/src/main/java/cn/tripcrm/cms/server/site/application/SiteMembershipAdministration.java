@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.site.application;
 
+import cn.tripcrm.cms.server.common.security.SiteAccessDeniedException;
 import cn.tripcrm.cms.server.staff.application.StaffAccountNotFoundException;
 import cn.tripcrm.cms.server.staff.application.StaffAuditTrail;
 import cn.tripcrm.cms.server.site.domain.RolePermissionRepository;
@@ -73,7 +74,7 @@ public class SiteMembershipAdministration {
 				.findBySiteAndStaffAccount(access.site().id(), staffAccountId).orElse(null);
 		if (existing == null && !access.platformAdmin()) {
 			// 站点 ADMIN 只能调整已在站内的人；把人拉进站点是 SUPER_ADMIN 的权力。
-			throw new SiteMembershipAccessDeniedException();
+			throw new SiteAccessDeniedException();
 		}
 		SiteMembership saved;
 		if (existing == null) {
@@ -116,7 +117,7 @@ public class SiteMembershipAdministration {
 		SiteMembership membership = memberships.findBySiteAndStaffAccount(site.id(), actorId)
 				.orElseThrow(() -> new SiteNotFoundException(siteCode));
 		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.STAFF_ACCOUNT_MANAGE)) {
-			throw new SiteMembershipAccessDeniedException();
+			throw new SiteAccessDeniedException();
 		}
 		return new Access(site, actor, false);
 	}

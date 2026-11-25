@@ -52,7 +52,7 @@ public class SiteConfigAdministration {
 
 	@Transactional(readOnly = true)
 	public List<SiteConfigItem> readAsMember(String siteCode, Long actorId) {
-		Site site = requireMembership(siteCode, actorId);
+		Site site = authorizer.requireMember(siteCode, actorId);
 		return items.findAll(site.id());
 	}
 
@@ -69,7 +69,7 @@ public class SiteConfigAdministration {
 	@Transactional
 	public SiteConfigItem update(String siteCode, Long actorId, SiteConfigKey key, SiteConfigValue value,
 			long expectedVersion) {
-		Site site = requireConfigManager(siteCode, actorId);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.SITE_CONFIG_MANAGE);
 		Instant now = Instant.now(clock);
 		SiteConfigItem current = items.find(site.id(), key).orElse(null);
 		try {
@@ -87,7 +87,7 @@ public class SiteConfigAdministration {
 
 	@Transactional(readOnly = true)
 	public SiteConfigChangePage changeHistory(String siteCode, Long actorId, int page, int size) {
-		Site site = requireMembership(siteCode, actorId);
+		Site site = authorizer.requireMember(siteCode, actorId);
 		List<SiteConfigChange> history = changes.findPage(site.id(), page, size);
 		Map<Long, String> usernames = usernamesOf(history);
 		List<SiteConfigChangeView> views = history.stream()
@@ -121,14 +121,5 @@ public class SiteConfigAdministration {
 	private Map<Long, String> usernamesOf(List<SiteConfigChange> history) {
 		return accounts.findAllById(history.stream().map(SiteConfigChange::changedBy).distinct().toList()).stream()
 				.collect(Collectors.toMap(StaffAccount::id, StaffAccount::username, (first, second) -> first));
-	}
-
-	private Site requireMembership(String siteCode, Long actorId) {
-		return authorizer.requireMember(siteCode, actorId);
-	}
-
-	private Site requireConfigManager(String siteCode, Long actorId) {
-		return authorizer.requirePermission(siteCode, actorId, Permission.SITE_CONFIG_MANAGE,
-				SiteConfigAccessDeniedException::new);
 	}
 }

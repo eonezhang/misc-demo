@@ -75,14 +75,6 @@ public final class Revision {
 		return copy(newContent, next, null, null, null, version + 1, editorId, editedAt, true);
 	}
 
-	public Revision reopenForEditing(ArticleContent newContent, long expectedVersion, long editorId, Instant editedAt) {
-		requireVersion(expectedVersion);
-		if (!active || reviewState != ReviewState.APPROVED) {
-			throw new ArticleDomainException.ReviewTransitionNotAllowed("reopen for editing", reviewState);
-		}
-		return copy(newContent, ReviewState.DRAFT, null, null, null, version + 1, editorId, editedAt, true);
-	}
-
 	public Revision reopenAfterWithdrawal(long expectedVersion, long actorId, Instant reopenedAt) {
 		requireVersion(expectedVersion);
 		return copy(content, ReviewState.DRAFT, null, null, null, version + 1, actorId, reopenedAt, true);
@@ -106,19 +98,22 @@ public final class Revision {
 	}
 
 	public Revision approve(Instant publishAt, long expectedVersion, long reviewerId, Instant reviewedAt) {
-		return decide(ReviewState.APPROVED, publishAt, expectedVersion, reviewerId, reviewedAt);
+		boolean staysActiveUntilDue = publishAt != null;
+		return decide(ReviewState.APPROVED, publishAt, expectedVersion, reviewerId, reviewedAt, staysActiveUntilDue);
 	}
 
 	public Revision reject(ReviewReason reason, long expectedVersion, long reviewerId, Instant reviewedAt) {
-		return decide(ReviewState.REJECTED, null, expectedVersion, reviewerId, reviewedAt);
+		Objects.requireNonNull(reason, "reason");
+		return decide(ReviewState.REJECTED, null, expectedVersion, reviewerId, reviewedAt, true);
 	}
 
-	private Revision decide(ReviewState next, Instant scheduledAt, long expectedVersion, long actorId, Instant at) {
+	private Revision decide(ReviewState next, Instant scheduledAt, long expectedVersion, long actorId, Instant at,
+			boolean nextActive) {
 		requireVersion(expectedVersion);
 		if (!active || !reviewState.underReview()) {
 			throw new ArticleDomainException.ReviewTransitionNotAllowed("review", reviewState);
 		}
-		return copy(content, next, submittedAt, submittedBy, submissionNote, version + 1, actorId, at, true,
+		return copy(content, next, submittedAt, submittedBy, submissionNote, version + 1, actorId, at, nextActive,
 				scheduledAt);
 	}
 
@@ -131,17 +126,18 @@ public final class Revision {
 			actorId, at, false, null);
 	}
 
+	public void requirePendingApprovedSchedule() {
+		if (reviewState != ReviewState.APPROVED || publishAt == null) {
+			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, publishAt != null);
+		}
+	}
+
 	public Revision voidSchedule(long expectedVersion, long actorId, Instant at) {
 		requireVersion(expectedVersion);
 		if (publishAt == null) {
 			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, false);
 		}
 		return copy(content, ReviewState.DRAFT, null, null, null, version + 1, actorId, at, true, null);
-	}
-
-	public Revision completed() {
-		return copy(content, ReviewState.APPROVED, submittedAt, submittedBy, submissionNote, version, updatedBy,
-			updatedAt, false, null);
 	}
 
 	private Revision copy(ArticleContent content, ReviewState state, Instant submittedAt, Long submittedBy,

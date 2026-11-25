@@ -1,22 +1,12 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
-
-import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
 import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
-import cn.tripcrm.cms.server.article.domain.PublishedVersion;
-import cn.tripcrm.cms.server.article.domain.ReviewConclusion;
 import cn.tripcrm.cms.server.article.domain.ReviewReason;
-import cn.tripcrm.cms.server.article.domain.ReviewRecord;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
-import cn.tripcrm.cms.server.article.domain.Revision;
-import cn.tripcrm.cms.server.article.domain.ScheduledPublication;
+import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
-import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,9 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Function;
 
 /**
- * 认可与打回（工单 09）。审核动作只推进审核阶段并追加留痕；真正的上线由工单 10 接上（ADR-0002）。
+ * 认可与打回（工单 09）。认可即触发上线或预约（ADR-0002）。
  *
  * <p>两道独立的闸门：角色必须持有 article:approve / article:reject；即便映射被编辑成持有，
  * 文章聚合仍会拒绝"提交者本人审自己那份内容"（自审自批禁令）。
@@ -35,25 +26,23 @@ import java.util.List;
 @Service
 public class ArticleReviewService {
 
-	private final ArticleSiteAccess access;
-	private final ArticleRepository articles;
+	private final SiteContextAuthorizer authorizer;
+	private final ArticleTransitionPersistence persistence;
 	private final ReviewRecordRepository reviewRecords;
 	private final TagRepository tags;
 	private final ArticleSnapshotAssembler snapshots;
 	private final PublishedArticleRepository publishedArticles;
-	private final StaffAccountRepository accounts;
 	private final Clock clock;
 
-	public ArticleReviewService(ArticleSiteAccess access, ArticleRepository articles,
+	public ArticleReviewService(SiteContextAuthorizer authorizer, ArticleTransitionPersistence persistence,
 			ReviewRecordRepository reviewRecords, TagRepository tags, ArticleSnapshotAssembler snapshots,
-			PublishedArticleRepository publishedArticles, StaffAccountRepository accounts, Clock clock) {
-		this.access = access;
-		this.articles = articles;
+			PublishedArticleRepository publishedArticles, Clock clock) {
+		this.authorizer = authorizer;
+		this.persistence = persistence;
 		this.reviewRecords = reviewRecords;
 		this.tags = tags;
 		this.snapshots = snapshots;
 		this.publishedArticles = publishedArticles;
-		this.accounts = accounts;
 		this.clock = clock;
 	}
 
@@ -64,76 +53,34 @@ public class ArticleReviewService {
 	@Transactional
 	public ArticleSnapshot approve(String siteCode, long actorId, long articleId, Long expectedVersion,
 			Instant publishAt) {
-		return review(siteCode, actorId, articleId, expectedVersion, Permission.ARTICLE_APPROVE,
-				ReviewConclusion.APPROVE, null, publishAt);
+		long expected = persistence.requireExpectedVersion(expectedVersion);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_APPROVE);
+		Instant now = Instant.now(clock);
+		return applyDecision(site, articleId, expected,
+				loaded -> loaded.approve(publishAt, expected, actorId, now));
 	}
 
 	@Transactional
 	public ArticleSnapshot reject(String siteCode, long actorId, long articleId, Long expectedVersion,
 			String reason) {
-		return review(siteCode, actorId, articleId, expectedVersion, Permission.ARTICLE_REJECT,
-				ReviewConclusion.REJECT, reason, null);
-	}
-
-	private ArticleSnapshot review(String siteCode, long actorId, long articleId, Long expectedVersion,
-			Permission permission, ReviewConclusion conclusion, String rawReason, Instant requestedPublishAt) {
-		long expected = requireExpectedVersion(expectedVersion);
-		Site site = access.requireReviewPermission(siteCode, actorId, permission);
-		ReviewReason reason = conclusion == ReviewConclusion.REJECT ? new ReviewReason(rawReason) : null;
-		LoadedArticle loaded = articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
-		loaded.article().requireIndependentReviewer(loaded.revision(), actorId);
-
+		long expected = persistence.requireExpectedVersion(expectedVersion);
+		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_REJECT);
+		ReviewReason validatedReason = new ReviewReason(reason);
 		Instant now = Instant.now(clock);
-		boolean approving = conclusion == ReviewConclusion.APPROVE;
-		// 预约时间先过窗口校验：越界时整次认可失败，不写任何状态与留痕。
-		ScheduledPublication schedule = approving && requestedPublishAt != null
-				? ScheduledPublication.withinWindow(requestedPublishAt, now)
-				: null;
-		Article transitionedArticle;
-		Revision decided;
-		try {
-			// 认可即上线（ADR-0002）：无预约时线上事实在同一事务里推进；带预约时只推进审核阶段与版本，
-			// 线上事实留到轮询到期再改变；打回只动审核阶段。
-			transitionedArticle = approving && schedule == null
-					? loaded.article().publish(expected, actorId, now)
-					: loaded.article().advanceVersion(expected, actorId, now);
-			decided = approving
-					? loaded.revision().approve(schedule == null ? null : schedule.publishAt(), expected,
-							actorId, now)
-					: loaded.revision().reject(reason, expected, actorId, now);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-
-		LoadedArticle saved;
-		try {
-			saved = articles.transition(transitionedArticle, decided, expected);
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw conflict(articleId, conflict);
-		}
-		if (approving && schedule == null) {
-			// 逐字冻结被认可的那份内容：Markdown 与 HTML 一起进线上版本（ADR-0003）。
-			publishedArticles.publish(PublishedVersion.freeze(site.id(), articleId, loaded.revision().id(),
-					loaded.revision().content(), now));
-		}
-		reviewRecords.append(new ReviewRecord(null, site.id(), articleId, loaded.revision().id(), actorId,
-				conclusion, reason == null ? null : reason.value(), loaded.revision().submissionNote(),
-				now));
-		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId), List.of());
+		return applyDecision(site, articleId, expected,
+				loaded -> loaded.reject(validatedReason, expected, actorId, now));
 	}
 
-	private long requireExpectedVersion(Long expectedVersion) {
-		if (expectedVersion == null) {
-			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+	private ArticleSnapshot applyDecision(Site site, long articleId, long expected,
+			Function<LoadedArticle, LoadedArticle.ReviewOutcome> decision) {
+		LoadedArticle loaded = persistence.requireArticle(site, articleId);
+		LoadedArticle.ReviewOutcome outcome = persistence.guardingConflict(articleId,
+				() -> decision.apply(loaded));
+		LoadedArticle saved = persistence.persistTransition(articleId, outcome.updated(), expected);
+		if (outcome.publishedVersion() != null) {
+			publishedArticles.publish(outcome.publishedVersion());
 		}
-		return expectedVersion;
+		reviewRecords.append(outcome.record());
+		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));
 	}
-
-	private ArticleConflictException conflict(long articleId, ArticleDomainException.VersionConflict conflict) {
-		String lastModifiedBy = conflict.lastModifiedBy() == null ? null
-				: accounts.findById(conflict.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new ArticleConflictException(articleId, conflict.currentVersion(), lastModifiedBy);
-	}
-
 }

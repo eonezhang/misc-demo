@@ -31,12 +31,14 @@ public class PublicArticleSummaryAssembler {
 		}
 		List<Long> articleIds = summaries.stream().map(PublishedArticleSummary::articleId).toList();
 		Map<Long, List<Tag>> tagsByArticle = tags.findTagsForArticles(site.id(), articleIds);
+		Map<Long, String> coverUrls = mediaUrls.coverUrls(site,
+				summaries.stream().map(PublishedArticleSummary::coverMediaId).toList());
 		return summaries.stream()
 				.map(summary -> new PublicArticleListItem(summary.slug(), summary.title(),
 						summary.summary(), summary.columnCode(),
 						tagViews(tagsByArticle.getOrDefault(summary.articleId(), List.of())),
 						summary.publishedAt(), summary.views(), summary.accessPolicy().name(),
-						mediaUrls.coverUrl(site, summary.coverMediaId())))
+						summary.coverMediaId() == null ? null : coverUrls.get(summary.coverMediaId())))
 				.toList();
 	}
 

@@ -1,14 +1,8 @@
 package cn.tripcrm.cms.server.common.interfaces;
 
-import cn.tripcrm.cms.server.site.interfaces.InvalidSiteConfigRequestException;
-import cn.tripcrm.cms.server.site.interfaces.InvalidSiteToggleException;
-import cn.tripcrm.cms.server.site.interfaces.UnknownSiteConfigKeyException;
 import cn.tripcrm.cms.server.common.error.ApiErrorCode;
 import cn.tripcrm.cms.server.common.security.LoginLockedException;
 import cn.tripcrm.cms.server.common.security.SiteAccessDeniedException;
-import cn.tripcrm.cms.server.site.application.SiteConfigConflictException;
-import cn.tripcrm.cms.server.site.domain.SiteDomainException;
-import cn.tripcrm.cms.server.site.domain.SiteNotFoundException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -17,9 +11,7 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
-
-/** 登录、站点与站点配置的错误体；账号/角色/成员各自的 advice 独立存在。 */
+/** 全局横切错误体：登录认证、请求体格式损坏与统一的站点权限拒绝（403）。 */
 @RestControllerAdvice
 public class ApiProblemAdvice {
 
@@ -44,60 +36,8 @@ public class ApiProblemAdvice {
 		return ProblemResponses.of(ApiErrorCode.MALFORMED_REQUEST_BODY);
 	}
 
-	@ExceptionHandler(SiteDomainException.class)
-	public ResponseEntity<ProblemDetail> handleSiteDomain(SiteDomainException ex) {
-		return switch (ex) {
-			case SiteDomainException.InvalidData _ -> ProblemResponses.of(ApiErrorCode.INVALID_SITE_REQUEST);
-			case SiteDomainException.AlreadyExists _ -> ProblemResponses.of(ApiErrorCode.SITE_CODE_CONFLICT);
-			case SiteDomainException.InvalidConfigValue invalid -> {
-				ProblemDetail problem = ApiErrorCode.INVALID_SITE_CONFIG.problem();
-				problem.setProperty("key", invalid.key().code());
-				problem.setProperty("errors", Map.of(invalid.key().code(), invalid.problem().name()));
-				yield ProblemResponses.of(problem);
-			}
-			case SiteDomainException.ConfigVersionConflict conflict -> {
-				ProblemDetail problem = ApiErrorCode.CONFIG_VERSION_CONFLICT.problem();
-				problem.setProperty("key", conflict.key().code());
-				problem.setProperty("currentVersion", conflict.currentVersion());
-				problem.setProperty("lastModifiedBy", conflict.lastModifiedBy());
-				yield ProblemResponses.of(problem);
-			}
-		};
-	}
-
-	@ExceptionHandler(InvalidSiteToggleException.class)
-	public ResponseEntity<ProblemDetail> invalidSiteToggle() {
-		return ProblemResponses.of(ApiErrorCode.INVALID_SITE_TOGGLE);
-	}
-
-	@ExceptionHandler(SiteNotFoundException.class)
-	public ResponseEntity<ProblemDetail> siteNotFound() {
-		return ProblemResponses.of(ApiErrorCode.SITE_NOT_FOUND);
-	}
-
-	@ExceptionHandler(InvalidSiteConfigRequestException.class)
-	public ResponseEntity<ProblemDetail> invalidSiteConfigRequest(InvalidSiteConfigRequestException invalid) {
-		ProblemDetail problem = ApiErrorCode.INVALID_SITE_CONFIG.problem();
-		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
-		return ProblemResponses.of(problem);
-	}
-
-	@ExceptionHandler(SiteConfigConflictException.class)
-	public ResponseEntity<ProblemDetail> siteConfigConflict(SiteConfigConflictException conflict) {
-		ProblemDetail problem = ApiErrorCode.CONFIG_VERSION_CONFLICT.problem();
-		problem.setProperty("key", conflict.key().code());
-		problem.setProperty("currentVersion", conflict.currentVersion());
-		problem.setProperty("lastModifiedBy", conflict.lastModifiedBy());
-		return ProblemResponses.of(problem);
-	}
-
 	@ExceptionHandler(SiteAccessDeniedException.class)
 	public ResponseEntity<ProblemDetail> siteAccessDenied() {
 		return ProblemResponses.of(ApiErrorCode.FORBIDDEN);
-	}
-
-	@ExceptionHandler(UnknownSiteConfigKeyException.class)
-	public ResponseEntity<ProblemDetail> unknownSiteConfigKey() {
-		return ProblemResponses.of(ApiErrorCode.UNKNOWN_CONFIG_KEY);
 	}
 }
