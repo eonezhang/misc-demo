@@ -3,4 +3,5 @@ dist
 dist-ssr
 coverage
 .nx
+.next
 pnpm-lock.yaml

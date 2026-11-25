@@ -6,6 +6,7 @@
   "scripts": {
     "dev:admin": "pnpm --filter @cms/admin-ui dev",
     "dev:portal": "pnpm --filter @cms/portal-ui dev",
+    "dev:portal-web": "pnpm --filter @cms/portal-web dev",
     "dev": "pnpm --parallel --filter \"@cms/*\" dev",
     "build": "lerna run build",
     "test": "lerna run test",
