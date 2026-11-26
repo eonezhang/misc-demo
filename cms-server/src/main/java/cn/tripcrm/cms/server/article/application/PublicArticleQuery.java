@@ -17,6 +17,7 @@ import cn.tripcrm.cms.server.article.domain.SubscriptionPolicy;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
 import cn.tripcrm.cms.server.site.domain.Site;
+import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.tag.domain.Tag;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Service;
@@ -42,10 +43,11 @@ public class PublicArticleQuery {
 	private final SiteArticlePolicies policies;
 	private final PublicMediaUrls mediaUrls;
 	private final SubscriptionPolicy subscriptions;
+	private final StaffUsernameResolver usernames;
 
 	public PublicArticleQuery(PublishedArticleRepository publishedArticles, ArticleRepository articles,
 			TagRepository tags, ColumnRepository columns, SiteArticlePolicies policies,
-			PublicMediaUrls mediaUrls, SubscriptionPolicy subscriptions) {
+			PublicMediaUrls mediaUrls, SubscriptionPolicy subscriptions, StaffUsernameResolver usernames) {
 		this.publishedArticles = publishedArticles;
 		this.articles = articles;
 		this.tags = tags;
@@ -53,6 +55,7 @@ public class PublicArticleQuery {
 		this.policies = policies;
 		this.mediaUrls = mediaUrls;
 		this.subscriptions = subscriptions;
+		this.usernames = usernames;
 	}
 
 	@Transactional
@@ -85,8 +88,8 @@ public class PublicArticleQuery {
 		return new PublicArticleView(article.slug(), content.title(), content.summary(), preview,
 				bodyMarkdown, bodyHtml, column.map(Column::code).orElse(null),
 				column.map(Column::name).orElse(null), tagViews(site, article.id()),
-				version.publishedAt(), views, content.accessPolicy().name(),
-				mediaUrls.coverUrl(site, content.coverMediaId()),
+				version.publishedAt(), usernames.resolve(article.authorId()), views,
+				content.accessPolicy().name(), mediaUrls.coverUrl(site, content.coverMediaId()),
 				new PublicArticleView.SeoView(seo.title(), seo.description(), seo.keywords(),
 						mediaUrls.coverUrl(site, seo.shareImageMediaId()), effective.title(),
 						effective.description()));

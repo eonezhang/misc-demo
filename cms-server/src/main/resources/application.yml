@@ -97,6 +97,17 @@ cms:
     max-image-size: 10MB
     max-audio-video-size: 200MB
     thumbnail-long-edge: 480
+  search-submission:
+    polling-enabled: ${CMS_SEARCH_SUBMISSION_POLLING_ENABLED:true}
+    poll-interval-ms: ${CMS_SEARCH_SUBMISSION_POLL_INTERVAL_MS:1000}
+    batch-size: ${CMS_SEARCH_SUBMISSION_BATCH_SIZE:20}
+    max-concurrent-requests: ${CMS_SEARCH_SUBMISSION_MAX_CONCURRENT_REQUESTS:4}
+    max-attempts: ${CMS_SEARCH_SUBMISSION_MAX_ATTEMPTS:6}
+    lease-duration: ${CMS_SEARCH_SUBMISSION_LEASE_DURATION:30s}
+    request-timeout: ${CMS_SEARCH_SUBMISSION_REQUEST_TIMEOUT:10s}
+    initial-retry-delay: ${CMS_SEARCH_SUBMISSION_INITIAL_RETRY_DELAY:5s}
+    maximum-retry-delay: ${CMS_SEARCH_SUBMISSION_MAXIMUM_RETRY_DELAY:10m}
+    engines: {}
 
 # 对外暴露面收敛到只有健康检查：指标、环境与配置属性端点一律不能被公网访问。
 # 健康详情（组件名、连接串等）不对公网展示，只回 status。

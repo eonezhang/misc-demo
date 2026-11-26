@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.TestPropertySource;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import tools.jackson.databind.ObjectMapper;
@@ -35,6 +36,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 并发轮询只发布一次、停机补发、撤回/停用站点/主动作废三条作废路径、以及改站点时区不移动触发瞬时。
  * 绝不 sleep：时间由 {@link MutableClock} 向前拨，轮询入口由测试直接调用。
  */
+@TestPropertySource(properties = {
+		"cms.search-submission.engines.indexnow.enabled=true",
+		"cms.search-submission.engines.indexnow.sites.sch-news.enabled=true",
+		"cms.search-submission.engines.indexnow.sites.sch-news.settings.key=test-indexnow-key"
+})
 @Execution(ExecutionMode.SAME_THREAD)
 class ScheduledPublicationApiTest extends HttpApiSeamTest {
 
@@ -68,6 +74,9 @@ class ScheduledPublicationApiTest extends HttpApiSeamTest {
 	void approvingWithAFutureTimeKeepsTheContentOffTheSiteUntilTheClockReachesIt() throws Exception {
 		Instant scheduled = clock.instant().plus(Duration.ofHours(2));
 		long articleId = createScheduledArticle("future-post", scheduled);
+		login(ADMIN);
+		assertThat(putJson(configPath("sitePublicBaseUrl"),
+				updateJson(0, "\"https://scheduled.example.test\"" )).statusCode()).isEqualTo(200);
 
 		HttpResponse<String> approved = get(articlePath(articleId));
 		assertThat(approved.statusCode()).isEqualTo(200);
@@ -106,6 +115,18 @@ class ScheduledPublicationApiTest extends HttpApiSeamTest {
 		assertThat(publicationRecord.get("conclusion")).isEqualTo("PUBLISH");
 		assertThat(((java.sql.Timestamp) publicationRecord.get("reviewed_at")).toInstant())
 				.as("留痕记录真正的发布时刻").isEqualTo(scheduled);
+		Map<String, Object> searchSubmission = jdbc.queryForMap("""
+				select engine_code, change_type, state, public_url
+				  from search_submission_outbox
+				 where site_code = ?
+				   and source_type = 'ARTICLE'
+				   and source_id = ?
+				""", SITE, articleId);
+		assertThat(searchSubmission)
+				.containsEntry("engine_code", "indexnow")
+				.containsEntry("change_type", "UPSERT")
+				.containsEntry("state", "PENDING")
+				.containsEntry("public_url", "https://scheduled.example.test/articles/future-post");
 	}
 
 	@Test

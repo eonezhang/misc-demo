@@ -4,7 +4,7 @@
  * 关键约束（spec §SEO 输出）：
  * - canonical / og:url 只在站点配置了 sitePublicBaseUrl 时生成，否则整体省略；
  * - 标题与描述走 EffectiveSeo 回退；
- * - JSON-LD 只输出 API 已有事实，不伪造作者、发布方或统计数字。
+ * - JSON-LD 的作者缺失时使用站点配置名称，发布方始终使用该名称；不补统计数字。
  */
 
 import type { Metadata } from "next";
@@ -21,6 +21,7 @@ export type SeoArticle = {
   summary: string;
   coverMediaUrl: string | null;
   publishedAt: string;
+  authorUsername?: string | null;
   seo: PublicArticleSeo;
 };
 
@@ -110,27 +111,53 @@ export function articleMetadata(article: SeoArticle, base: string | null): Metad
   };
 }
 
-/** JSON-LD 顶层对象；值只来自 API，不补充作者、发布方或统计推断。 */
+/** JSON-LD 顶层对象；只输出 API 或站点配置中的事实。 */
 export type JsonLd = Record<string, unknown>;
 
 /**
- * Article 结构化数据：headline/description/datePublished/image/url/keywords。
- * 没有 base 时省略绝对 url；image 仍使用 API 提供的绝对媒体地址。
+ * Article 结构化数据：作者优先使用文章值，缺失时回退站点名称；
+ * dateModified 表示当前公开版本的发布时间，避免包含未发布草稿的修改。
  */
-export function articleJsonLd(article: SeoArticle, base: string | null): JsonLd {
+export function articleJsonLd(
+  article: SeoArticle,
+  base: string | null,
+  siteName: string | null = null,
+): JsonLd {
   const title = article.seo.effectiveTitle || article.title;
   const description = article.seo.effectiveDescription || article.summary;
   const image = article.seo.shareImageUrl || article.coverMediaUrl;
   const root = baseUrlOf(base);
   const url = root ? root + articlePath(article.slug) : null;
   const keywords = article.seo.keywords.join(", ");
+  const articleAuthor = nonBlank(article.authorUsername);
+  const publisherName = nonBlank(siteName);
+  const authorName = articleAuthor ?? publisherName;
 
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: title,
     ...(description ? { description } : {}),
-    ...(article.publishedAt ? { datePublished: article.publishedAt } : {}),
+    ...(article.publishedAt
+      ? { datePublished: article.publishedAt, dateModified: article.publishedAt }
+      : {}),
+    ...(authorName
+      ? {
+          author: {
+            "@type": articleAuthor ? "Person" : "Organization",
+            name: authorName,
+          },
+        }
+      : {}),
+    ...(publisherName
+      ? {
+          publisher: {
+            "@type": "Organization",
+            name: publisherName,
+            ...(root ? { url: root } : {}),
+          },
+        }
+      : {}),
     ...(image ? { image: [image] } : {}),
     ...(url ? { url } : {}),
     ...(keywords ? { keywords } : {}),

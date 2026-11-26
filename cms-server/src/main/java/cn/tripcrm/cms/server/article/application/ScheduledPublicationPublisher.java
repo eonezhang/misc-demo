@@ -30,16 +30,18 @@ public class ScheduledPublicationPublisher {
 	private final PublishedArticleRepository publishedArticles;
 	private final ReviewRecordRepository reviewRecords;
 	private final SiteRepository sites;
+	private final ArticleSearchSubmissionRecorder searchSubmissions;
 	private final Clock clock;
 
 	public ScheduledPublicationPublisher(ScheduledPublicationRepository schedules, ArticleRepository articles,
 			PublishedArticleRepository publishedArticles, ReviewRecordRepository reviewRecords,
-			SiteRepository sites, Clock clock) {
+			SiteRepository sites, ArticleSearchSubmissionRecorder searchSubmissions, Clock clock) {
 		this.schedules = schedules;
 		this.articles = articles;
 		this.publishedArticles = publishedArticles;
 		this.reviewRecords = reviewRecords;
 		this.sites = sites;
+		this.searchSubmissions = searchSubmissions;
 		this.clock = clock;
 	}
 
@@ -79,6 +81,7 @@ public class ScheduledPublicationPublisher {
 		articles.transition(outcome.updated().article(), outcome.updated().revision(), expected);
 		publishedArticles.publish(outcome.publishedVersion());
 		reviewRecords.append(outcome.record());
+		searchSubmissions.published(site, outcome.updated().article());
 		return true;
 	}
 

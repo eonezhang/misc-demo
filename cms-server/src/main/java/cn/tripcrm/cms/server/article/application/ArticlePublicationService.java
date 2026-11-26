@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 
 /**
  * 线上事实的终局与预约反悔动作（工单 10 / 16）：撤回、作废预约与软删。
@@ -30,16 +29,18 @@ public class ArticlePublicationService {
 	private final ReviewRecordRepository reviewRecords;
 	private final TagRepository tags;
 	private final ArticleSnapshotAssembler snapshots;
+	private final ArticleSearchSubmissionRecorder searchSubmissions;
 	private final Clock clock;
 
 	public ArticlePublicationService(SiteContextAuthorizer authorizer, ArticleTransitionPersistence persistence,
 			ReviewRecordRepository reviewRecords, TagRepository tags, ArticleSnapshotAssembler snapshots,
-			Clock clock) {
+			ArticleSearchSubmissionRecorder searchSubmissions, Clock clock) {
 		this.authorizer = authorizer;
 		this.persistence = persistence;
 		this.reviewRecords = reviewRecords;
 		this.tags = tags;
 		this.snapshots = snapshots;
+		this.searchSubmissions = searchSubmissions;
 		this.clock = clock;
 	}
 
@@ -57,6 +58,7 @@ public class ArticlePublicationService {
 				() -> loaded.withdraw(reason, expected, actorId, now));
 		LoadedArticle saved = persistence.persistTransition(articleId, outcome.updated(), expected);
 		reviewRecords.append(outcome.record());
+		searchSubmissions.removed(site, saved.article(), now);
 		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));
 	}
 

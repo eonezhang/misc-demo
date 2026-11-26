@@ -10,7 +10,8 @@ import java.util.List;
  */
 public record PublicArticleView(String slug, String title, String summary, String preview,
 		String bodyMarkdown, String bodyHtml, String columnCode, String columnName, List<TagView> tags,
-		Instant publishedAt, long views, String accessPolicy, String coverMediaUrl, SeoView seo) {
+		Instant publishedAt, String authorUsername, long views, String accessPolicy, String coverMediaUrl,
+		SeoView seo) {
 
 	public record TagView(Long id, String name) {
 	}

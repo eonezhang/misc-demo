@@ -4,6 +4,7 @@ import cn.tripcrm.cms.server.staff.domain.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -19,6 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 提交时间倒序、白名单排序）、认可与打回（权限、理由必填、自审自批禁令）、
  * 只增不改的审核留痕、并发审核的 409，以及 ADMIN 不持审核权限与跨站点 404。
  */
+@TestPropertySource(properties = {
+		"cms.search-submission.engines.indexnow.enabled=true",
+		"cms.search-submission.engines.indexnow.sites.review-news.enabled=true",
+		"cms.search-submission.engines.indexnow.sites.review-news.settings.key=test-indexnow-key"
+})
 class ArticleReviewApiTest extends HttpApiSeamTest {
 
 	private static final String NEWS = "review-news";
@@ -332,6 +338,44 @@ class ArticleReviewApiTest extends HttpApiSeamTest {
 				.containsEntry("lastModifiedBy", AUDITOR);
 		assertThat(((Number) problem.get("currentVersion")).longValue())
 				.as("版本已因他人审核而前进").isEqualTo(3);
+	}
+
+	@Test
+	void publicationAndWithdrawalCreateSearchSubmissionOutboxItems() throws Exception {
+		createSite(NEWS, "Review Site");
+		addMember(NEWS, ADMIN, "ADMIN");
+		addMember(NEWS, EDITOR, "EDITOR");
+		addMember(NEWS, AUDITOR, "AUDITOR");
+		long columnId = createColumn(NEWS);
+		login(ADMIN);
+		assertThat(putJson("/api/admin/sites/" + NEWS + "/config/sitePublicBaseUrl",
+				json(Map.of("expectedVersion", 0, "value", "https://review.example.test")))
+				.statusCode()).isEqualTo(200);
+
+		long articleId = draft(EDITOR, columnId, "Search submission", "search-submission");
+		login(EDITOR);
+		assertThat(postJson(submissionPath(articleId), json(Map.of("expectedVersion", 1)))
+				.statusCode()).isEqualTo(200);
+		assertThat(reviewResponse(AUDITOR, articleId, 2, "APPROVE", null).statusCode()).isEqualTo(200);
+		login(ADMIN);
+		assertThat(postJson(articlePath(articleId) + "/withdrawal",
+				json(Map.of("expectedVersion", 3, "reason", "Remove from search results")))
+				.statusCode()).isEqualTo(200);
+
+		List<Map<String, Object>> submissions = jdbc.queryForList("""
+				select engine_code, change_type, state, public_url
+				  from search_submission_outbox
+				 where site_code = ?
+				 order by source_version
+				""", NEWS);
+		assertThat(submissions).extracting(row -> row.get("engine_code"))
+				.containsExactly("indexnow", "indexnow");
+		assertThat(submissions).extracting(row -> row.get("change_type"))
+				.containsExactly("UPSERT", "REMOVE");
+		assertThat(submissions).extracting(row -> row.get("state"))
+				.containsOnly("PENDING");
+		assertThat(submissions).extracting(row -> row.get("public_url"))
+				.containsOnly("https://review.example.test/articles/search-submission");
 	}
 
 	private HttpResponse<String> reviewResponse(String username, long articleId, long expectedVersion,

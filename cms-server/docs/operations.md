@@ -29,6 +29,59 @@ CMS_SUPER_ADMIN_PASSWORD='...' java -jar build/libs/cms-server-0.0.1-SNAPSHOT.ja
 - 默认档与生产档都不记录请求正文、密码、密码散列或签名类机密。
   SQL 与参数绑定日志只允许出现在 `application-dev.yml`。
 
+## 搜索引擎提交
+
+文章立即发布、预约到点和撤回都会在原数据库事务中写入
+`search_submission_outbox`。后台轮询只负责已提交事务的 HTTP 发送，发布请求不会等待
+搜索引擎响应。不同引擎各自拥有独立 outbox 行、状态和重试次数；同一文章同一引擎按
+版本顺序发送，避免旧的重试覆盖新的撤回状态。
+
+先在站点配置中设置 `sitePublicBaseUrl`。随后通过只在部署环境持有的配置文件或环境变量
+启用目标引擎：
+
+```yaml
+cms:
+  search-submission:
+    engines:
+      baidu:
+        enabled: true
+        sites:
+          news-site:
+            enabled: true
+            settings:
+              token: ${BAIDU_NEWS_SITE_TOKEN}
+      indexnow:
+        enabled: true
+        sites:
+          news-site:
+            enabled: true
+            settings:
+              key: ${INDEXNOW_NEWS_SITE_KEY}
+              key-location: https://news.example.com/indexnow-key.txt
+      google-sitemap:
+        enabled: true
+        sites:
+          news-site:
+            enabled: true
+            settings:
+              access-token: ${GOOGLE_SEARCH_CONSOLE_ACCESS_TOKEN}
+```
+
+- 百度 Token 来自百度搜索资源平台；未配置 `site-url` 时使用文章公开 URL 的 origin。
+- IndexNow Key 必须同时部署为站点可公开访问的 UTF-8 文本文件；`key-location` 可留空，
+  这时 Key 文件需位于站点根目录 `/{key}.txt`。
+- Google 使用 Search Console Sitemap API；Bearer Token 必须由具备对应站点权限的 OAuth
+  方式生成。未配置时 `site-property-url` 和 `sitemap-url` 分别取公开 origin 的根 URL 与
+  `/sitemap.xml`。
+- `*` 可作为明确的全站配置键，但不要为多个站点复用百度 Token、IndexNow Key 或 Google
+  OAuth 权限，除非对应平台确实允许。
+- 密钥只允许进入启动配置或密钥服务，不能进入站点公开配置、前端 bundle、URL 日志或
+  `last_message`。配置对象的 `toString()` 已脱敏。
+
+`429`、超时和 `5xx` 采用有界指数退避；鉴权错误、非法 URL 和平台拒绝是终态失败。
+HTTP `2xx/202` 只表示平台接收，不保证内容最终被收录。后台行为由
+`CMS_SEARCH_SUBMISSION_POLLING_ENABLED`、批量大小、并发数、超时和重试环境变量控制。
+
 ## dev 演示数据
 
 ```bash

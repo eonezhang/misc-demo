@@ -149,6 +149,7 @@ function article(overrides: ArticleOverrides = {}): SeoArticle {
     summary: "文章摘要",
     coverMediaUrl: "https://media.test/cover.jpg",
     publishedAt: "2026-11-24T04:00:00Z",
+    authorUsername: "editor_zhang",
     ...rest,
     seo: {
       title: null,
@@ -219,6 +220,7 @@ test("articleJsonLd outputs API facts and absolute URLs when a base exists", () 
   const data = articleJsonLd(
     article({ seo: { shareImageUrl: "https://media.test/share.jpg" } }),
     "https://huatian.example.test",
+    "华天",
   );
 
   assert.equal(data["@context"], "https://schema.org");
@@ -226,11 +228,23 @@ test("articleJsonLd outputs API facts and absolute URLs when a base exists", () 
   assert.equal(data.headline, "有效标题");
   assert.equal(data.description, "有效描述");
   assert.equal(data.datePublished, "2026-11-24T04:00:00Z");
+  assert.equal(data.dateModified, "2026-11-24T04:00:00Z");
+  assert.deepEqual(data.author, { "@type": "Person", name: "editor_zhang" });
+  assert.deepEqual(data.publisher, {
+    "@type": "Organization",
+    name: "华天",
+    url: "https://huatian.example.test",
+  });
   assert.deepEqual(data.image, ["https://media.test/share.jpg"]);
   assert.equal(data.url, "https://huatian.example.test/articles/hello-world");
   assert.equal(data.keywords, "阅读, 设计");
-  assert.equal("author" in data, false);
-  assert.equal("publisher" in data, false);
+});
+
+test("articleJsonLd falls back to the configured site name for missing identity fields", () => {
+  const data = articleJsonLd(article({ authorUsername: "   " }), null, " 华天 ");
+
+  assert.deepEqual(data.author, { "@type": "Organization", name: "华天" });
+  assert.deepEqual(data.publisher, { "@type": "Organization", name: "华天" });
 });
 
 test("articleJsonLd omits url when the base is missing but keeps the image", () => {

@@ -238,6 +238,7 @@ class PublicBrowseApiTest extends HttpApiSeamTest {
 		submitAndApprove(SITE, articleId);
 
 		assertThat(jsonOf(get("/api/public/sites/" + SITE + "/articles/counted-story")))
+				.containsEntry("authorUsername", EDITOR)
 				.containsEntry("views", 1);
 		assertThat(jsonOf(get("/api/public/sites/" + SITE + "/articles/counted-story")))
 				.containsEntry("views", 2);

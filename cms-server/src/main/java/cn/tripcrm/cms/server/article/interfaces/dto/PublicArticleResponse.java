@@ -33,6 +33,8 @@ public record PublicArticleResponse(
 		List<TagView> tags,
 		@Schema(description = "上线发布时间 (UTC)")
 		Instant publishedAt,
+		@Schema(description = "文章原作者用户名", example = "editor_zhang")
+		String authorUsername,
 		@Schema(description = "文章累计阅读量", example = "1024")
 		long views,
 		@Schema(description = "访问权限策略（PUBLIC / PROTECTED）", example = "PUBLIC")
@@ -70,7 +72,8 @@ public record PublicArticleResponse(
 		return new PublicArticleResponse(view.slug(), view.title(), view.summary(), view.preview(),
 				view.bodyMarkdown(), view.bodyHtml(), view.columnCode(), view.columnName(),
 				view.tags().stream().map(tag -> new TagView(tag.id(), tag.name())).toList(),
-				view.publishedAt(), view.views(), view.accessPolicy(), view.coverMediaUrl(),
+				view.publishedAt(), view.authorUsername(), view.views(), view.accessPolicy(),
+				view.coverMediaUrl(),
 				new SeoView(view.seo().title(), view.seo().description(), view.seo().keywords(),
 						view.seo().shareImageUrl(), view.seo().effectiveTitle(),
 						view.seo().effectiveDescription()));

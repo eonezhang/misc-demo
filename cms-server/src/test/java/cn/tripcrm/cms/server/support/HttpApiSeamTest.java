@@ -95,6 +95,7 @@ public abstract class HttpApiSeamTest {
 		registry.add("cms.media.storage-root", () -> MEDIA_STORAGE_ROOT.toString());
 		// 后台轮询在测试里关闭：预约发布由测试直接调用入口并拨动 Clock，不靠真实等待。
 		registry.add("cms.publication.polling-enabled", () -> "false");
+		registry.add("cms.search-submission.polling-enabled", () -> "false");
 		registry.add("spring.datasource.hikari.maximum-pool-size", () -> HIKARI_MAX_POOL);
 		registry.add("spring.datasource.hikari.connection-timeout", () -> Duration.ofSeconds(30).toMillis());
 	}
@@ -346,17 +347,18 @@ public abstract class HttpApiSeamTest {
 		if (schema != null && !schema.isBlank()) {
 			jdbcUrl = jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
 		}
-		Map<String, Object> properties = new LinkedHashMap<>(Map.of(
-				"server.port", 0,
-				"spring.datasource.url", jdbcUrl,
-				"spring.datasource.username", postgreSQLContainer.getUsername(),
-				"spring.datasource.password", postgreSQLContainer.getPassword(),
-				"spring.data.redis.host", redisContainer.getHost(),
-				"spring.data.redis.port", redisContainer.getMappedPort(6379),
-				"cms.security.super-admin.username", BOOTSTRAP_USERNAME,
-				"cms.security.super-admin.password", BOOTSTRAP_PASSWORD,
-				"cms.security.cors.allowed-origins", ALLOWED_CORS_ORIGIN,
-				"cms.publication.polling-enabled", "false"));
+		Map<String, Object> properties = new LinkedHashMap<>(Map.ofEntries(
+				Map.entry("server.port", 0),
+				Map.entry("spring.datasource.url", jdbcUrl),
+				Map.entry("spring.datasource.username", postgreSQLContainer.getUsername()),
+				Map.entry("spring.datasource.password", postgreSQLContainer.getPassword()),
+				Map.entry("spring.data.redis.host", redisContainer.getHost()),
+				Map.entry("spring.data.redis.port", redisContainer.getMappedPort(6379)),
+				Map.entry("cms.security.super-admin.username", BOOTSTRAP_USERNAME),
+				Map.entry("cms.security.super-admin.password", BOOTSTRAP_PASSWORD),
+				Map.entry("cms.security.cors.allowed-origins", ALLOWED_CORS_ORIGIN),
+				Map.entry("cms.publication.polling-enabled", "false"),
+				Map.entry("cms.search-submission.polling-enabled", "false")));
 		if (schema != null && !schema.isBlank()) {
 			properties.put("spring.flyway.schemas", schema);
 			properties.put("spring.flyway.default-schema", schema);

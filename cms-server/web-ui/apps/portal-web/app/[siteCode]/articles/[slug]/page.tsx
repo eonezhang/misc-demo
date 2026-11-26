@@ -64,7 +64,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
   return (
     <div className="shell page-shell">
-      <JsonLd data={articleJsonLd(article, base)} />
+      <JsonLd data={articleJsonLd(article, base, config.values.siteName)} />
       <JsonLd data={breadcrumbJsonLd(article, base)} />
 
       <nav

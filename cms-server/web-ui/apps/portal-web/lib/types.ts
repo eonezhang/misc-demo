@@ -44,6 +44,7 @@ export type PublicArticleSeo = {
 export type PublicArticleDetail = PublicArticleBase & {
   preview: string;
   columnName: string | null;
+  authorUsername: string | null;
   seo: PublicArticleSeo;
   bodyHtml?: string;
   bodyMarkdown?: string;

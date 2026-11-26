@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -32,17 +31,20 @@ public class ArticleReviewService {
 	private final TagRepository tags;
 	private final ArticleSnapshotAssembler snapshots;
 	private final PublishedArticleRepository publishedArticles;
+	private final ArticleSearchSubmissionRecorder searchSubmissions;
 	private final Clock clock;
 
 	public ArticleReviewService(SiteContextAuthorizer authorizer, ArticleTransitionPersistence persistence,
 			ReviewRecordRepository reviewRecords, TagRepository tags, ArticleSnapshotAssembler snapshots,
-			PublishedArticleRepository publishedArticles, Clock clock) {
+			PublishedArticleRepository publishedArticles, ArticleSearchSubmissionRecorder searchSubmissions,
+			Clock clock) {
 		this.authorizer = authorizer;
 		this.persistence = persistence;
 		this.reviewRecords = reviewRecords;
 		this.tags = tags;
 		this.snapshots = snapshots;
 		this.publishedArticles = publishedArticles;
+		this.searchSubmissions = searchSubmissions;
 		this.clock = clock;
 	}
 
@@ -81,6 +83,9 @@ public class ArticleReviewService {
 			publishedArticles.publish(outcome.publishedVersion());
 		}
 		reviewRecords.append(outcome.record());
+		if (outcome.publishedVersion() != null) {
+			searchSubmissions.published(site, saved.article());
+		}
 		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));
 	}
 }

@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
+import { describe, expect, it } from 'vitest';
 import { normalizeArticleResponse, type RawArticleResponse } from '../src/entities/article/lib/normalize';
 import type { StaffIdentity } from '../src/entities/session';
 import {
@@ -54,87 +53,93 @@ function sampleResponse(overrides: Partial<RawArticleResponse> = {}): RawArticle
   };
 }
 
-test('normalizeArticleResponse maps warnings, dev cover URL, and live-frozen vs active-revision states', () => {
-  const frozen = normalizeArticleResponse(
-    sampleResponse({
-      publicationState: 'PUBLISHED',
-      reviewState: 'APPROVED',
-      hasActiveRevision: false,
-      slugImmutable: true,
-      version: 3,
-    })
-  );
-  assert.equal(frozen.coverMediaUrl, '/uploads/huatian/202611/cover.jpg');
-  assert.equal(frozen.activeRevision, null);
-  assert.equal(frozen.publishedVersion?.version, 3);
-  assert.equal(frozen.hasUnpublishedChanges, false);
+describe('article draft workspace', () => {
+  it('normalizes warnings, dev cover URLs, and revision states', () => {
+    const frozen = normalizeArticleResponse(
+      sampleResponse({
+        publicationState: 'PUBLISHED',
+        reviewState: 'APPROVED',
+        hasActiveRevision: false,
+        slugImmutable: true,
+        version: 3,
+      })
+    );
+    expect(frozen.coverMediaUrl).toBe('/uploads/huatian/202611/cover.jpg');
+    expect(frozen.activeRevision).toBeNull();
+    expect(frozen.publishedVersion?.version).toBe(3);
+    expect(frozen.hasUnpublishedChanges).toBe(false);
 
-  const frozenPerms = deriveEditorPermissions(frozen, false, authorIdentity);
-  assert.equal(frozenPerms.isEditable, true);
-  assert.equal(frozenPerms.isSlugImmutable, true);
-  assert.equal(frozenPerms.canSubmitReview, false);
+    const frozenPerms = deriveEditorPermissions(frozen, false, authorIdentity);
+    expect(frozenPerms.isEditable).toBe(true);
+    expect(frozenPerms.isSlugImmutable).toBe(true);
+    expect(frozenPerms.canSubmitReview).toBe(false);
 
-  const revisedWhileLive = normalizeArticleResponse(
-    sampleResponse({
-      publicationState: 'PUBLISHED',
-      reviewState: 'DRAFT',
-      hasActiveRevision: true,
-      slugImmutable: true,
-      version: 4,
-      warnings: [{ code: 'MEDIA_NOT_FOUND', mediaId: 999 }],
-    })
-  );
-  assert.equal(revisedWhileLive.activeRevision?.version, 4);
-  assert.equal(revisedWhileLive.hasUnpublishedChanges, true);
-  assert.deepEqual(revisedWhileLive.submissionWarnings, ['正文中引用的媒体资源 #999 不存在或已被删除']);
+    const revisedWhileLive = normalizeArticleResponse(
+      sampleResponse({
+        publicationState: 'PUBLISHED',
+        reviewState: 'DRAFT',
+        hasActiveRevision: true,
+        slugImmutable: true,
+        version: 4,
+        warnings: [{ code: 'MEDIA_NOT_FOUND', mediaId: 999 }],
+      })
+    );
+    expect(revisedWhileLive.activeRevision?.version).toBe(4);
+    expect(revisedWhileLive.hasUnpublishedChanges).toBe(true);
+    expect(revisedWhileLive.submissionWarnings).toEqual([
+      '正文中引用的媒体资源 #999 不存在或已被删除',
+    ]);
 
-  const revisedPerms = deriveEditorPermissions(revisedWhileLive, false, authorIdentity);
-  assert.equal(revisedPerms.isEditable, true);
-  assert.equal(revisedPerms.isSlugImmutable, true);
-  assert.equal(revisedPerms.canSubmitReview, true);
-});
-
-test('articleDraftWorkspace enforces site maxTagsPerArticle, idempotent hydration, media placeholders, and conflict messages', () => {
-  const article = normalizeArticleResponse(sampleResponse());
-  const key = editorArticleKey('huatian', article.id);
-
-  let state = hydrateDraftState(createInitialDraftState(), key, article);
-  assert.equal(state.expectedVersion, 1);
-  assert.deepEqual(state.tags, ['花园时光']);
-
-  const editedTitleState = { ...state, title: '本地未保存标题' };
-  const refetched = normalizeArticleResponse(sampleResponse({ title: '后台旧标题' }));
-  assert.equal(hydrateDraftState(editedTitleState, key, refetched).title, '本地未保存标题');
-
-  const saved = normalizeArticleResponse(sampleResponse({ version: 2, title: '保存后的标题' }));
-  state = replaceDraftState(key, saved);
-  assert.equal(state.expectedVersion, 2);
-  assert.equal(resolveEditorArticle('huatian', 101, article, { siteCode: 'huatian', article: saved })?.version, 2);
-
-  for (const tag of ['自然', '日常', '阅读', '摄影']) {
-    const added = appendDraftTag(state, tag, 5);
-    assert.equal(added.result, 'added');
-    state = added.state;
-  }
-  assert.equal(appendDraftTag(state, '第六个超限标签', 5).result, 'limit');
-  assert.equal(appendDraftTag(state, '  自然 ', 5).result, 'skipped');
-
-  state = insertDraftMedia(state, {
-    id: 55,
-    originalFilename: 'clip.mp4',
-    type: 'VIDEO',
+    const revisedPerms = deriveEditorPermissions(revisedWhileLive, false, authorIdentity);
+    expect(revisedPerms.isEditable).toBe(true);
+    expect(revisedPerms.isSlugImmutable).toBe(true);
+    expect(revisedPerms.canSubmitReview).toBe(true);
   });
-  assert.match(state.bodyMarkdown, /:::video\{55\}:::/);
 
-  const payload = toArticleDraftPayload(state);
-  assert.deepEqual(payload.seo?.keywords, ['花园', '生活']);
+  it('enforces tag limits, idempotent hydration, media placeholders, and conflict messages', () => {
+    const article = normalizeArticleResponse(sampleResponse());
+    const key = editorArticleKey('huatian', article.id);
 
-  const conflictMsg = formatDraftSaveError({
-    status: 409,
-    message: 'Version conflict',
-    code: 'ARTICLE_VERSION_CONFLICT',
-    problem: { currentVersion: 6, lastModifiedBy: 'demo-auditor' },
+    let state = hydrateDraftState(createInitialDraftState(), key, article);
+    expect(state.expectedVersion).toBe(1);
+    expect(state.tags).toEqual(['花园时光']);
+
+    const editedTitleState = { ...state, title: '本地未保存标题' };
+    const refetched = normalizeArticleResponse(sampleResponse({ title: '后台旧标题' }));
+    expect(hydrateDraftState(editedTitleState, key, refetched).title).toBe('本地未保存标题');
+
+    const saved = normalizeArticleResponse(sampleResponse({ version: 2, title: '保存后的标题' }));
+    state = replaceDraftState(key, saved);
+    expect(state.expectedVersion).toBe(2);
+    expect(
+      resolveEditorArticle('huatian', 101, article, { siteCode: 'huatian', article: saved })?.version
+    ).toBe(2);
+
+    for (const tag of ['自然', '日常', '阅读', '摄影']) {
+      const added = appendDraftTag(state, tag, 5);
+      expect(added.result).toBe('added');
+      state = added.state;
+    }
+    expect(appendDraftTag(state, '第六个超限标签', 5).result).toBe('limit');
+    expect(appendDraftTag(state, '  自然 ', 5).result).toBe('skipped');
+
+    state = insertDraftMedia(state, {
+      id: 55,
+      originalFilename: 'clip.mp4',
+      type: 'VIDEO',
+    });
+    expect(state.bodyMarkdown).toMatch(/:::video\{55\}:::/);
+
+    const payload = toArticleDraftPayload(state);
+    expect(payload.seo?.keywords).toEqual(['花园', '生活']);
+
+    const conflictMsg = formatDraftSaveError({
+      status: 409,
+      message: 'Version conflict',
+      code: 'ARTICLE_VERSION_CONFLICT',
+      problem: { currentVersion: 6, lastModifiedBy: 'demo-auditor' },
+    });
+    expect(conflictMsg).toMatch(/demo-auditor/);
+    expect(conflictMsg).toMatch(/v6/);
   });
-  assert.match(conflictMsg, /demo-auditor/);
-  assert.match(conflictMsg, /v6/);
 });
