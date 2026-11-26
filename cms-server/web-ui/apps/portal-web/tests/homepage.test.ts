@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { moduleAnchorId, moduleHref, moduleTitle, toCardArticle } from "@/lib/homepage";
-import type { NavigationNode, PublicArticleSummary } from "@/lib/types";
+import {
+  buildHomepageView,
+  moduleAnchorId,
+  moduleHref,
+  moduleTitle,
+  toCardArticle,
+} from "@/lib/homepage";
+import type { HomepageModule, NavigationNode, PublicArticleSummary } from "@/lib/types";
 
 const navigation: NavigationNode[] = [
   {
@@ -64,4 +70,47 @@ test("toCardArticle drops fields the card must not render or serialize", () => {
   ]);
   assert.equal("views" in card, false);
   assert.equal("banner" in card, false);
+});
+
+test("buildHomepageView prioritizes the banner and serializes only card fields", () => {
+  const articles: PublicArticleSummary[] = [
+    {
+      slug: "regular",
+      title: "普通精选",
+      summary: "普通",
+      columnCode: "tech",
+      tags: [],
+      publishedAt: "2026-11-20T00:00:00Z",
+      views: 9,
+      accessPolicy: "FREE",
+      coverMediaUrl: null,
+    },
+    {
+      slug: "banner",
+      title: "主推文章",
+      summary: "主推",
+      columnCode: "ai",
+      tags: [],
+      publishedAt: "2026-11-19T00:00:00Z",
+      views: 12,
+      accessPolicy: "FREE",
+      coverMediaUrl: null,
+      banner: true,
+    },
+  ];
+  const modules: HomepageModule[] = [
+    { type: "FEATURED", columnCode: null, includeChildren: false, items: articles },
+    { type: "LATEST", columnCode: null, includeChildren: false, items: [articles[1]] },
+    { type: "COLUMN", columnCode: "tech", includeChildren: true, items: [articles[0]] },
+  ];
+
+  const view = buildHomepageView(modules, navigation);
+
+  assert.equal(view.featuredArticle?.slug, "banner");
+  assert.equal(view.featuredArticle?.columnLabel, "人工智能");
+  assert.equal(view.feedArticles.length, 2);
+  assert.equal(view.articleCount, 2);
+  assert.equal(view.topics[0]?.name, "技术前沿");
+  assert.equal("views" in (view.featuredArticle ?? {}), false);
+  assert.equal("banner" in (view.featuredArticle ?? {}), false);
 });

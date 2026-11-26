@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 
 type AccessNoticeProps = {
@@ -15,11 +16,14 @@ export function AccessNotice({ title, children }: AccessNoticeProps) {
   return (
     <aside
       aria-label="内容访问提示"
-      className="max-w-[70ch] rounded-[var(--spacing-20)] border border-border-subtle bg-surface p-[var(--spacing-28)] sm:p-[var(--spacing-36)]"
+      className="my-[var(--spacing-32)] flex max-w-[70ch] flex-col items-center gap-[var(--spacing-16)] rounded-[var(--spacing-20)] border border-border-subtle bg-surface p-[var(--spacing-32)] text-center shadow-e2 sm:p-[var(--spacing-48)]"
     >
-      <p className="font-semibold text-ink">{title}</p>
+      <span className="grid size-[var(--spacing-48)] place-items-center rounded-full bg-aux-pink text-accent">
+        <Lock className="size-[calc(var(--spacing)*22)]" strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <h2 className="text-2xl font-bold text-ink">{title}</h2>
       {children ? (
-        <p className="mt-[var(--spacing-10)] leading-relaxed text-ink-secondary">{children}</p>
+        <p className="max-w-md text-sm leading-relaxed text-ink-secondary">{children}</p>
       ) : null}
     </aside>
   );

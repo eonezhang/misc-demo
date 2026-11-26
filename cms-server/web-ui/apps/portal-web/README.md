@@ -48,7 +48,7 @@ PORTAL_API_BASE_URL=http://localhost:38080
 PORTAL_SITE_MAP={"huatian.example.test":"huatian","demo-news.example.test":"demo-news","demo-travel.example.test":"demo-travel"}
 ```
 
-`PORTAL_API_BASE_URL` 只在服务端使用，不会进入浏览器 bundle。
+`PORTAL_API_BASE_URL` 只在服务端使用，不会进入浏览器 bundle。登录、注册与个人中心是 Portal 自身的 UI 占位路由，账号服务接入点以代码 TODO 标记。
 
 ## 3. 启动开发用 Nginx
 
@@ -58,7 +58,7 @@ PORTAL_SITE_MAP={"huatian.example.test":"huatian","demo-news.example.test":"demo
 docker compose -f docker-compose.dev.yml up -d cms-dev-portal-nginx
 ```
 
-该容器监听宿主机 `8082`，把 `/api/`、`/uploads/` 和 `/` 分别转发到后端、媒体 Nginx 和 Next，并**透传原始 Host**。它只用于开发验证；仓库没有生产部署配置。
+该容器监听宿主机 `8082`，把 `/api/`、`/uploads/` 和 `/` 分别转发到后端、媒体 Nginx 和 Next，并**透传原始 Host**。`/` 还转发 WebSocket Upgrade 头，Next 16 dev 的 HMR 才能连接并完成客户端 hydration。它只用于开发验证；仓库没有生产部署配置。
 
 ## 4. 访问
 

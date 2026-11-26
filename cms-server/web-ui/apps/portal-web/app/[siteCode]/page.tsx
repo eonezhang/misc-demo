@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 
-import { ArticleCard } from "@/components/ArticleCard";
+import { HomeCarousel } from "@/components/home/HomeCarousel";
+import { HomeFeed } from "@/components/home/HomeFeed";
+import { HomeHero } from "@/components/home/HomeHero";
+import { HomeSidebar } from "@/components/home/HomeSidebar";
+import { TopicStrip } from "@/components/home/TopicStrip";
 import { StatePanel } from "@/components/ui/StatePanel";
 import { getHomepage, getNavigation, getSiteConfig } from "@/lib/api";
-import { moduleAnchorId, moduleTitle, toCardArticle } from "@/lib/homepage";
+import { buildHomepageView } from "@/lib/homepage";
 import { rethrowAsNotFound } from "@/lib/notFound";
 import { homeMetadata, siteBaseUrl } from "@/lib/seo";
 import { requireSiteCodes, siteMap } from "@/lib/site";
 import type {
-  HomepageModule,
   NavigationNode,
   PublicHomepageResponse,
   PublicSiteConfigResponse,
@@ -53,53 +56,35 @@ export default async function SiteHomePage({ params }: SitePageProps) {
     rethrowAsNotFound(error);
   }
 
-  // 公开 API 不会返回空模块，这里仍按空数组防护，避免版式出现空标题块。
-  const modules: HomepageModule[] = (homepage.modules ?? []).filter(
-    (module) => module.items.length > 0,
-  );
+  const view = buildHomepageView(homepage.modules ?? [], navigation);
   const siteName = config.values.siteName?.trim() || null;
   const tagline = config.values.tagline?.trim() || null;
 
+  if (!view.featuredArticle) {
+    return (
+      <div className="shell page-shell">
+        <StatePanel title="暂无内容" description="该站点尚未发布可展示的首页内容。" />
+      </div>
+    );
+  }
+
   return (
     <div className="shell page-shell">
-      {siteName || tagline ? (
-        <header className="mb-[var(--spacing-32)]">
-          {siteName ? (
-            <h1 className="font-display text-fluid-hero-mobile text-ink sm:text-fluid-hero">
-              {siteName}
-            </h1>
-          ) : null}
-          {tagline ? (
-            <p className="mt-[var(--spacing-12)] max-w-[calc(var(--spacing)*560)] text-ink-secondary">
-              {tagline}
-            </p>
-          ) : null}
-        </header>
-      ) : null}
-
-      {modules.length === 0 ? (
-        <StatePanel title="暂无内容" description="该站点尚未发布可展示的首页内容。" />
-      ) : (
-        modules.map((module, index) => {
-          const anchorId = moduleAnchorId(module, index);
-          return (
-            <section
-              key={anchorId + "-" + index}
-              id={anchorId}
-              className="scroll-mt-[var(--spacing-96)] border-b border-border-subtle py-[var(--spacing-40)] first:pt-0 last:border-b-0"
-            >
-              <h2 className="mb-[var(--spacing-24)] font-display text-card-title text-ink">
-                {moduleTitle(module, navigation)}
-              </h2>
-              <div className="grid grid-cols-1 gap-x-[var(--spacing-28)] gap-y-[var(--spacing-36)] sm:grid-cols-2 lg:grid-cols-3">
-                {module.items.map((item) => (
-                  <ArticleCard key={item.slug} article={toCardArticle(item)} />
-                ))}
-              </div>
-            </section>
-          );
-        })
-      )}
+      <HomeHero
+        siteName={siteName}
+        tagline={tagline}
+        featuredArticle={view.featuredArticle}
+        articleCount={view.articleCount}
+        topicCount={view.topics.length}
+      />
+      <HomeCarousel slides={view.slides} />
+      <TopicStrip topics={view.topics} />
+      <section className="border-t border-border-subtle py-[var(--spacing-56)]">
+        <div className="grid grid-cols-1 items-start gap-[calc(var(--spacing)*36)] lg:grid-cols-[minmax(0,1fr)_var(--layout-content-rail)] lg:gap-[var(--spacing-56)]">
+          <HomeFeed articles={view.feedArticles} />
+          <HomeSidebar articles={view.feedArticles} siteName={siteName} />
+        </div>
+      </section>
     </div>
   );
 }

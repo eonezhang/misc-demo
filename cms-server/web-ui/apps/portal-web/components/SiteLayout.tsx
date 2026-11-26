@@ -20,11 +20,14 @@ export function SiteLayout({ config, navigation, children }: SiteLayoutProps) {
       >
         跳到主要内容
       </a>
-      <SiteHeader config={config} navigation={navigation} />
+      <SiteHeader
+        siteCode={config.siteCode}
+        siteName={config.values.siteName?.trim() || "知间"}
+      />
       <main id="main" className="w-full flex-1">
         {children}
       </main>
-      <SiteFooter config={config} />
+      <SiteFooter config={config} navigation={navigation} />
     </div>
   );
 }

@@ -87,6 +87,30 @@ export type CardArticle = {
   coverMediaUrl: string | null;
 };
 
+export type HomepageFeedArticle = CardArticle & {
+  columnLabel: string;
+};
+
+export type TopicTone = "amber" | "coral" | "blue" | "green";
+
+export type HomepageTopic = {
+  id: string;
+  code: string;
+  name: string;
+  articleCount: number;
+  tone: TopicTone;
+};
+
+export type HomepageViewModel = {
+  featuredArticle: HomepageFeedArticle | null;
+  slides: HomepageFeedArticle[];
+  topics: HomepageTopic[];
+  feedArticles: HomepageFeedArticle[];
+  articleCount: number;
+};
+
+const TOPIC_TONES: readonly TopicTone[] = ["amber", "coral", "blue", "green"];
+
 /** 把首页模块项裁剪成卡片字段，避免服务端专属字段进入客户端载荷。 */
 export function toCardArticle(article: PublicArticleSummary): CardArticle {
   return {
@@ -98,5 +122,75 @@ export function toCardArticle(article: PublicArticleSummary): CardArticle {
     publishedAt: article.publishedAt,
     accessPolicy: article.accessPolicy,
     coverMediaUrl: article.coverMediaUrl,
+  };
+}
+
+function toFeedArticle(
+  article: PublicArticleSummary,
+  navigation: readonly NavigationNode[],
+): HomepageFeedArticle {
+  const columnLabel = article.columnCode
+    ? findNavigationName(navigation, article.columnCode) ?? article.columnCode
+    : "最新内容";
+  return { ...toCardArticle(article), columnLabel };
+}
+
+function uniqueArticles(articles: readonly PublicArticleSummary[]): PublicArticleSummary[] {
+  const unique = new Map<string, PublicArticleSummary>();
+  for (const article of articles) {
+    if (!unique.has(article.slug)) {
+      unique.set(article.slug, article);
+    }
+  }
+  return [...unique.values()];
+}
+
+/** 将 API 模块编排转换为读者门户的 Hero / 精选 / 栏目 / 内容流结构。 */
+export function buildHomepageView(
+  modules: readonly HomepageModule[],
+  navigation: readonly NavigationNode[],
+): HomepageViewModel {
+  const populatedModules = modules.filter((module) => module.items.length > 0);
+  const allArticles = uniqueArticles(populatedModules.flatMap((module) => module.items));
+  const featuredModule = populatedModules.find((module) => module.type === "FEATURED");
+  const latestModule = populatedModules.find((module) => module.type === "LATEST");
+  const featuredSource = featuredModule?.items ?? [];
+  const heroSource =
+    featuredSource.find((article) => article.banner) ?? featuredSource[0] ?? allArticles[0] ?? null;
+
+  const slideSources = uniqueArticles([
+    ...featuredSource,
+    ...(latestModule?.items ?? []),
+    ...allArticles,
+  ]).filter((article) => article.slug !== heroSource?.slug);
+
+  const feedArticles = allArticles
+    .map((article) => ({ article, publishedAt: Date.parse(article.publishedAt) }))
+    .sort((left, right) => right.publishedAt - left.publishedAt)
+    .map(({ article }) => toFeedArticle(article, navigation));
+
+  const topics: HomepageTopic[] = [];
+  const topicCodes = new Set<string>();
+  populatedModules.forEach((module, index) => {
+    const code = module.columnCode?.trim();
+    if (!code || topicCodes.has(code)) {
+      return;
+    }
+    topicCodes.add(code);
+    topics.push({
+      id: moduleAnchorId(module, index),
+      code,
+      name: moduleTitle(module, navigation),
+      articleCount: module.items.length,
+      tone: TOPIC_TONES[topics.length % TOPIC_TONES.length],
+    });
+  });
+
+  return {
+    featuredArticle: heroSource ? toFeedArticle(heroSource, navigation) : null,
+    slides: slideSources.slice(0, 4).map((article) => toFeedArticle(article, navigation)),
+    topics,
+    feedArticles,
+    articleCount: allArticles.length,
   };
 }
