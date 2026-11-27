@@ -108,7 +108,7 @@ public class TagRepositoryAdapter implements TagRepository {
 			Tag tag = Tag.stored(((Number) row[1]).longValue(), siteId, (String) row[2], (String) row[3],
 					(Boolean) row[4], ((Number) row[5]).longValue(), ((Number) row[6]).longValue(),
 					instantOf(row[7]));
-			byArticle.computeIfAbsent(articleId, ignored -> new ArrayList<>()).add(tag);
+			byArticle.computeIfAbsent(articleId, _ -> new ArrayList<>()).add(tag);
 		}
 		return byArticle;
 	}

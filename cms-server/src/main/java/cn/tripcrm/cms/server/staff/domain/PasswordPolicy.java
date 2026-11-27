@@ -14,22 +14,26 @@ public final class PasswordPolicy {
 
 	public void check(String username, String rawPassword) {
 		if (rawPassword == null || rawPassword.length() < MIN_LENGTH) {
-			throw new StaffDomainException.InvalidData("password", "PASSWORD_TOO_SHORT");
+			throw invalid("PASSWORD_TOO_SHORT");
 		}
 		if (rawPassword.getBytes(StandardCharsets.UTF_8).length > MAX_BCRYPT_BYTES) {
-			throw new StaffDomainException.InvalidData("password", "PASSWORD_TOO_LONG");
+			throw invalid("PASSWORD_TOO_LONG");
 		}
 		if (rawPassword.codePoints().noneMatch(Character::isUpperCase)) {
-			throw new StaffDomainException.InvalidData("password", "PASSWORD_MISSING_UPPERCASE");
+			throw invalid("PASSWORD_MISSING_UPPERCASE");
 		}
 		if (rawPassword.codePoints().noneMatch(Character::isLowerCase)) {
-			throw new StaffDomainException.InvalidData("password", "PASSWORD_MISSING_LOWERCASE");
+			throw invalid("PASSWORD_MISSING_LOWERCASE");
 		}
 		if (rawPassword.codePoints().noneMatch(Character::isDigit)) {
-			throw new StaffDomainException.InvalidData("password", "PASSWORD_MISSING_DIGIT");
+			throw invalid("PASSWORD_MISSING_DIGIT");
 		}
 		if (rawPassword.equals(username)) {
-			throw new StaffDomainException.InvalidData("password", "PASSWORD_EQUALS_USERNAME");
+			throw invalid("PASSWORD_EQUALS_USERNAME");
 		}
+	}
+
+	private static StaffDomainException.InvalidData invalid(String reason) {
+		return new StaffDomainException.InvalidData("password", reason);
 	}
 }

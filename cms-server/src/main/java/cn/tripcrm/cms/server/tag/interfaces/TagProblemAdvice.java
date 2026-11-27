@@ -9,8 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
-
 /** 标签词表的错误体处理（支持 Java 25 模式匹配分发）。 */
 @RestControllerAdvice
 public class TagProblemAdvice {
@@ -20,23 +18,23 @@ public class TagProblemAdvice {
 	public ResponseEntity<ProblemDetail> handleTagDomainException(TagDomainException ex) {
 		return switch (ex) {
 			case TagDomainException.InvalidData invalid ->
-					fieldProblem(invalid.field(), invalid.reason());
-			case TagDomainException.NotFound ignored ->
+					ProblemResponses.fieldError(ApiErrorCode.INVALID_TAG_REQUEST, invalid.field(), invalid.reason());
+			case TagDomainException.NotFound _ ->
 					ProblemResponses.of(ApiErrorCode.TAG_NOT_FOUND);
-			case TagDomainException.NormalizedNameConflict ignored ->
+			case TagDomainException.NormalizedNameConflict _ ->
 					ProblemResponses.of(ApiErrorCode.TAG_NAME_CONFLICT);
-			case TagDomainException.HasReferences ignored ->
+			case TagDomainException.HasReferences _ ->
 					ProblemResponses.of(ApiErrorCode.TAG_HAS_REFERENCES);
-			case TagDomainException.Deactivated ignored ->
+			case TagDomainException.Deactivated _ ->
 					ProblemResponses.of(ApiErrorCode.TAG_DEACTIVATED);
-			case TagDomainException.VersionConflict ignored ->
+			case TagDomainException.VersionConflict _ ->
 					ProblemResponses.of(ApiErrorCode.TAG_VERSION_CONFLICT);
 		};
 	}
 
 	@ExceptionHandler(InvalidTagRequestException.class)
 	public ResponseEntity<ProblemDetail> invalidTagRequest(InvalidTagRequestException invalid) {
-		return fieldProblem(invalid.field(), invalid.code());
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_TAG_REQUEST, invalid.field(), invalid.code());
 	}
 
 	@ExceptionHandler(TagConflictException.class)
@@ -45,12 +43,6 @@ public class TagProblemAdvice {
 		problem.setProperty("tagId", conflict.tagId());
 		problem.setProperty("currentVersion", conflict.currentVersion());
 		problem.setProperty("lastModifiedBy", conflict.lastModifiedBy());
-		return ProblemResponses.of(problem);
-	}
-
-	private ResponseEntity<ProblemDetail> fieldProblem(String field, String reason) {
-		ProblemDetail problem = ApiErrorCode.INVALID_TAG_REQUEST.problem();
-		problem.setProperty("errors", Map.of(field, reason));
 		return ProblemResponses.of(problem);
 	}
 }

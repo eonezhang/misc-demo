@@ -10,6 +10,7 @@ export default mergeConfig(
       test: {
         name: 'admin-ui',
         include: ['tests/**/*.{test,spec}.{ts,tsx}'],
+        setupFiles: ['../../vitest.setup.ts', './tests/setup.ts'],
       }
     })
   )

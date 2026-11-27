@@ -93,37 +93,52 @@ public class PublicHomepageAggregation {
 		List<Future<PublicHomepageView.ModuleView>> futures;
 		try {
 			futures = executor.invokeAll(tasks, aggregationTimeout.toMillis(), TimeUnit.MILLISECONDS);
-		} catch (InterruptedException interrupted) {
+		} catch (InterruptedException _) {
 			Thread.currentThread().interrupt();
 			LOGGER.warn("homepage aggregation for site {} was interrupted; returning no modules",
 					site.siteCode());
 			return new PublicHomepageView(List.of());
 		}
+		return new PublicHomepageView(collectCompletedModules(site, layout.modules(), futures));
+	}
+
+	private List<PublicHomepageView.ModuleView> collectCompletedModules(Site site,
+			List<HomepageModule> layoutModules, List<Future<PublicHomepageView.ModuleView>> futures) {
 		List<PublicHomepageView.ModuleView> modules = new ArrayList<>();
 		for (int index = 0; index < futures.size(); index++) {
-			Future<PublicHomepageView.ModuleView> future = futures.get(index);
-			if (future.isCancelled()) {
-				LOGGER.warn("homepage module {} of site {} missed the aggregation deadline and was skipped",
-						layout.modules().get(index).type(), site.siteCode());
-				continue;
-			}
-			try {
-				PublicHomepageView.ModuleView view = future.get();
-				if (view != null && !view.items().isEmpty()) {
-					modules.add(view);
-				}
-			} catch (CancellationException cancelled) {
-				LOGGER.warn("homepage module {} of site {} was cancelled and skipped",
-						layout.modules().get(index).type(), site.siteCode());
-			} catch (ExecutionException failure) {
-				LOGGER.warn("homepage module {} of site {} failed and was skipped",
-						layout.modules().get(index).type(), site.siteCode(), failure.getCause());
-			} catch (InterruptedException interrupted) {
-				Thread.currentThread().interrupt();
+			PublicHomepageView.ModuleView view = awaitRenderedModule(
+					site, layoutModules.get(index), futures.get(index));
+			if (Thread.currentThread().isInterrupted()) {
 				break;
 			}
+			if (view != null && !view.items().isEmpty()) {
+				modules.add(view);
+			}
 		}
-		return new PublicHomepageView(modules);
+		return modules;
+	}
+
+	private PublicHomepageView.ModuleView awaitRenderedModule(Site site, HomepageModule module,
+			Future<PublicHomepageView.ModuleView> future) {
+		if (future.isCancelled()) {
+			LOGGER.warn("homepage module {} of site {} missed the aggregation deadline and was skipped",
+					module.type(), site.siteCode());
+			return null;
+		}
+		try {
+			return future.get();
+		} catch (CancellationException _) {
+			LOGGER.warn("homepage module {} of site {} was cancelled and skipped",
+					module.type(), site.siteCode());
+			return null;
+		} catch (ExecutionException failure) {
+			LOGGER.warn("homepage module {} of site {} failed and was skipped",
+					module.type(), site.siteCode(), failure.getCause());
+			return null;
+		} catch (InterruptedException _) {
+			Thread.currentThread().interrupt();
+			return null;
+		}
 	}
 
 	private PublicHomepageView.ModuleView render(Site site, HomepageModule module) {

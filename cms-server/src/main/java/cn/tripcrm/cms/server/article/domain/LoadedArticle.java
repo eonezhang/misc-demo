@@ -86,21 +86,25 @@ public record LoadedArticle(Article article, Revision revision) {
 	public ReviewOutcome approve(Instant requestedPublishAt, long expectedVersion, long reviewerId,
 			Instant reviewedAt) {
 		article.requireIndependentReviewer(revision, reviewerId);
-		ScheduledPublication schedule = requestedPublishAt != null
-				? ScheduledPublication.withinWindow(requestedPublishAt, reviewedAt)
-				: null;
-		Article transitionedArticle = schedule == null
-				? article.publish(expectedVersion, reviewerId, reviewedAt)
-				: article.advanceVersion(expectedVersion, reviewerId, reviewedAt);
-		Revision approvedRevision = revision.approve(schedule == null ? null : schedule.publishAt(),
-				expectedVersion, reviewerId, reviewedAt);
-		PublishedVersion frozen = schedule == null
-				? PublishedVersion.freeze(article.siteId(), article.id(), revision.id(), revision.content(),
-						reviewedAt)
-				: null;
+		LoadedArticle updated;
+		PublishedVersion frozen;
+		if (requestedPublishAt == null) {
+			Article publishedArticle = article.publish(expectedVersion, reviewerId, reviewedAt);
+			Revision approvedRevision = revision.approve(null, expectedVersion, reviewerId, reviewedAt);
+			updated = new LoadedArticle(publishedArticle, approvedRevision);
+			frozen = PublishedVersion.freeze(article.siteId(), article.id(), revision.id(), revision.content(),
+					reviewedAt);
+		} else {
+			ScheduledPublication schedule = ScheduledPublication.withinWindow(requestedPublishAt, reviewedAt);
+			Article advancedArticle = article.advanceVersion(expectedVersion, reviewerId, reviewedAt);
+			Revision scheduledRevision = revision.approve(schedule.publishAt(), expectedVersion, reviewerId,
+					reviewedAt);
+			updated = new LoadedArticle(advancedArticle, scheduledRevision);
+			frozen = null;
+		}
 		ReviewRecord record = new ReviewRecord(null, article.siteId(), article.id(), revision.id(), reviewerId,
 				ReviewConclusion.APPROVE, null, revision.submissionNote(), reviewedAt);
-		return new ReviewOutcome(new LoadedArticle(transitionedArticle, approvedRevision), frozen, record);
+		return new ReviewOutcome(updated, frozen, record);
 	}
 
 	/** 审核打回：校验独立审核人与打回理由，推进双版本并生成 REJECT 留痕。 */

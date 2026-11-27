@@ -49,9 +49,7 @@ public class SiteProblemAdvice {
 
 	@ExceptionHandler(InvalidSiteConfigRequestException.class)
 	public ResponseEntity<ProblemDetail> invalidSiteConfigRequest(InvalidSiteConfigRequestException invalid) {
-		ProblemDetail problem = ApiErrorCode.INVALID_SITE_CONFIG.problem();
-		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
-		return ProblemResponses.of(problem);
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_SITE_CONFIG, invalid.field(), invalid.code());
 	}
 
 	@ExceptionHandler(SiteConfigConflictException.class)

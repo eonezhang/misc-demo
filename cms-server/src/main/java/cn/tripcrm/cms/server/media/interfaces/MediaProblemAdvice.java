@@ -12,8 +12,6 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
-import java.util.Map;
-
 /** 媒体的错误体：领域 Reason 翻成机器可读 code；容器侧 multipart 异常也收进同一形状。 */
 @RestControllerAdvice
 public class MediaProblemAdvice {
@@ -29,7 +27,7 @@ public class MediaProblemAdvice {
 
 	@ExceptionHandler(InvalidMediaQueryException.class)
 	public ResponseEntity<ProblemDetail> invalidQuery(InvalidMediaQueryException invalid) {
-		return fieldProblem(invalid.field(), invalid.code());
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_MEDIA_REQUEST, invalid.field(), invalid.code());
 	}
 
 	/** 容器在 multipart 上限处直接拒的巨型上传：与应用内 TOO_LARGE 同码。 */
@@ -41,12 +39,13 @@ public class MediaProblemAdvice {
 	/** 缺失 file 部件或 multipart 解析失败：统一 400，不回显请求内容。 */
 	@ExceptionHandler({MultipartException.class, MissingServletRequestPartException.class})
 	public ResponseEntity<ProblemDetail> malformedMultipart() {
-		return fieldProblem("file", "FILE_REQUIRED");
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_MEDIA_REQUEST, "file", "FILE_REQUIRED");
 	}
 
 	private ResponseEntity<ProblemDetail> handleRejected(MediaRejectedException rejected) {
 		return switch (rejected.reason()) {
-			case INVALID_FILENAME, EMPTY -> fieldProblem("file", rejected.reason().name());
+			case INVALID_FILENAME, EMPTY ->
+					ProblemResponses.fieldError(ApiErrorCode.INVALID_MEDIA_REQUEST, "file", rejected.reason().name());
 			case UNSUPPORTED_TYPE -> typeProblem(rejected, "EXTENSION_NOT_ALLOWED");
 			case DECODE_FAILED -> ProblemResponses.of(ApiErrorCode.MEDIA_DECODE_FAILED);
 			case THUMBNAIL_FAILED -> ProblemResponses.of(ApiErrorCode.MEDIA_THUMBNAIL_FAILED);
@@ -62,12 +61,6 @@ public class MediaProblemAdvice {
 		if (rejected.detail() != null) {
 			problem.setProperty("extension", rejected.detail());
 		}
-		return ProblemResponses.of(problem);
-	}
-
-	private ResponseEntity<ProblemDetail> fieldProblem(String field, String code) {
-		ProblemDetail problem = ApiErrorCode.INVALID_MEDIA_REQUEST.problem();
-		problem.setProperty("errors", Map.of(field, code));
 		return ProblemResponses.of(problem);
 	}
 }

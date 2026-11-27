@@ -7,7 +7,6 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,13 +33,11 @@ class HomepageLayoutCodec {
 
 	List<HomepageModule> decode(String raw) {
 		try {
-			List<ModuleJson> payload = json.readValue(raw, new TypeReference<List<ModuleJson>>() {
+			List<ModuleJson> payload = json.readValue(raw, new TypeReference<>() {
 			});
-			List<HomepageModule> modules = new ArrayList<>();
-			for (ModuleJson module : payload) {
-				modules.add(toDomain(module));
-			}
-			return List.copyOf(modules);
+			return payload.stream()
+					.map(HomepageLayoutCodec::toDomain)
+					.toList();
 		} catch (JacksonException failure) {
 			throw new IllegalStateException("a stored homepage layout is not valid JSON", failure);
 		}

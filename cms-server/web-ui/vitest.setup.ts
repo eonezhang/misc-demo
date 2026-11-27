@@ -4,6 +4,8 @@ import { afterEach, vi } from 'vitest'
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
+  sessionStorage.clear()
 })
 
 // 兼容 Ant Design / 响应式组件所需的浏览器 API

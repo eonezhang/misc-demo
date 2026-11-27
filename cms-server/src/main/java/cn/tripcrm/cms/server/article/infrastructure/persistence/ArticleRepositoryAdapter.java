@@ -1,24 +1,23 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
-
 import cn.tripcrm.cms.server.article.domain.Article;
+import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
-import cn.tripcrm.cms.server.article.domain.Revision;
 import cn.tripcrm.cms.server.article.domain.ReviewQueueCriteria;
 import cn.tripcrm.cms.server.article.domain.ReviewQueuePage;
+import cn.tripcrm.cms.server.article.domain.Revision;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @Repository
@@ -53,40 +52,32 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 
 	@Override
 	public LoadedArticle insert(Article article, Revision revision) {
-		try {
+		return translatingSlugConflict(article.slug(), () -> {
 			ArticleEntity stored = articles.saveAndFlush(ArticleEntity.from(article));
 			ArticleRevisionEntity storedRevision = revisions.saveAndFlush(
 					ArticleRevisionEntity.from(revision, stored.id(), codec));
 			return new LoadedArticle(stored.toDomain(), storedRevision.toDomain(codec));
-		} catch (DataIntegrityViolationException violation) {
-			if (isSlugConflict(violation)) {
-				throw new ArticleDomainException.SlugConflict(article.slug());
-			}
-			throw violation;
-		}
+		});
 	}
 
 	@Override
 	public LoadedArticle insertRevision(Article article, Revision revision, long expectedArticleVersion) {
-		try {
+		return translatingSlugConflict(article.slug(), () -> {
 			int updated = articles.revise(article.siteId(), article.id(), article.slug(), article.columnId(),
 					article.version(), article.updatedBy(), article.updatedAt(), expectedArticleVersion);
 			if (updated == 0) {
 				throw conflict(article.siteId(), article.id(), expectedArticleVersion);
 			}
 			revisions.deactivateActive(article.siteId(), article.id());
-			ArticleRevisionEntity stored = revisions.saveAndFlush(ArticleRevisionEntity.from(revision, article.id(), codec));
+			ArticleRevisionEntity stored = revisions.saveAndFlush(
+					ArticleRevisionEntity.from(revision, article.id(), codec));
 			return new LoadedArticle(article, stored.toDomain(codec));
-		} catch (DataIntegrityViolationException violation) {
-			if (isSlugConflict(violation)) {
-				throw new ArticleDomainException.SlugConflict(article.slug());
-			}
-			throw violation;
-		}
+		});
 	}
+
 	@Override
 	public LoadedArticle revise(Article revised, Revision revision, long expectedVersion) {
-		try {
+		return translatingSlugConflict(revised.slug(), () -> {
 			int updated = articles.revise(revised.siteId(), revised.id(), revised.slug(), revised.columnId(),
 					revised.version(), revised.updatedBy(), revised.updatedAt(), expectedVersion);
 			if (updated == 0) {
@@ -94,12 +85,7 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			}
 			revisions.saveAndFlush(ArticleRevisionEntity.from(revision, revised.id(), codec));
 			return new LoadedArticle(revised, revision);
-		} catch (DataIntegrityViolationException violation) {
-			if (isSlugConflict(violation)) {
-				throw new ArticleDomainException.SlugConflict(revised.slug());
-			}
-			throw violation;
-		}
+		});
 	}
 
 	@Override
@@ -170,6 +156,17 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 				.map(current -> new ArticleDomainException.VersionConflict(expectedVersion, current.version(),
 						current.updatedBy()))
 				.orElseGet(() -> new ArticleDomainException.VersionConflict(expectedVersion, 0, null));
+	}
+
+	private static LoadedArticle translatingSlugConflict(String slug, Supplier<LoadedArticle> action) {
+		try {
+			return action.get();
+		} catch (DataIntegrityViolationException violation) {
+			if (isSlugConflict(violation)) {
+				throw new ArticleDomainException.SlugConflict(slug);
+			}
+			throw violation;
+		}
 	}
 
 	private static boolean isSlugConflict(DataIntegrityViolationException violation) {

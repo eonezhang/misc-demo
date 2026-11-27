@@ -30,6 +30,8 @@
     "marked": "catalog:"
   },
   "devDependencies": {
+    "@cms/test-utils": "workspace:*",
+    "msw": "catalog:",
     "vitest": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/jest-dom": "catalog:",

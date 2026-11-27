@@ -334,7 +334,7 @@ public class DevShowcaseDataSeeder {
 				img4, "FREE", null));
 
 		// 5. 已上线免费文章 5
-		ArticleSnapshot art5 = publishArticle(site, editor, auditor, new ArticleCommand(null,
+		publishArticle(site, editor, auditor, new ArticleCommand(null,
 				"室内绿植养护笔记：把日子过成喜欢的样子", "greenery-at-home", cols.get("balcony").id(),
 				List.of("花园时光", "阳台种植"),
 				"挑选适合室内生长的绿植，让家充满生机与清爽呼吸。龟背竹、琴叶榕与绿萝的日常养护与光温小窍门。",
@@ -532,28 +532,20 @@ public class DevShowcaseDataSeeder {
 		return articleReview.approve(site.siteCode(), auditor.id(), submitted.id(), submitted.version(), null);
 	}
 	private void seedLayoutForExistingDemoSites(Long adminId) {
-		sites.findByCode("demo-news").ifPresent(site -> {
-			try {
-				HomepageLayoutCommand cmd = new HomepageLayoutCommand(0L, List.of(
-						new HomepageLayoutCommand.ModuleCommand("LATEST", 5, null, null, null),
-						new HomepageLayoutCommand.ModuleCommand("COLUMN", 3, "headlines", false, null),
-						new HomepageLayoutCommand.ModuleCommand("COLUMN", 3, "features", false, null)
-				));
-				homepageLayouts.update(site.siteCode(), adminId, cmd);
-			} catch (Exception ignored) {
-				// 版式已存在则忽略
-			}
-		});
+		seedInitialHomepageLayout(adminId, "demo-news", "headlines", "features");
+		seedInitialHomepageLayout(adminId, "demo-travel", "destinations", "tips");
+	}
 
-		sites.findByCode("demo-travel").ifPresent(site -> {
+	private void seedInitialHomepageLayout(Long adminId, String siteCode, String firstColumn, String secondColumn) {
+		sites.findByCode(siteCode).ifPresent(site -> {
 			try {
 				HomepageLayoutCommand cmd = new HomepageLayoutCommand(0L, List.of(
 						new HomepageLayoutCommand.ModuleCommand("LATEST", 5, null, null, null),
-						new HomepageLayoutCommand.ModuleCommand("COLUMN", 3, "destinations", false, null),
-						new HomepageLayoutCommand.ModuleCommand("COLUMN", 3, "tips", false, null)
+						new HomepageLayoutCommand.ModuleCommand("COLUMN", 3, firstColumn, false, null),
+						new HomepageLayoutCommand.ModuleCommand("COLUMN", 3, secondColumn, false, null)
 				));
 				homepageLayouts.update(site.siteCode(), adminId, cmd);
-			} catch (Exception ignored) {
+			} catch (Exception _) {
 				// 版式已存在则忽略
 			}
 		});

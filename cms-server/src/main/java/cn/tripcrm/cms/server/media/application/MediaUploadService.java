@@ -86,7 +86,7 @@ public class MediaUploadService {
 			}
 			throw e;
 		}
-		return MediaAssetView.of(saved, usernameOf(actorId));
+		return MediaAssetView.of(saved, usernameResolver.resolve(actorId));
 	}
 
 	private long writeOriginal(MultipartFile file, String relative, long maxBytes) {
@@ -117,10 +117,6 @@ public class MediaUploadService {
 		if (!type.matchesSignature(header)) {
 			throw new MediaRejectedException(MediaRejectedException.Reason.SIGNATURE_MISMATCH, type.extension());
 		}
-	}
-
-	private String usernameOf(Long actorId) {
-		return usernameResolver.resolve(actorId);
 	}
 
 	private String requireFilename(String filename) {

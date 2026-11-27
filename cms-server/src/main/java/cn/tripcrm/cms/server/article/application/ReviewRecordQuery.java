@@ -1,21 +1,18 @@
 package cn.tripcrm.cms.server.article.application;
 
 import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
-
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.ReviewRecord;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
+import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.staff.domain.Permission;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
-import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 审核留痕的只读查询（工单 09）。每条留痕只增不改，因此这里只有读；
@@ -27,14 +24,14 @@ public class ReviewRecordQuery {
 	private final SiteContextAuthorizer authorizer;
 	private final ArticleRepository articles;
 	private final ReviewRecordRepository records;
-	private final StaffAccountRepository accounts;
+	private final StaffUsernameResolver usernameResolver;
 
 	public ReviewRecordQuery(SiteContextAuthorizer authorizer, ArticleRepository articles,
-			ReviewRecordRepository records, StaffAccountRepository accounts) {
+			ReviewRecordRepository records, StaffUsernameResolver usernameResolver) {
 		this.authorizer = authorizer;
 		this.articles = articles;
 		this.records = records;
-		this.accounts = accounts;
+		this.usernameResolver = usernameResolver;
 	}
 
 	@Transactional(readOnly = true)
@@ -44,14 +41,12 @@ public class ReviewRecordQuery {
 			throw new ArticleDomainException.NotFound(articleId);
 		}
 		List<ReviewRecord> found = records.findForArticle(site.id(), articleId);
-		Map<Long, String> usernames = accounts
-				.findAllById(found.stream().map(ReviewRecord::reviewerId).distinct().toList()).stream()
-				.collect(Collectors.toMap(StaffAccount::id, StaffAccount::username));
+		Map<Long, String> usernames = usernameResolver.resolveAll(
+				found.stream().map(ReviewRecord::reviewerId).toList());
 		return found.stream()
 				.map(record -> new ReviewRecordView(record.id(), record.reviewerId(),
 						usernames.get(record.reviewerId()), record.conclusion().name(), record.reason(),
 						record.submissionNote(), record.reviewedAt()))
 				.toList();
 	}
-
 }

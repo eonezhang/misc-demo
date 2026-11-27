@@ -13,6 +13,8 @@ public record MediaFilter(Set<MediaType> types, String filenameContains, Long up
 
 	public MediaFilter {
 		types = types == null ? Set.of() : Set.copyOf(types);
-		filenameContains = (filenameContains == null || filenameContains.isBlank()) ? null : filenameContains;
+		if (filenameContains != null && filenameContains.isBlank()) {
+			filenameContains = null;
+		}
 	}
 }

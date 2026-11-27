@@ -90,7 +90,7 @@ final class HtmlSanitizer {
 			}
 			String name = nameMatcher.group().toLowerCase(Locale.ROOT);
 			if (!ALLOWED_ATTRIBUTES.containsKey(name)) {
-				index = skipUnwanted(html, name, closingTag, opening, closing);
+				index = skipUnwanted(html, name, closingTag, closing);
 				continue;
 			}
 			if (closingTag) {
@@ -99,7 +99,6 @@ final class HtmlSanitizer {
 				continue;
 			}
 			String attributeSource = body.substring(nameMatcher.end());
-			boolean selfClosing = attributeSource.stripTrailing().endsWith("/");
 			out.append('<').append(name);
 			appendAttributes(out, name, attributeSource);
 			out.append('>');
@@ -109,7 +108,7 @@ final class HtmlSanitizer {
 	}
 
 	/** 不在白名单：script/style/iframe 这类整段丢弃内容，其余只丢标签本身。 */
-	private int skipUnwanted(String html, String name, boolean closingTag, int opening, int closing) {
+	private int skipUnwanted(String html, String name, boolean closingTag, int closing) {
 		if (closingTag || !CONTENT_DROPPED_TAGS.contains(name)) {
 			return closing + 1;
 		}
@@ -131,10 +130,7 @@ final class HtmlSanitizer {
 			if (name.startsWith("on") || !allowed.contains(name)) {
 				continue;
 			}
-			String value = matcher.group(2) != null ? matcher.group(2)
-					: matcher.group(3) != null ? matcher.group(3)
-					: matcher.group(4);
-			attributes.putIfAbsent(name, value);
+			attributes.putIfAbsent(name, attributeValue(matcher));
 		}
 		attributes.forEach((name, value) -> {
 			if (value == null) {
@@ -151,14 +147,23 @@ final class HtmlSanitizer {
 		});
 	}
 
+	private static String attributeValue(Matcher matcher) {
+		if (matcher.group(2) != null) {
+			return matcher.group(2);
+		}
+		if (matcher.group(3) != null) {
+			return matcher.group(3);
+		}
+		return matcher.group(4);
+	}
+
 	/** 协议白名单：媒体占位、http(s)、mailto/tel 与相对地址；javascript/data/vbscript 一律拒绝。 */
 	private static boolean safeUrl(String value) {
 		String compact = value.replaceAll("[\\p{Cntrl}\\s]", "").toLowerCase(Locale.ROOT);
-		if (compact.startsWith("javascript:") || compact.startsWith("vbscript:")
-				|| compact.startsWith("data:") || compact.startsWith("file:")) {
-			return false;
-		}
-		return true;
+		return !compact.startsWith("javascript:")
+				&& !compact.startsWith("vbscript:")
+				&& !compact.startsWith("data:")
+				&& !compact.startsWith("file:");
 	}
 
 	private static int indexOfIgnoreCase(String haystack, String needle, int from) {

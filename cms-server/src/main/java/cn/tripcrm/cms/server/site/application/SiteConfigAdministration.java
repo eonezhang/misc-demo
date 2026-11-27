@@ -11,8 +11,6 @@ import cn.tripcrm.cms.server.site.domain.SiteConfigRepository;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
 import cn.tripcrm.cms.server.site.domain.SiteDomainException;
 import cn.tripcrm.cms.server.staff.domain.Permission;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
-import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +18,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 站点配置的读写用例。授权在这里而不是 URL 匹配上：读取要求"是本站成员"，
@@ -33,19 +30,16 @@ public class SiteConfigAdministration {
 	private final SiteConfigRepository items;
 	private final SiteConfiguration publicConfig;
 	private final SiteConfigChangeRepository changes;
-	private final StaffAccountRepository accounts;
 	private final StaffUsernameResolver usernameResolver;
 	private final Clock clock;
 
 	public SiteConfigAdministration(SiteContextAuthorizer authorizer,
 			SiteConfigRepository items, SiteConfiguration publicConfig,
-			SiteConfigChangeRepository changes, StaffAccountRepository accounts,
-			StaffUsernameResolver usernameResolver, Clock clock) {
+			SiteConfigChangeRepository changes, StaffUsernameResolver usernameResolver, Clock clock) {
 		this.authorizer = authorizer;
 		this.items = items;
 		this.publicConfig = publicConfig;
 		this.changes = changes;
-		this.accounts = accounts;
 		this.usernameResolver = usernameResolver;
 		this.clock = clock;
 	}
@@ -73,11 +67,16 @@ public class SiteConfigAdministration {
 		Instant now = Instant.now(clock);
 		SiteConfigItem current = items.find(site.id(), key).orElse(null);
 		try {
-			SiteConfigItem saved = current == null
-					? insertFirstValue(site, actorId, key, value, expectedVersion, now)
-					: reviseCurrent(site, current, actorId, value, expectedVersion, now);
-			changes.append(site.id(), new SiteConfigChange(key,
-					current == null ? null : current.value(), value, actorId, now));
+			SiteConfigItem saved;
+			SiteConfigValue previousValue;
+			if (current == null) {
+				saved = insertFirstValue(site, actorId, key, value, expectedVersion, now);
+				previousValue = null;
+			} else {
+				saved = reviseCurrent(site, current, actorId, value, expectedVersion, now);
+				previousValue = current.value();
+			}
+			changes.append(site.id(), new SiteConfigChange(key, previousValue, value, actorId, now));
 			publicConfig.invalidate(site.id());
 			return saved;
 		} catch (SiteDomainException.ConfigVersionConflict conflict) {
@@ -89,7 +88,8 @@ public class SiteConfigAdministration {
 	public SiteConfigChangePage changeHistory(String siteCode, Long actorId, int page, int size) {
 		Site site = authorizer.requireMember(siteCode, actorId);
 		List<SiteConfigChange> history = changes.findPage(site.id(), page, size);
-		Map<Long, String> usernames = usernamesOf(history);
+		Map<Long, String> usernames = usernameResolver.resolveAll(
+				history.stream().map(SiteConfigChange::changedBy).toList());
 		List<SiteConfigChangeView> views = history.stream()
 				.map(change -> new SiteConfigChangeView(change.key(), change.oldValue(), change.newValue(),
 						usernames.get(change.changedBy()), change.changedAt()))
@@ -116,10 +116,5 @@ public class SiteConfigAdministration {
 	private SiteConfigConflictException enrich(SiteDomainException.ConfigVersionConflict conflict) {
 		return new SiteConfigConflictException(conflict.key(), conflict.currentVersion(),
 				usernameResolver.resolve(conflict.lastModifiedBy()));
-	}
-
-	private Map<Long, String> usernamesOf(List<SiteConfigChange> history) {
-		return accounts.findAllById(history.stream().map(SiteConfigChange::changedBy).distinct().toList()).stream()
-				.collect(Collectors.toMap(StaffAccount::id, StaffAccount::username, (first, second) -> first));
 	}
 }

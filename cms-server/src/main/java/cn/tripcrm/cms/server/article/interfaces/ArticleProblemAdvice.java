@@ -14,8 +14,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
-
 /** 文章写路径的错误体；站点解析、登录与权限的通用 advice 独立存在。 */
 @RestControllerAdvice
 public class ArticleProblemAdvice {
@@ -23,11 +21,9 @@ public class ArticleProblemAdvice {
 	@ExceptionHandler(ArticleDomainException.class)
 	public ResponseEntity<ProblemDetail> handleArticleDomain(ArticleDomainException ex) {
 		return switch (ex) {
-			case ArticleDomainException.InvalidData invalid -> {
-				ProblemDetail problem = ApiErrorCode.INVALID_ARTICLE_REQUEST.problem();
-				problem.setProperty("errors", Map.of(invalid.field(), invalid.reason()));
-				yield ProblemResponses.of(problem);
-			}
+			case ArticleDomainException.InvalidData invalid ->
+					ProblemResponses.fieldError(ApiErrorCode.INVALID_ARTICLE_REQUEST, invalid.field(),
+							invalid.reason());
 			case ArticleDomainException.NotFound _ ->
 					ProblemResponses.of(ApiErrorCode.ARTICLE_NOT_FOUND);
 			case ArticleDomainException.SlugConflict conflict -> {
@@ -35,11 +31,9 @@ public class ArticleProblemAdvice {
 				problem.setProperty("slug", conflict.slug());
 				yield ProblemResponses.of(problem);
 			}
-			case ArticleDomainException.SlugImmutable _ -> {
-				ProblemDetail problem = ApiErrorCode.PUBLISHED_ARTICLE_SLUG_IMMUTABLE.problem();
-				problem.setProperty("errors", Map.of("slug", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE"));
-				yield ProblemResponses.of(problem);
-			}
+			case ArticleDomainException.SlugImmutable _ ->
+					ProblemResponses.fieldError(ApiErrorCode.PUBLISHED_ARTICLE_SLUG_IMMUTABLE, "slug",
+							"PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
 			case ArticleDomainException.VersionConflict conflict -> {
 				ProblemDetail problem = ApiErrorCode.ARTICLE_VERSION_CONFLICT.problem();
 				problem.setProperty("currentVersion", conflict.currentVersion());
@@ -99,22 +93,19 @@ public class ArticleProblemAdvice {
 	}
 
 	@ExceptionHandler(ArticleDiffNotAvailableException.class)
-	public ResponseEntity<ProblemDetail> diffNotAvailable(ArticleDiffNotAvailableException unavailable) {
+	public ResponseEntity<ProblemDetail> diffNotAvailable() {
 		return ProblemResponses.of(ApiErrorCode.ARTICLE_DIFF_NOT_AVAILABLE);
 	}
 
 	@ExceptionHandler(InvalidArticleReviewRequestException.class)
 	public ResponseEntity<ProblemDetail> invalidReviewRequest(InvalidArticleReviewRequestException invalid) {
-		ProblemDetail problem = ApiErrorCode.INVALID_ARTICLE_REVIEW_REQUEST.problem();
-		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
-		return ProblemResponses.of(problem);
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_ARTICLE_REVIEW_REQUEST, invalid.field(),
+				invalid.code());
 	}
 
 	@ExceptionHandler(InvalidReviewQueueQueryException.class)
 	public ResponseEntity<ProblemDetail> invalidQueueQuery(InvalidReviewQueueQueryException invalid) {
-		ProblemDetail problem = ApiErrorCode.INVALID_REVIEW_QUEUE_QUERY.problem();
-		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
-		return ProblemResponses.of(problem);
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_REVIEW_QUEUE_QUERY, invalid.field(), invalid.code());
 	}
 
 	@ExceptionHandler(ArticleSubmissionRejectedException.class)
@@ -135,9 +126,7 @@ public class ArticleProblemAdvice {
 
 	@ExceptionHandler(InvalidPublicArticleQueryException.class)
 	public ResponseEntity<ProblemDetail> invalidPublicQuery(InvalidPublicArticleQueryException invalid) {
-		ProblemDetail problem = ApiErrorCode.INVALID_PUBLIC_QUERY.problem();
-		problem.setProperty("errors", Map.of(invalid.field(), invalid.code()));
-		return ProblemResponses.of(problem);
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_PUBLIC_QUERY, invalid.field(), invalid.code());
 	}
 
 	/** 提审被拒的一项原因；mediaId 与 limit 只在对应规则下出现。 */

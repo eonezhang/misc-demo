@@ -87,10 +87,16 @@ public class StaffSessionLogin {
 	}
 
 	private void record(StaffAuditEventType eventType, String username, String clientIp) {
-		StaffAccount subject = username == null || username.isBlank() ? null
-				: accounts.findByUsername(username).orElse(null);
-		audit.record(eventType, null, subject == null ? null : subject.id(),
-				subject == null ? username : subject.username(), clientIp);
+		if (!trackable(username)) {
+			audit.record(eventType, null, null, username, clientIp);
+			return;
+		}
+		StaffAccount subject = accounts.findByUsername(username).orElse(null);
+		if (subject == null) {
+			audit.record(eventType, null, null, username, clientIp);
+		} else {
+			audit.record(eventType, null, subject.id(), subject.username(), clientIp);
+		}
 	}
 
 	private static boolean trackable(String username) {

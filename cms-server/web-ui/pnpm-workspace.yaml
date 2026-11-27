@@ -37,7 +37,9 @@ catalog:
   "@testing-library/react": ^16.3.3
   "@testing-library/user-event": ^14.6.13
   "@vitest/coverage-v8": ^5.1.1
+  msw: ^2.15.0
 # esbuild 需要执行安装脚本（Vite 依赖）；此前两个应用各自声明，收口到 workspace 根
 allowBuilds:
   esbuild: true
+  msw: true
   nx: true

@@ -3,6 +3,7 @@
   "references": [
     { "path": "./packages/ui" },
     { "path": "./packages/components" },
+    { "path": "./packages/test-utils" },
     { "path": "./apps/admin-ui" },
     { "path": "./apps/portal-ui" },
     { "path": "./apps/portal-web" }

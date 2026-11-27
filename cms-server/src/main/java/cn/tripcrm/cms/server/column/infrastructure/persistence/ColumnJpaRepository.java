@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.column.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.article.infrastructure.persistence.ArticleEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

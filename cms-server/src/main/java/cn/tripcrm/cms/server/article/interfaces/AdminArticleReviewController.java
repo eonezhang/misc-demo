@@ -110,15 +110,19 @@ public class AdminArticleReviewController {
 			case "APPROVE" -> reviews.approve(siteCode, actorId(authentication), articleId,
 					request.expectedVersion(), parsePublishAt(request.publishAt()));
 			case "REJECT" -> {
-				if (request.publishAt() != null && !request.publishAt().isBlank()) {
-					throw new InvalidArticleReviewRequestException("publishAt", "PUBLISH_AT_NOT_ALLOWED");
-				}
+				rejectPublishAtOnRejection(request);
 				yield reviews.reject(siteCode, actorId(authentication), articleId,
 						request.expectedVersion(), request.reason());
 			}
 			default -> throw new InvalidArticleReviewRequestException("decision", "UNKNOWN_DECISION");
 		};
 		return ArticleResponse.of(snapshot);
+	}
+
+	private static void rejectPublishAtOnRejection(ReviewDecisionRequest request) {
+		if (request.publishAt() != null && !request.publishAt().isBlank()) {
+			throw new InvalidArticleReviewRequestException("publishAt", "PUBLISH_AT_NOT_ALLOWED");
+		}
 	}
 
 	/** 审核留痕：只读、只增不改；没有更新与删除接口。 */

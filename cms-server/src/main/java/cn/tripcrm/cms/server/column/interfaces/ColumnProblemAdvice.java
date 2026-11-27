@@ -9,8 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
-
 /** 栏目树与导航的错误体处理（支持 Java 25 模式匹配分发）。 */
 @RestControllerAdvice
 public class ColumnProblemAdvice {
@@ -20,28 +18,29 @@ public class ColumnProblemAdvice {
 	public ResponseEntity<ProblemDetail> handleColumnDomainException(ColumnDomainException ex) {
 		return switch (ex) {
 			case ColumnDomainException.InvalidData invalid ->
-					fieldProblem(invalid.field(), invalid.reason());
-			case ColumnDomainException.NotFound ignored ->
+					ProblemResponses.fieldError(ApiErrorCode.INVALID_COLUMN_REQUEST, invalid.field(),
+							invalid.reason());
+			case ColumnDomainException.NotFound _ ->
 					ProblemResponses.of(ApiErrorCode.COLUMN_NOT_FOUND);
-			case ColumnDomainException.CodeAlreadyExists ignored ->
+			case ColumnDomainException.CodeAlreadyExists _ ->
 					ProblemResponses.of(ApiErrorCode.COLUMN_CODE_CONFLICT);
-			case ColumnDomainException.HasChildren ignored ->
+			case ColumnDomainException.HasChildren _ ->
 					ProblemResponses.of(ApiErrorCode.COLUMN_HAS_CHILDREN);
-			case ColumnDomainException.HasArticles ignored ->
+			case ColumnDomainException.HasArticles _ ->
 					ProblemResponses.of(ApiErrorCode.COLUMN_HAS_ARTICLES);
 			case ColumnDomainException.TreeTooDeep deep -> {
 				ProblemDetail problem = ApiErrorCode.COLUMN_TREE_TOO_DEEP.problem();
 				problem.setProperty("maxDepth", deep.maxDepth());
 				yield ProblemResponses.of(problem);
 			}
-			case ColumnDomainException.VersionConflict ignored ->
+			case ColumnDomainException.VersionConflict _ ->
 					ProblemResponses.of(ApiErrorCode.COLUMN_VERSION_CONFLICT);
 		};
 	}
 
 	@ExceptionHandler(InvalidColumnRequestException.class)
 	public ResponseEntity<ProblemDetail> invalidColumnRequest(InvalidColumnRequestException invalid) {
-		return fieldProblem(invalid.field(), invalid.code());
+		return ProblemResponses.fieldError(ApiErrorCode.INVALID_COLUMN_REQUEST, invalid.field(), invalid.code());
 	}
 
 	@ExceptionHandler(ColumnConflictException.class)
@@ -50,12 +49,6 @@ public class ColumnProblemAdvice {
 		problem.setProperty("columnId", conflict.columnId());
 		problem.setProperty("currentVersion", conflict.currentVersion());
 		problem.setProperty("lastModifiedBy", conflict.lastModifiedBy());
-		return ProblemResponses.of(problem);
-	}
-
-	private ResponseEntity<ProblemDetail> fieldProblem(String field, String reason) {
-		ProblemDetail problem = ApiErrorCode.INVALID_COLUMN_REQUEST.problem();
-		problem.setProperty("errors", Map.of(field, reason));
 		return ProblemResponses.of(problem);
 	}
 }

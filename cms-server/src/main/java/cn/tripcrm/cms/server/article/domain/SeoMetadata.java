@@ -33,17 +33,27 @@ public record SeoMetadata(String title, String description, List<String> keyword
 	 * 模板是代码里的常量，不读站点配置，也不允许调用方覆盖。
 	 */
 	public EffectiveSeo effective(String articleTitle, String siteName, String summary) {
-		String effectiveTitle = title;
-		if (effectiveTitle == null) {
-			effectiveTitle = siteName == null || siteName.isBlank()
-					? articleTitle
-					: articleTitle + " | " + siteName;
+		return new EffectiveSeo(effectiveTitle(articleTitle, siteName), effectiveDescription(summary));
+	}
+
+	private String effectiveTitle(String articleTitle, String siteName) {
+		if (title != null) {
+			return title;
 		}
-		String effectiveDescription = description;
-		if (effectiveDescription == null) {
-			effectiveDescription = summary == null ? null : truncate(summary.strip(), FALLBACK_DESCRIPTION_LENGTH);
+		if (siteName == null || siteName.isBlank()) {
+			return articleTitle;
 		}
-		return new EffectiveSeo(effectiveTitle, effectiveDescription);
+		return articleTitle + " | " + siteName;
+	}
+
+	private String effectiveDescription(String summary) {
+		if (description != null) {
+			return description;
+		}
+		if (summary == null) {
+			return null;
+		}
+		return truncate(summary.strip(), FALLBACK_DESCRIPTION_LENGTH);
 	}
 
 	/** 关键词按提交顺序原样保留，不静默去重或截断：超过上限就是 400，让作者自己删。 */

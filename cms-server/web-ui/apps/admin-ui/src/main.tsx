@@ -6,12 +6,21 @@ import { store } from './app/store';
 import { ErrorBoundary } from './shared/ui';
 import './styles/index.css';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ErrorBoundary appearance="console">
-      <Provider store={store}>
-        <App />
-      </Provider>
-    </ErrorBoundary>
-  </React.StrictMode>
-);
+async function bootstrap() {
+  if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MSW === 'true') {
+    const { startAdminMockWorker } = await import('./shared/mocks/browser');
+    await startAdminMockWorker();
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <ErrorBoundary appearance="console">
+        <Provider store={store}>
+          <App />
+        </Provider>
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+}
+
+void bootstrap();

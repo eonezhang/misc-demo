@@ -30,15 +30,15 @@ public class ArticleReferenceValidator {
 			throw new ArticleDomainException.InvalidData("columnId", "COLUMN_NOT_FOUND");
 		}
 		Long shareImageId = command.seo() == null ? null : command.seo().shareImageMediaId();
+		if (command.coverMediaId() == null && shareImageId == null) {
+			return;
+		}
 		List<Long> mediaRefs = new ArrayList<>(2);
 		if (command.coverMediaId() != null) {
 			mediaRefs.add(command.coverMediaId());
 		}
 		if (shareImageId != null) {
 			mediaRefs.add(shareImageId);
-		}
-		if (mediaRefs.isEmpty()) {
-			return;
 		}
 		Set<Long> missing = mediaUrls.findMissingIds(site, mediaRefs);
 		if (command.coverMediaId() != null && missing.contains(command.coverMediaId())) {

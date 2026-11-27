@@ -1,9 +1,13 @@
 package cn.tripcrm.cms.server.staff.domain;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 系统中可被授予的最小操作单位。判定只看 Permission，不看 Role 名。
@@ -39,6 +43,14 @@ public enum Permission {
 	SITE_DISABLE("site:disable", true),
 	SITE_MEMBERSHIP_MANAGE("siteMembership:manage", true);
 
+	private static final Map<String, Permission> BY_CODE = Arrays.stream(values())
+			.collect(Collectors.toUnmodifiableMap(Permission::code, Function.identity()));
+
+	private static final Set<Permission> PLATFORM_EXCLUSIVE = Collections.unmodifiableSet(
+			Arrays.stream(values())
+					.filter(Permission::platformExclusive)
+					.collect(() -> EnumSet.noneOf(Permission.class), Set::add, Set::addAll));
+
 	private final String code;
 	private final boolean platformExclusive;
 
@@ -64,25 +76,11 @@ public enum Permission {
 	}
 
 	public static Optional<Permission> byCode(String code) {
-		if (code == null) {
-			return Optional.empty();
-		}
-		for (Permission permission : values()) {
-			if (permission.code.equals(code)) {
-				return Optional.of(permission);
-			}
-		}
-		return Optional.empty();
+		return code == null ? Optional.empty() : Optional.ofNullable(BY_CODE.get(code));
 	}
 
 	/** 全部平台级独占权限点：角色到权限映射写入前据此校验。 */
 	public static Set<Permission> platformExclusivePermissions() {
-		EnumSet<Permission> result = EnumSet.noneOf(Permission.class);
-		for (Permission permission : values()) {
-			if (permission.platformExclusive()) {
-				result.add(permission);
-			}
-		}
-		return Collections.unmodifiableSet(result);
+		return PLATFORM_EXCLUSIVE;
 	}
 }

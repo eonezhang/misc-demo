@@ -8,17 +8,14 @@ import cn.tripcrm.cms.server.article.domain.Revision;
 import cn.tripcrm.cms.server.article.domain.SeoMetadata;
 import cn.tripcrm.cms.server.media.application.PublicMediaUrls;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
-import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
+import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.tag.domain.Tag;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Component;
 
-import java.util.LinkedHashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 文章读模型的组装深模块：把两份状态、活动 Revision 标志、SEO 原值与兜底有效值、封面完整 URL、
@@ -28,15 +25,15 @@ import java.util.stream.Collectors;
 public class ArticleSnapshotAssembler {
 
 	private final SiteArticlePolicies policies;
-	private final StaffAccountRepository accounts;
+	private final StaffUsernameResolver usernameResolver;
 	private final TagRepository tags;
 	private final PublicMediaUrls mediaUrls;
 	private final ArticleMediaReferences mediaReferences;
 
-	public ArticleSnapshotAssembler(SiteArticlePolicies policies, StaffAccountRepository accounts,
+	public ArticleSnapshotAssembler(SiteArticlePolicies policies, StaffUsernameResolver usernameResolver,
 			TagRepository tags, PublicMediaUrls mediaUrls, ArticleMediaReferences mediaReferences) {
 		this.policies = policies;
-		this.accounts = accounts;
+		this.usernameResolver = usernameResolver;
 		this.tags = tags;
 		this.mediaUrls = mediaUrls;
 		this.mediaReferences = mediaReferences;
@@ -87,8 +84,7 @@ public class ArticleSnapshotAssembler {
 				.toList();
 		ArticleSnapshot.SubmissionView submission = revision.submittedAt() == null ? null
 				: new ArticleSnapshot.SubmissionView(revision.submittedAt(), revision.submittedBy(),
-						revision.submittedBy() == null ? null : usernames.get(revision.submittedBy()),
-						revision.submissionNote());
+						usernames.get(revision.submittedBy()), revision.submissionNote());
 		return new ArticleSnapshot(article.id(), article.slug(), content.title(), content.summary(),
 				content.bodyMarkdown(), content.bodyHtml(), content.coverMediaId(), coverMediaUrl,
 				content.accessPolicy().name(), article.columnId(), tagViews,
@@ -102,18 +98,12 @@ public class ArticleSnapshotAssembler {
 	}
 
 	private Map<Long, String> usernamesOf(List<LoadedArticle> items) {
-		Set<Long> accountIds = new LinkedHashSet<>();
+		List<Long> accountIds = new ArrayList<>(items.size() * 3);
 		for (LoadedArticle loaded : items) {
 			accountIds.add(loaded.article().authorId());
 			accountIds.add(loaded.article().updatedBy());
-			if (loaded.revision().submittedBy() != null) {
-				accountIds.add(loaded.revision().submittedBy());
-			}
+			accountIds.add(loaded.revision().submittedBy());
 		}
-		if (accountIds.isEmpty()) {
-			return Map.of();
-		}
-		return accounts.findAllById(List.copyOf(accountIds)).stream()
-				.collect(Collectors.toMap(StaffAccount::id, StaffAccount::username, (first, _) -> first));
+		return usernameResolver.resolveAll(accountIds);
 	}
 }

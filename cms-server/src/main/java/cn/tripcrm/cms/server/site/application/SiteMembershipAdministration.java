@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -60,7 +61,7 @@ public class SiteMembershipAdministration {
 				.filter(row -> accountById.containsKey(row.staffAccountId()))
 				.map(row -> new SiteMemberView(row.staffAccountId(),
 						accountById.get(row.staffAccountId()).username(), row.role().name()))
-				.sorted(java.util.Comparator.comparing(SiteMemberView::username))
+				.sorted(Comparator.comparing(SiteMemberView::username))
 				.toList();
 	}
 
@@ -80,17 +81,14 @@ public class SiteMembershipAdministration {
 		if (existing == null) {
 			saved = memberships.save(SiteMembership.create(access.site().id(), staffAccountId, role,
 					Instant.now(clock)));
-		} else if (existing.role() == role) {
-			saved = existing;
-		} else {
-			saved = memberships.save(existing.withRole(role));
-		}
-		if (existing == null) {
 			audit.record(StaffAuditEventType.MEMBERSHIP_ASSIGNED, access.actor(), target.id(), target.username(),
 					clientIp);
 		} else if (existing.role() != role) {
+			saved = memberships.save(existing.withRole(role));
 			audit.record(StaffAuditEventType.MEMBERSHIP_ROLE_CHANGED, access.actor(), target.id(),
 					target.username(), clientIp);
+		} else {
+			saved = existing;
 		}
 		return new SiteMemberView(saved.staffAccountId(), target.username(), saved.role().name());
 	}
@@ -103,8 +101,12 @@ public class SiteMembershipAdministration {
 				.orElseThrow(() -> new SiteMemberNotFoundException(staffAccountId));
 		StaffAccount target = accounts.findById(staffAccountId).orElse(null);
 		memberships.delete(membership);
-		audit.record(StaffAuditEventType.MEMBERSHIP_REMOVED, access.actor(),
-				target == null ? null : target.id(), target == null ? null : target.username(), clientIp);
+		if (target == null) {
+			audit.record(StaffAuditEventType.MEMBERSHIP_REMOVED, access.actor(), null, null, clientIp);
+		} else {
+			audit.record(StaffAuditEventType.MEMBERSHIP_REMOVED, access.actor(), target.id(), target.username(),
+					clientIp);
+		}
 	}
 
 	private Access authorise(String siteCode, Long actorId) {
