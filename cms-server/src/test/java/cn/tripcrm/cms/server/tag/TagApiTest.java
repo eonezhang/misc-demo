@@ -100,9 +100,22 @@ class TagApiTest extends HttpApiSeamTest {
 
 		HttpResponse<String> blank = postJson(adminTagsPath(NEWS), createJson("   "));
 		assertThat(blank.statusCode()).isEqualTo(400);
-		assertThat(jsonOf(blank)).containsEntry("code", "INVALID_TAG_REQUEST");
-		assertThat(postJson(adminTagsPath(NEWS), createJson("x".repeat(31))).statusCode())
+		Map<String, Object> blankBody = jsonOf(blank);
+		assertThat(blankBody).containsEntry("code", "INVALID_TAG_REQUEST");
+		assertThat(blankBody.get("errors")).isEqualTo(Map.of("name", "NAME_REQUIRED"));
+		assertThat(blankBody.get("errorMessages")).isEqualTo(Map.of("name", "名称不能为空"));
+
+		HttpResponse<String> enTooLong = postJsonWithAcceptLanguage(adminTagsPath(NEWS),
+				createJson("x".repeat(31)), "en");
+		assertThat(enTooLong.statusCode())
 				.as("标签名 1–30 字符").isEqualTo(400);
+		Map<String, Object> tooLongBody = jsonOf(enTooLong);
+		assertThat(tooLongBody).containsEntry("code", "INVALID_TAG_REQUEST");
+		assertThat(tooLongBody.get("errors")).isEqualTo(Map.of("name", "NAME_TOO_LONG"));
+		assertThat(tooLongBody.get("errorMessages")).isEqualTo(Map.of("name", "Name exceeds the maximum allowed length"));
+
+		assertThat(postJson(adminTagsPath(NEWS), createJson("  " + "x".repeat(30) + "  ")).statusCode())
+				.as("首尾空白在计数前裁剪，恰好 30 字符合法").isEqualTo(201);
 	}
 
 	@Test
@@ -339,7 +352,14 @@ class TagApiTest extends HttpApiSeamTest {
 		login(ADMIN_USERNAME);
 		HttpResponse<String> missing = putJson(adminTagPath(NEWS, id), "{\"name\":\"Journey\"}");
 		assertThat(missing.statusCode()).isEqualTo(400);
-		assertThat(jsonOf(missing)).containsEntry("code", "INVALID_TAG_REQUEST");
+		Map<String, Object> missingBody = jsonOf(missing);
+		assertThat(missingBody).containsEntry("code", "INVALID_TAG_REQUEST");
+		assertThat(missingBody.get("errors")).isEqualTo(Map.of("expectedVersion", "EXPECTED_VERSION_REQUIRED"));
+		assertThat(missingBody.get("errorMessages")).isEqualTo(Map.of("expectedVersion", "请提供期望版本号 expectedVersion"));
+
+		HttpResponse<String> missingTarget = postJson(mergePath(NEWS, id), "{\"expectedVersion\":1}");
+		assertThat(missingTarget.statusCode()).isEqualTo(400);
+		assertThat(jsonOf(missingTarget).get("errors")).isEqualTo(Map.of("targetTagId", "TARGET_TAG_ID_REQUIRED"));
 	}
 
 	@Test

@@ -1,10 +1,11 @@
 package cn.tripcrm.cms.server.article.application;
 
 import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
-import cn.tripcrm.cms.server.common.security.SiteAccessDeniedException;
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.common.error.CommonErrorCode;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import org.springframework.stereotype.Component;
@@ -28,20 +29,21 @@ class ArticleTransitionPersistence {
 
 	long requireExpectedVersion(Long expectedVersion) {
 		if (expectedVersion == null) {
-			throw new ArticleDomainException.InvalidData("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+			throw BusinessException.invalidField(ArticleErrorCode.INVALID_ARTICLE_REQUEST,
+					"expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
 		return expectedVersion;
 	}
 
 	LoadedArticle requireArticle(Site site, long articleId) {
 		return articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
+				.orElseThrow(() -> new BusinessException(ArticleErrorCode.ARTICLE_NOT_FOUND));
 	}
 
 	LoadedArticle requireOwnedArticle(Site site, long articleId, long actorId) {
 		LoadedArticle loaded = requireArticle(site, articleId);
 		if (!loaded.ownedBy(actorId)) {
-			throw new SiteAccessDeniedException();
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		return loaded;
 	}
@@ -49,8 +51,11 @@ class ArticleTransitionPersistence {
 	<T> T guardingConflict(long articleId, Supplier<T> action) {
 		try {
 			return action.get();
-		} catch (ArticleDomainException.VersionConflict conflict) {
-			throw translate(articleId, conflict);
+		} catch (BusinessException ex) {
+			if (!ex.is(ArticleErrorCode.ARTICLE_VERSION_CONFLICT)) {
+				throw ex;
+			}
+			throw translateConflict(articleId, ex);
 		}
 	}
 
@@ -73,8 +78,9 @@ class ArticleTransitionPersistence {
 		});
 	}
 
-	private ArticleConflictException translate(long articleId, ArticleDomainException.VersionConflict conflict) {
-		return new ArticleConflictException(articleId, conflict.currentVersion(),
-				usernames.resolve(conflict.lastModifiedBy()));
+	private BusinessException translateConflict(long articleId, BusinessException ex) {
+		Long modifierId = ex.arg("lastModifiedBy") instanceof Long id ? id : null;
+		BusinessException translated = ex.withArg("lastModifiedBy", usernames.resolve(modifierId));
+		return translated.arg("articleId") == null ? translated.withArg("articleId", articleId) : translated;
 	}
 }

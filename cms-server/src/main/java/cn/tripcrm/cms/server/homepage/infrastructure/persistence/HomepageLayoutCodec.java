@@ -14,7 +14,7 @@ import java.util.List;
  * 解码时按类型还原到对应的封闭记录，未知类型说明库里的数据已损坏。
  */
 @Component
-class HomepageLayoutCodec {
+public class HomepageLayoutCodec {
 
 	private final ObjectMapper json;
 
@@ -22,7 +22,7 @@ class HomepageLayoutCodec {
 		this.json = json;
 	}
 
-	String encode(List<HomepageModule> modules) {
+	public String encode(List<HomepageModule> modules) {
 		List<ModuleJson> payload = modules.stream().map(HomepageLayoutCodec::toJson).toList();
 		try {
 			return json.writeValueAsString(payload);
@@ -31,7 +31,7 @@ class HomepageLayoutCodec {
 		}
 	}
 
-	List<HomepageModule> decode(String raw) {
+	public List<HomepageModule> decode(String raw) {
 		try {
 			List<ModuleJson> payload = json.readValue(raw, new TypeReference<>() {
 			});

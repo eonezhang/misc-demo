@@ -1,20 +1,20 @@
 package cn.tripcrm.cms.server.search.application;
 
+import cn.tripcrm.cms.server.common.concurrent.BoundedFanOut;
 import cn.tripcrm.cms.server.search.domain.SearchSubmissionClaim;
 import cn.tripcrm.cms.server.search.domain.SearchSubmissionResolution;
+import cn.tripcrm.cms.server.search.domain.SearchSubmissionRetryPolicy;
 import cn.tripcrm.cms.server.search.domain.SubmissionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
@@ -66,26 +66,45 @@ public class SearchSubmissionDispatcher {
 	}
 
 	private void dispatchWave(List<SearchSubmissionClaim> claims) {
-		try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-			var completions = claims.stream()
-					.map(claim -> executor.submit(() -> dispatchOne(claim)))
-					.toList();
-			for (Future<?> completion : completions) {
-				try {
-					completion.get();
-				} catch (InterruptedException interrupted) {
-					Thread.currentThread().interrupt();
-					throw new IllegalStateException("search submission dispatch interrupted", interrupted);
-				} catch (ExecutionException failure) {
-					log.warn("Search submission completion failed; claim remains leased for takeover",
-							failure.getCause());
+		List<Callable<Void>> tasks = claims.stream()
+				.map(claim -> (Callable<Void>) () -> {
+					dispatchOne(claim);
+					return null;
+				})
+				.toList();
+		Duration waveTimeout = waveTimeout();
+		List<BoundedFanOut.Outcome<Void>> outcomes;
+		try {
+			outcomes = BoundedFanOut.runAll("search-submission-wave", tasks, waveTimeout);
+		} catch (InterruptedException interrupted) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("search submission dispatch interrupted", interrupted);
+		}
+		for (int i = 0; i < outcomes.size(); i++) {
+			switch (outcomes.get(i)) {
+				case BoundedFanOut.Outcome.Succeeded<Void> _ -> {
 				}
+				case BoundedFanOut.Outcome.Failed<Void>(var cause) ->
+						log.warn("Search submission completion failed for outboxId={}; claim remains leased for takeover",
+								claims.get(i).id(), cause);
+				case BoundedFanOut.Outcome.TimedOut<Void> _ ->
+						log.warn("Search submission timed out after {}ms for outboxId={}; claim remains leased for takeover",
+								waveTimeout.toMillis(), claims.get(i).id());
 			}
 		}
 	}
 
+	private Duration waveTimeout() {
+		long leaseMillis = properties.leaseDuration().toMillis();
+		long marginMillis = Math.clamp(leaseMillis / 4, 1L, 2_000L);
+		return Duration.ofMillis(Math.max(1L, leaseMillis - marginMillis));
+	}
+
 	private void dispatchOne(SearchSubmissionClaim claim) {
 		SubmissionResult result = submit(claim);
+		if (Thread.currentThread().isInterrupted()) {
+			return;
+		}
 		Instant completedAt = Instant.now(clock);
 		SearchSubmissionResolution resolution = retryPolicy.resolve(claim, result, completedAt);
 		outbox.complete(claim, result, resolution, completedAt);

@@ -2,7 +2,7 @@ package cn.tripcrm.cms.server.article.application;
 
 import cn.tripcrm.cms.server.article.domain.Article;
 import cn.tripcrm.cms.server.article.domain.ArticleContent;
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.ArticleRevisionDiff;
 import cn.tripcrm.cms.server.article.domain.EffectiveSeo;
@@ -16,7 +16,8 @@ import cn.tripcrm.cms.server.article.domain.Revision;
 import cn.tripcrm.cms.server.article.domain.SeoMetadata;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
-import cn.tripcrm.cms.server.common.security.SiteAccessDeniedException;
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.common.error.CommonErrorCode;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.media.application.PublicMediaUrls;
 import cn.tripcrm.cms.server.site.domain.Site;
@@ -66,13 +67,13 @@ public class ArticleDiffQuery {
 	public ArticleDiffView diff(String siteCode, long actorId, long articleId) {
 		Site site = authorizer.requireMember(siteCode, actorId);
 		LoadedArticle loaded = articles.findInSite(site.id(), articleId)
-				.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
+				.orElseThrow(() -> new BusinessException(ArticleErrorCode.ARTICLE_NOT_FOUND));
 		Article article = loaded.article();
 		Revision revision = loaded.revision();
 		requireReader(site, article, actorId);
 		// 已经生效的 APPROVED Revision 是历史快照，不是活动编辑版本；预约待生效的 APPROVED 仍可比较。
 		if (!loaded.hasActiveRevision()) {
-			throw new ArticleDiffNotAvailableException();
+			throw new BusinessException(ArticleErrorCode.ARTICLE_DIFF_NOT_AVAILABLE);
 		}
 
 		Optional<PublishedArticle> published = publishedArticles.findCurrentByArticleId(site.id(), articleId);
@@ -102,7 +103,7 @@ public class ArticleDiffQuery {
 				|| authorizer.hasPermission(site, actorId, Permission.ARTICLE_REJECT)) {
 			return;
 		}
-		throw new SiteAccessDeniedException();
+		throw new BusinessException(CommonErrorCode.FORBIDDEN);
 	}
 
 	private String publicationType(Article article, boolean hasBaseline) {

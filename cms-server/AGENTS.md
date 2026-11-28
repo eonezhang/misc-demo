@@ -10,7 +10,10 @@ Take Chinese(中文) as the primary language for the interactions to the AI agen
 - Spring Security 7; Redis-backed cookie sessions (Spring Session)
 - Spring Cache, Actuator, springdoc-openapi
 - Virtual threads for request processing; HikariCP max pool size 20
-- Lombok annotation processing
+- MapStruct (`CmsMapperConfig`) for `Entity <-> Domain` and `Request/View <-> DTO` mapping
+- Jakarta Bean Validation with i18n (`messages.properties` default `zh_CN`, `messages_en.properties`) and unified `GlobalExceptionHandler` (`BusinessException` + `ErrorCode`, ADR-0017)
+- Lombok annotation processing (restricted to JPA entities in `infrastructure.persistence`; never in `domain`)
+- Java 25 `--enable-preview` enabled in Gradle (`compileJava`, `test`, `mediaHeapUploadTest`, `bootRun`) for `StructuredTaskScope` encapsulated in `common.concurrent.BoundedFanOut` (ADR-0018); production `java -jar` requires `--enable-preview`
 - Companion Web UIs under `web-ui/`: `apps/frontend-ui` (port 5173) and `apps/admin-ui` (port 5174) with React 19 + TypeScript + Vite + Tailwind CSS v4, `packages/components` and `packages/ui` hold the shared UI elements and components.
 
 Do not change dependency versions, container images, build settings, or connection-pool settings unless explicitly required.
@@ -60,14 +63,15 @@ Rules:
 ## Architecture (DDD, SOLID, SRP)
 - Domain: owns business rules, invariants, state transitions.
 - Application services: orchestrate use cases and ports.
-- Controllers: HTTP, validation, mapping only.
-- Infrastructure: persistence and external adapters.
-- No Spring, JPA, Redis, or HTTP types in the domain layer.
-- Prefer immutable, behavior-carrying objects with small APIs.
+- Controllers: HTTP, Bean Validation (`@Valid` + `@InvalidRequestCode`), MapStruct mapping only.
+- Infrastructure: persistence (Lombok JPA entities + MapStruct persistence mappers) and external adapters.
+- No Spring, JPA, Lombok, or HTTP types in the domain layer.
+- Prefer immutable records and value objects carrying behavior with small APIs.
+- Business failures throw `BusinessException` with a module `ErrorCode` enum (never module exception subclasses or per-module `@RestControllerAdvice`).
 - Split responsibilities into focused validators, mappers, assemblers, factories, policies, domain services, application services, repository adapters.
-- See `docs/coding-rule/java.md` for the concrete DDD rules (named predicates, typed failures, atomic invariants, conflict translation).
+- See `docs/coding-rule/java.md` for the concrete DDD rules (named predicates, `ErrorCode` + `BusinessException`, atomic invariants, conflict translation, `BoundedFanOut`).
 
-Do not create: anemic domain models, business logic in controllers, giant/multi-purpose classes or methods, domain behavior in static utilities, unnecessary abstractions.
+Do not create: anemic domain models, business logic in controllers, module-specific exception subclasses/advices, giant/multi-purpose classes or methods, domain behavior in static utilities, unnecessary abstractions.
 
 ## Package Structure (Package by Feature)
 Organized by feature / business capability (vertical slices):
@@ -88,17 +92,16 @@ cn.tripcrm.cms.server
 - Use `api` instead of `interfaces` only if the module already does; never mix both within the same feature.
 
 ## Java 25
-- Use records, sealed types, pattern matching, enhanced `switch`, text blocks, virtual threads, structured concurrency, `ScopedValue` when they improve clarity or correctness — not for novelty.
-- Prefer records for immutable DTOs, commands, queries, events.
+- Use records, sealed types, pattern matching, enhanced `switch`, flexible constructor bodies (JEP 513), text blocks, virtual threads, `StructuredTaskScope` (JEP 505), `ScopedValue` when they improve clarity or correctness — not for novelty.
+- Prefer records for immutable domain aggregates, value objects, DTOs, commands, queries, events.
 - No deprecated APIs.
-- Do not change Toolchain, compiler flags, or preview settings unless explicitly required.
-- Use `StructuredTaskScope` only if the current build supports it.
+- Keep `--enable-preview` aligned across Gradle (`compileJava`, `test`, `bootRun`) and production launch docs (`docs/operations.md`); confine `StructuredTaskScope` preview usage strictly inside `common.concurrent.BoundedFanOut`.
 
 ## Concurrency
-- Blocking concurrent work: `Executors.newVirtualThreadPerTaskExecutor()`, `Thread.startVirtualThread(...)`, or Spring-managed virtual-thread executors.
-- Use `StructuredTaskScope` for supported fan-out/join workflows.
+- Blocking concurrent work: `Executors.newVirtualThreadPerTaskExecutor()`, `Thread.startVirtualThread(...)`, or `common.concurrent.BoundedFanOut` (`StructuredTaskScope` + `Joiner.awaitAll()`).
+- Fan-out/join workflows MUST route through `common.concurrent.BoundedFanOut`, capturing immutable context values beforehand (subtasks do not inherit Spring `ThreadLocal` state).
 - Every concurrent workflow MUST define: concurrency bounds, timeouts, cancellation, exception propagation, resource cleanup.
-- Do not: create ad hoc platform-thread pools, add executors without documented need, start unbounded work, wait indefinitely, share mutable non-thread-safe state, assume virtual threads increase DB capacity.
+- Do not: use `StructuredTaskScope` directly outside `common.concurrent.BoundedFanOut`, create ad hoc platform-thread pools, add executors without documented need, start unbounded work, wait indefinitely, share mutable non-thread-safe state, assume virtual threads increase DB capacity.
 
 ## Request Context
 - Use `ScopedValue` for project-owned immutable request context: current user, current site/tenant, correlation ID.

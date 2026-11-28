@@ -141,7 +141,16 @@ class ScheduledPublicationApiTest extends HttpApiSeamTest {
 		assertThat(tooSoonBody).containsEntry("code", "SCHEDULED_PUBLICATION_OUT_OF_WINDOW");
 		assertThat(tooSoonBody.get("earliest")).isNotNull();
 		assertThat(tooSoonBody.get("latest")).isNotNull();
-		assertThat((String) tooSoonBody.get("detail")).contains("between");
+		assertThat((String) tooSoonBody.get("detail"))
+				.contains(tooSoonBody.get("earliest").toString())
+				.contains(tooSoonBody.get("latest").toString());
+
+		HttpResponse<String> tooSoonEn = postJsonWithAcceptLanguage(reviewPath(articleId),
+				json(Map.of("expectedVersion", 2, "decision", "APPROVE",
+						"publishAt", now.plusSeconds(60).toString())),
+				"en");
+		assertThat(tooSoonEn.statusCode()).isEqualTo(400);
+		assertThat((String) jsonOf(tooSoonEn).get("detail")).contains("between");
 
 		HttpResponse<String> tooFar = approve(articleId, 2, now.plus(Duration.ofDays(91)).toString());
 		assertThat(tooFar.statusCode()).isEqualTo(400);

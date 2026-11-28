@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.column.interfaces.dto;
 
-import cn.tripcrm.cms.server.column.domain.ColumnTree;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -14,13 +13,4 @@ public record ColumnNavigationResponse(
 		String name,
 		@Schema(description = "子导航节点列表")
 		List<ColumnNavigationResponse> children) {
-
-	public static List<ColumnNavigationResponse> ofAll(ColumnTree navigation) {
-		return navigation.roots().stream().map(ColumnNavigationResponse::of).toList();
-	}
-
-	private static ColumnNavigationResponse of(ColumnTree.Node node) {
-		return new ColumnNavigationResponse(node.code(), node.name(),
-				node.children().stream().map(ColumnNavigationResponse::of).toList());
-	}
 }

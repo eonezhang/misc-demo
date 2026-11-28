@@ -6,11 +6,13 @@ import cn.tripcrm.cms.server.column.interfaces.dto.ColumnNodeResponse;
 import cn.tripcrm.cms.server.column.interfaces.dto.ColumnTreeResponse;
 import cn.tripcrm.cms.server.column.interfaces.dto.CreateColumnRequest;
 import cn.tripcrm.cms.server.column.interfaces.dto.UpdateColumnRequest;
+import cn.tripcrm.cms.server.common.interfaces.InvalidRequestCode;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,15 +31,19 @@ import java.net.URI;
  */
 @Tag(name = "后台-栏目治理", description = "站点栏目树的创建、查询、更新与删除")
 @SecurityRequirement(name = "SessionAuth")
+@InvalidRequestCode("INVALID_COLUMN_REQUEST")
 @RestController
 public class AdminColumnController {
 
 	private final ColumnAdministration columns;
 	private final CurrentStaffAccount currentStaffAccount;
+	private final ColumnWebMapper mapper;
 
-	public AdminColumnController(ColumnAdministration columns, CurrentStaffAccount currentStaffAccount) {
+	public AdminColumnController(ColumnAdministration columns, CurrentStaffAccount currentStaffAccount,
+			ColumnWebMapper mapper) {
 		this.columns = columns;
 		this.currentStaffAccount = currentStaffAccount;
+		this.mapper = mapper;
 	}
 
 	@Operation(summary = "创建栏目", description = "在指定站点下创建顶级栏目或子栏目。需要本站 column:manage 权限。状态变更需携带 CSRF Token。")
@@ -47,12 +53,12 @@ public class AdminColumnController {
 	public ResponseEntity<ColumnNodeResponse> create(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,
-			@RequestBody CreateColumnRequest request,
+			@Valid @RequestBody CreateColumnRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
 		Column created = columns.create(siteCode, actorId(authentication), request.code(), request.name(),
 				request.parentCode(), request.sortOrder());
 		return ResponseEntity.created(URI.create("/api/admin/sites/" + siteCode + "/columns/" + created.id()))
-				.body(ColumnNodeResponse.of(created));
+				.body(mapper.toNodeResponse(created));
 	}
 
 	@Operation(summary = "查询后台栏目树", description = "查询指定站点完整的栏目层级树结构（包含已停用栏目）。操作人必须是本站成员或 SUPER_ADMIN。")
@@ -61,7 +67,7 @@ public class AdminColumnController {
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,
 			@Parameter(hidden = true) Authentication authentication) {
-		return ColumnTreeResponse.of(columns.treeAsMember(siteCode, actorId(authentication)));
+		return mapper.toTreeResponse(columns.treeAsMember(siteCode, actorId(authentication)));
 	}
 
 	@Operation(summary = "更新栏目", description = "通过乐观锁更新栏目编码、名称、排序权重或启用状态（不支持改挂父栏目）。需要本站 column:manage 权限。状态变更需携带 CSRF Token。")
@@ -73,14 +79,11 @@ public class AdminColumnController {
 			@PathVariable String siteCode,
 			@Parameter(description = "栏目 ID", example = "101")
 			@PathVariable Long columnId,
-			@RequestBody UpdateColumnRequest request,
+			@Valid @RequestBody UpdateColumnRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		if (request.expectedVersion() == null) {
-			throw new InvalidColumnRequestException("expectedVersion", "EXPECTED_VERSION_REQUIRED");
-		}
 		Column updated = columns.update(siteCode, actorId(authentication), columnId, request.code(),
 				request.name(), request.sortOrder(), request.enabled(), request.expectedVersion());
-		return ColumnNodeResponse.of(updated);
+		return mapper.toNodeResponse(updated);
 	}
 
 	@Operation(summary = "删除栏目", description = "删除空栏目（有子栏目或关联文章的栏目禁止删除）。需要本站 column:manage 权限。状态变更需携带 CSRF Token。")

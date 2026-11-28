@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.column.interfaces.dto;
 
-import cn.tripcrm.cms.server.column.domain.ColumnTree;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -10,8 +9,4 @@ import java.util.List;
 public record ColumnTreeResponse(
 		@Schema(description = "顶级栏目节点列表")
 		List<ColumnNodeResponse> items) {
-
-	public static ColumnTreeResponse of(ColumnTree tree) {
-		return new ColumnTreeResponse(tree.roots().stream().map(ColumnNodeResponse::of).toList());
-	}
 }

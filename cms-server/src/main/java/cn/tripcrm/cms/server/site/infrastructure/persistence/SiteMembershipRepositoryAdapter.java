@@ -11,37 +11,39 @@ import java.util.Optional;
 public class SiteMembershipRepositoryAdapter implements SiteMembershipRepository {
 
 	private final SiteMembershipJpaRepository delegate;
+	private final SitePersistenceMapper mapper;
 
-	public SiteMembershipRepositoryAdapter(SiteMembershipJpaRepository delegate) {
+	public SiteMembershipRepositoryAdapter(SiteMembershipJpaRepository delegate, SitePersistenceMapper mapper) {
 		this.delegate = delegate;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<SiteMembership> findBySiteAndStaffAccount(Long siteId, Long staffAccountId) {
 		return delegate.findBySiteIdAndStaffAccountId(siteId, staffAccountId)
-				.map(SiteMembershipEntity::toDomain);
+				.map(mapper::toDomain);
 	}
 
 	@Override
 	public List<SiteMembership> findAllBySite(Long siteId) {
 		return delegate.findAllBySiteIdOrderByIdAsc(siteId).stream()
-				.map(SiteMembershipEntity::toDomain).toList();
+				.map(mapper::toDomain).toList();
 	}
 
 	@Override
 	public List<SiteMembership> findAllByStaffAccount(Long staffAccountId) {
 		return delegate.findAllByStaffAccountIdOrderByIdAsc(staffAccountId).stream()
-				.map(SiteMembershipEntity::toDomain).toList();
+				.map(mapper::toDomain).toList();
 	}
 
 	@Override
 	public SiteMembership save(SiteMembership membership) {
-		return delegate.saveAndFlush(SiteMembershipEntity.from(membership)).toDomain();
+		return mapper.toDomain(delegate.saveAndFlush(mapper.toEntity(membership)));
 	}
 
 	@Override
 	public void delete(SiteMembership membership) {
-		delegate.delete(SiteMembershipEntity.from(membership));
+		delegate.delete(mapper.toEntity(membership));
 		delegate.flush();
 	}
 }

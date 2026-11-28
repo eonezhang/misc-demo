@@ -1,19 +1,20 @@
 package cn.tripcrm.cms.server.site.application;
 
-import cn.tripcrm.cms.server.common.security.SiteAccessDeniedException;
-import cn.tripcrm.cms.server.staff.application.StaffAccountNotFoundException;
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.common.error.CommonErrorCode;
 import cn.tripcrm.cms.server.staff.application.StaffAuditTrail;
 import cn.tripcrm.cms.server.site.domain.RolePermissionRepository;
 import cn.tripcrm.cms.server.site.domain.Site;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.site.domain.SiteMembership;
 import cn.tripcrm.cms.server.site.domain.SiteMembershipRepository;
-import cn.tripcrm.cms.server.site.domain.SiteNotFoundException;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
 import cn.tripcrm.cms.server.site.domain.SiteRole;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import cn.tripcrm.cms.server.staff.domain.StaffAuditEventType;
+import cn.tripcrm.cms.server.staff.domain.StaffErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,12 +71,12 @@ public class SiteMembershipAdministration {
 			String clientIp) {
 		Access access = authorise(siteCode, actorId);
 		StaffAccount target = accounts.findById(staffAccountId)
-				.orElseThrow(() -> new StaffAccountNotFoundException(staffAccountId));
+				.orElseThrow(() -> new BusinessException(StaffErrorCode.STAFF_ACCOUNT_NOT_FOUND));
 		SiteMembership existing = memberships
 				.findBySiteAndStaffAccount(access.site().id(), staffAccountId).orElse(null);
 		if (existing == null && !access.platformAdmin()) {
 			// 站点 ADMIN 只能调整已在站内的人；把人拉进站点是 SUPER_ADMIN 的权力。
-			throw new SiteAccessDeniedException();
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		SiteMembership saved;
 		if (existing == null) {
@@ -98,7 +99,7 @@ public class SiteMembershipAdministration {
 		Access access = authorise(siteCode, actorId);
 		SiteMembership membership = memberships
 				.findBySiteAndStaffAccount(access.site().id(), staffAccountId)
-				.orElseThrow(() -> new SiteMemberNotFoundException(staffAccountId));
+				.orElseThrow(() -> new BusinessException(SiteErrorCode.MEMBER_NOT_FOUND));
 		StaffAccount target = accounts.findById(staffAccountId).orElse(null);
 		memberships.delete(membership);
 		if (target == null) {
@@ -110,16 +111,16 @@ public class SiteMembershipAdministration {
 	}
 
 	private Access authorise(String siteCode, Long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
+		Site site = sites.findByCode(siteCode).orElseThrow(() -> new BusinessException(SiteErrorCode.SITE_NOT_FOUND));
 		StaffAccount actor = accounts.findById(actorId)
 				.orElseThrow(() -> new IllegalStateException("the authenticated staff account disappeared"));
 		if (actor.permissionCodes().contains(Permission.SITE_MEMBERSHIP_MANAGE.code())) {
 			return new Access(site, actor, true);
 		}
 		SiteMembership membership = memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(siteCode));
+				.orElseThrow(() -> new BusinessException(SiteErrorCode.SITE_NOT_FOUND));
 		if (!rolePermissions.permissionsOf(membership.role()).contains(Permission.STAFF_ACCOUNT_MANAGE)) {
-			throw new SiteAccessDeniedException();
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		return new Access(site, actor, false);
 	}

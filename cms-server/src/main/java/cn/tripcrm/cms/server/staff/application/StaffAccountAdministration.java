@@ -1,11 +1,12 @@
 package cn.tripcrm.cms.server.staff.application;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.staff.domain.PasswordHasher;
 import cn.tripcrm.cms.server.staff.domain.PasswordPolicy;
 import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
 import cn.tripcrm.cms.server.staff.domain.StaffAuditEventType;
-import cn.tripcrm.cms.server.staff.domain.StaffDomainException;
+import cn.tripcrm.cms.server.staff.domain.StaffErrorCode;
 import cn.tripcrm.cms.server.staff.domain.StaffUsername;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,9 +59,11 @@ public class StaffAccountAdministration {
 	@Transactional
 	public StaffAccount update(Long id, long expectedVersion, Boolean enabled, String rawPassword, Long actorId,
 			String clientIp) {
-		StaffAccount current = accounts.findById(id).orElseThrow(() -> new StaffAccountNotFoundException(id));
+		StaffAccount current = accounts.findById(id)
+				.orElseThrow(() -> new BusinessException(StaffErrorCode.STAFF_ACCOUNT_NOT_FOUND));
 		if (enabled == null && rawPassword == null) {
-			throw new StaffDomainException.InvalidData("request", "NO_CHANGE_REQUESTED");
+			throw BusinessException.invalidField(StaffErrorCode.INVALID_STAFF_ACCOUNT,
+					"request", "NO_CHANGE_REQUESTED");
 		}
 		if (rawPassword != null) {
 			passwordPolicy.check(current.username(), rawPassword);
@@ -84,11 +87,13 @@ public class StaffAccountAdministration {
 		return saved;
 	}
 
-	private StaffAccountConflictException conflictOf(Long id) {
-		StaffAccount current = accounts.findById(id).orElseThrow(() -> new StaffAccountNotFoundException(id));
+	private BusinessException conflictOf(Long id) {
+		StaffAccount current = accounts.findById(id)
+				.orElseThrow(() -> new BusinessException(StaffErrorCode.STAFF_ACCOUNT_NOT_FOUND));
 		String lastModifiedBy = current.lastModifiedBy() == null ? null
 				: accounts.findById(current.lastModifiedBy()).map(StaffAccount::username).orElse(null);
-		return new StaffAccountConflictException(current.version(), lastModifiedBy);
+		return new BusinessException(StaffErrorCode.STAFF_ACCOUNT_VERSION_CONFLICT,
+				current.version(), lastModifiedBy);
 	}
 
 	private StaffAccount requireActor(Long actorId) {

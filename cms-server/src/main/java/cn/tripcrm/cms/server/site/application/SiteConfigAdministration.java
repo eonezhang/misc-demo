@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.site.application;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.site.domain.Site;
@@ -9,7 +10,7 @@ import cn.tripcrm.cms.server.site.domain.SiteConfigItem;
 import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigRepository;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
-import cn.tripcrm.cms.server.site.domain.SiteDomainException;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,8 +80,8 @@ public class SiteConfigAdministration {
 			changes.append(site.id(), new SiteConfigChange(key, previousValue, value, actorId, now));
 			publicConfig.invalidate(site.id());
 			return saved;
-		} catch (SiteDomainException.ConfigVersionConflict conflict) {
-			throw enrich(conflict);
+		} catch (BusinessException ex) {
+			throw enrichIfConflict(ex);
 		}
 	}
 
@@ -100,7 +101,7 @@ public class SiteConfigAdministration {
 	private SiteConfigItem insertFirstValue(Site site, Long actorId, SiteConfigKey key, SiteConfigValue value,
 			long expectedVersion, Instant now) {
 		if (expectedVersion != 0) {
-			throw new SiteDomainException.ConfigVersionConflict(key, expectedVersion, 0, null);
+			throw new BusinessException(SiteErrorCode.CONFIG_VERSION_CONFLICT, key.code(), 0L, null);
 		}
 		return items.insert(site.id(), SiteConfigItem.create(key, value, actorId, now));
 	}
@@ -113,8 +114,11 @@ public class SiteConfigAdministration {
 	}
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
-	private SiteConfigConflictException enrich(SiteDomainException.ConfigVersionConflict conflict) {
-		return new SiteConfigConflictException(conflict.key(), conflict.currentVersion(),
-				usernameResolver.resolve(conflict.lastModifiedBy()));
+	private BusinessException enrichIfConflict(BusinessException ex) {
+		if (!ex.is(SiteErrorCode.CONFIG_VERSION_CONFLICT)) {
+			return ex;
+		}
+		Long modifierId = ex.arg("lastModifiedBy") instanceof Long id ? id : null;
+		return ex.withArg("lastModifiedBy", usernameResolver.resolve(modifierId));
 	}
 }

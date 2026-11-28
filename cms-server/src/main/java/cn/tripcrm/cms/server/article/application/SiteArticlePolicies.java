@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.article.application;
 
+import cn.tripcrm.cms.server.article.domain.SummaryLimit;
+import cn.tripcrm.cms.server.article.domain.TagLimit;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
@@ -20,6 +22,14 @@ public class SiteArticlePolicies {
 
 	public SiteArticlePolicies(SiteConfiguration configs) {
 		this.configs = configs;
+	}
+
+	public SummaryLimit summaryLimit(Site site) {
+		return new SummaryLimit(summaryMaxLength(site));
+	}
+
+	public TagLimit tagLimit(Site site) {
+		return new TagLimit(maxTagsPerArticle(site));
 	}
 
 	public int summaryMaxLength(Site site) {

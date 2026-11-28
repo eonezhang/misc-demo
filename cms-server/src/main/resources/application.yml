@@ -3,6 +3,10 @@ spring:
     active: dev
   application:
     name: cms-server
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
   threads:
     virtual:
       # Requests run on virtual threads, so concurrency is bounded by the

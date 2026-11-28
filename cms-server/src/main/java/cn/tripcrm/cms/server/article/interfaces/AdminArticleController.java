@@ -4,11 +4,13 @@ import cn.tripcrm.cms.server.article.application.ArticleAdministration;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.CreateArticleRequest;
 import cn.tripcrm.cms.server.article.interfaces.dto.UpdateArticleRequest;
+import cn.tripcrm.cms.server.common.interfaces.InvalidRequestCode;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,15 +28,19 @@ import java.net.URI;
  */
 @Tag(name = "后台-文章草稿", description = "文章草稿的创建、保存与详情查询")
 @SecurityRequirement(name = "SessionAuth")
+@InvalidRequestCode("INVALID_ARTICLE_REQUEST")
 @RestController
 public class AdminArticleController {
 
 	private final ArticleAdministration articles;
 	private final CurrentStaffAccount currentStaffAccount;
+	private final ArticleWebMapper mapper;
 
-	public AdminArticleController(ArticleAdministration articles, CurrentStaffAccount currentStaffAccount) {
+	public AdminArticleController(ArticleAdministration articles, CurrentStaffAccount currentStaffAccount,
+			ArticleWebMapper mapper) {
 		this.articles = articles;
 		this.currentStaffAccount = currentStaffAccount;
+		this.mapper = mapper;
 	}
 
 	/** 新建回 201 并带 Location；只填标题也能存为草稿。 */
@@ -45,10 +51,10 @@ public class AdminArticleController {
 	public ResponseEntity<ArticleResponse> create(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,
-			@RequestBody CreateArticleRequest request,
+			@Valid @RequestBody CreateArticleRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		ArticleResponse body = ArticleResponse.of(articles.create(siteCode, actorId(authentication),
-				request.toApplicationCommand()));
+		ArticleResponse body = mapper.toArticleResponse(articles.create(siteCode, actorId(authentication),
+				mapper.toCommand(request)));
 		return ResponseEntity.created(URI.create("/api/admin/sites/" + siteCode + "/articles/" + body.id()))
 				.body(body);
 	}
@@ -61,7 +67,7 @@ public class AdminArticleController {
 			@Parameter(description = "文章 ID", example = "1001")
 			@PathVariable long articleId,
 			@Parameter(hidden = true) Authentication authentication) {
-		return ArticleResponse.of(articles.get(siteCode, actorId(authentication), articleId));
+		return mapper.toArticleResponse(articles.get(siteCode, actorId(authentication), articleId));
 	}
 
 	/** 保存草稿：携带 expectedVersion；被他人改过时 409 并给出对方版本与最后修改人。 */
@@ -74,10 +80,10 @@ public class AdminArticleController {
 			@PathVariable String siteCode,
 			@Parameter(description = "文章 ID", example = "1001")
 			@PathVariable long articleId,
-			@RequestBody UpdateArticleRequest request,
+			@Valid @RequestBody UpdateArticleRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		return ArticleResponse.of(articles.update(siteCode, actorId(authentication), articleId,
-				request.toApplicationCommand()));
+		return mapper.toArticleResponse(articles.update(siteCode, actorId(authentication), articleId,
+				mapper.toCommand(request)));
 	}
 
 	private long actorId(Authentication authentication) {

@@ -15,7 +15,7 @@ import java.util.List;
  * 同一段 \"10\" 对文本键是字符串、对整数键根本不合法。
  */
 @Component
-class SiteConfigValueCodec {
+public class SiteConfigValueCodec {
 
 	private final ObjectMapper json;
 
@@ -23,7 +23,7 @@ class SiteConfigValueCodec {
 		this.json = json;
 	}
 
-	String encode(SiteConfigValue value) {
+	public String encode(SiteConfigValue value) {
 		Object payload = switch (value) {
 			case SiteConfigValue.Text text -> text.value();
 			case SiteConfigValue.WholeNumber number -> number.value();
@@ -36,7 +36,7 @@ class SiteConfigValueCodec {
 		}
 	}
 
-	SiteConfigValue decode(String raw, SiteConfigKey key) {
+	public SiteConfigValue decode(String raw, SiteConfigKey key) {
 		try {
 			JsonNode node = json.readTree(raw);
 			return switch (key.valueKind()) {

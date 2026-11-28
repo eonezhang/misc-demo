@@ -16,14 +16,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminIdentityController {
 
 	private final StaffIdentityQuery identities;
+	private final StaffWebMapper mapper;
 
-	public AdminIdentityController(StaffIdentityQuery identities) {
+	public AdminIdentityController(StaffIdentityQuery identities, StaffWebMapper mapper) {
 		this.identities = identities;
+		this.mapper = mapper;
 	}
 
 	@Operation(summary = "获取当前登录员工身份与权限", description = "获取当前登录账号的 ID、用户名、全局平台角色/权限以及加入的所有站点角色与权限列表。前端根据返回的 permissions 控制按钮与入口展示。")
 	@GetMapping("/api/admin/me")
 	public StaffIdentityResponse me(@Parameter(hidden = true) Authentication authentication) {
-		return StaffIdentityResponse.of(identities.identityOf(authentication));
+		return mapper.toIdentityResponse(identities.identityOf(authentication));
 	}
 }

@@ -1,6 +1,9 @@
 package cn.tripcrm.cms.server.article.application;
 
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
+import cn.tripcrm.cms.server.article.domain.SubmissionProblem;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
@@ -54,7 +57,8 @@ public class ArticleSubmissionService {
 				() -> loaded.submit(note, expected, actorId, now));
 		List<SubmissionProblem> problems = readiness.problems(site, loaded);
 		if (!problems.isEmpty()) {
-			throw new ArticleSubmissionRejectedException(problems);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_SUBMISSION_REJECTED)
+					.withProperty("problems", problems);
 		}
 		LoadedArticle saved = persistence.persistTransition(articleId, transitioned, expected);
 		return snapshots.assemble(site, saved, tags.findArticleTags(site.id(), articleId));

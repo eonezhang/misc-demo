@@ -70,7 +70,7 @@ class ColumnApiTest extends HttpApiSeamTest {
 				.as("editor 不能创建").isEqualTo(403);
 		assertThat(putJson(adminColumnPath(NEWS, rootId), updateJson(1, "news", "News", 10, true))
 				.statusCode()).as("editor 不能编辑").isEqualTo(403);
-		assertThat(jsonOf(postJson(adminColumnsPath(NEWS), createJson("x", "X", null, 1))))
+		assertThat(jsonOf(postJson(adminColumnsPath(NEWS), createJson("extra-x", "Extra X", null, 1))))
 				.as("403 带统一错误码").containsEntry("code", "FORBIDDEN");
 
 		login(AUDITOR_USERNAME);
@@ -107,12 +107,22 @@ class ColumnApiTest extends HttpApiSeamTest {
 		addMember(NEWS, ADMIN_USERNAME, "ADMIN");
 		login(ADMIN_USERNAME);
 
-		assertThat(postJson(adminColumnsPath(NEWS), createJson("news", "   ", null, 0)).statusCode())
-				.as("空白名称被拒").isEqualTo(400);
-		assertThat(postJson(adminColumnsPath(NEWS), createJson("news", "N".repeat(51), null, 0))
-				.statusCode()).as("超长名称被拒").isEqualTo(400);
-		assertThat(postJson(adminColumnsPath(NEWS), createJson("AB", "Short", null, 0)).statusCode())
-				.as("标识不符合 slug 规则被拒").isEqualTo(400);
+		HttpResponse<String> blankName = postJson(adminColumnsPath(NEWS), createJson("news", "   ", null, 0));
+		assertThat(blankName.statusCode()).as("空白名称被拒").isEqualTo(400);
+		assertThat(jsonOf(blankName)).containsEntry("code", "INVALID_COLUMN_REQUEST");
+		assertThat(jsonOf(blankName).get("errors")).isEqualTo(Map.of("name", "NAME_REQUIRED"));
+
+		HttpResponse<String> longName = postJson(adminColumnsPath(NEWS), createJson("news", "N".repeat(51), null, 0));
+		assertThat(longName.statusCode()).as("超长名称被拒").isEqualTo(400);
+		assertThat(jsonOf(longName).get("errors")).isEqualTo(Map.of("name", "NAME_TOO_LONG"));
+
+		HttpResponse<String> badCode = postJson(adminColumnsPath(NEWS), createJson("AB", "Short", null, 0));
+		assertThat(badCode.statusCode()).as("标识不符合 slug 规则被拒").isEqualTo(400);
+		assertThat(jsonOf(badCode).get("errors")).isEqualTo(Map.of("code", "CODE_INVALID_FORMAT"));
+
+		HttpResponse<String> blankCode = postJson(adminColumnsPath(NEWS), createJson("   ", "Blank", null, 0));
+		assertThat(blankCode.statusCode()).isEqualTo(400);
+		assertThat(jsonOf(blankCode).get("errors")).isEqualTo(Map.of("code", "CODE_REQUIRED"));
 
 		assertThat(postJson(adminColumnsPath(NEWS), createJson("news", "News", null, 0))
 				.statusCode()).isEqualTo(201);
@@ -122,7 +132,9 @@ class ColumnApiTest extends HttpApiSeamTest {
 		HttpResponse<String> thirdLevel = postJson(adminColumnsPath(NEWS),
 				createJson("city", "City", "local", 0));
 		assertThat(thirdLevel.statusCode()).as("第三层被拒并说明原因").isEqualTo(400);
-		assertThat(jsonOf(thirdLevel)).containsEntry("code", "COLUMN_TREE_TOO_DEEP");
+		assertThat(jsonOf(thirdLevel))
+				.containsEntry("code", "COLUMN_TREE_TOO_DEEP")
+				.containsEntry("maxDepth", 2);
 	}
 
 	@Test
@@ -224,7 +236,7 @@ class ColumnApiTest extends HttpApiSeamTest {
 
 		login(OTHER_SITE_ADMIN_USERNAME);
 		assertThat(get(adminColumnsPath(NEWS)).statusCode()).isEqualTo(404);
-		assertThat(postJson(adminColumnsPath(NEWS), createJson("x", "X", null, 0)).statusCode())
+		assertThat(postJson(adminColumnsPath(NEWS), createJson("extra-x", "Extra X", null, 0)).statusCode())
 				.isEqualTo(404);
 		assertThat(putJson(adminColumnPath(NEWS, id), updateJson(1, "news", "Hacked", 0, true))
 				.statusCode()).isEqualTo(404);

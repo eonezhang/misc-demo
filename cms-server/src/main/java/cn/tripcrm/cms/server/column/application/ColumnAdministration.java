@@ -1,10 +1,11 @@
 package cn.tripcrm.cms.server.column.application;
 
 import cn.tripcrm.cms.server.common.cache.ConfigurationCache;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.column.domain.Column;
-import cn.tripcrm.cms.server.column.domain.ColumnDomainException;
+import cn.tripcrm.cms.server.column.domain.ColumnErrorCode;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
 import cn.tripcrm.cms.server.column.domain.ColumnTree;
 import cn.tripcrm.cms.server.site.domain.Site;
@@ -48,7 +49,7 @@ public class ColumnAdministration {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.COLUMN_MANAGE);
 		Column parent = parentCode == null ? null
 				: columns.findByCode(site.id(), parentCode)
-						.orElseThrow(() -> new ColumnDomainException.NotFound(parentCode));
+						.orElseThrow(() -> new BusinessException(ColumnErrorCode.COLUMN_NOT_FOUND));
 		Column created = columns.insert(Column.create(site.id(), code, name, parent,
 				sortOrder == null ? 0 : sortOrder, actorId, Instant.now(clock)));
 		cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
@@ -74,8 +75,8 @@ public class ColumnAdministration {
 			columns.revise(revised, expectedVersion);
 			cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
 			return revised;
-		} catch (ColumnDomainException.VersionConflict conflict) {
-			throw enrich(conflict, columnId);
+		} catch (BusinessException ex) {
+			throw enrichIfConflict(ex, columnId);
 		}
 	}
 
@@ -88,14 +89,10 @@ public class ColumnAdministration {
 	public void delete(String siteCode, Long actorId, Long columnId) {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.COLUMN_MANAGE);
 		Column column = requireColumn(site, columnId);
-		if (columns.hasArticles(site.id(), columnId)) {
-			throw new ColumnDomainException.HasArticles(column.code());
-		}
+		column.ensureNoArticles(columns.hasArticles(site.id(), columnId));
 		if (!columns.delete(site.id(), columnId)) {
-			if (columns.hasArticles(site.id(), columnId)) {
-				throw new ColumnDomainException.HasArticles(column.code());
-			}
-			throw new ColumnDomainException.HasChildren(column.code());
+			column.ensureNoArticles(columns.hasArticles(site.id(), columnId));
+			throw new BusinessException(ColumnErrorCode.COLUMN_HAS_CHILDREN);
 		}
 		cache.invalidate(ConfigurationCache.Region.COLUMN_TREE, site.id());
 	}
@@ -108,12 +105,18 @@ public class ColumnAdministration {
 	}
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
-	private ColumnConflictException enrich(ColumnDomainException.VersionConflict conflict, Long columnId) {
-		return new ColumnConflictException(columnId, conflict.currentVersion(),
-				usernameResolver.resolve(conflict.lastModifiedBy()));
+	private BusinessException enrichIfConflict(BusinessException ex, Long columnId) {
+		if (!ex.is(ColumnErrorCode.COLUMN_VERSION_CONFLICT)) {
+			return ex;
+		}
+		Long modifierId = ex.arg("lastModifiedBy") instanceof Long id ? id : null;
+		String username = usernameResolver.resolve(modifierId);
+		BusinessException translated = ex.withArg("lastModifiedBy", username);
+		return translated.arg("columnId") == null ? translated.withArg("columnId", columnId) : translated;
 	}
 
 	private Column requireColumn(Site site, Long columnId) {
-		return columns.findInSite(site.id(), columnId).orElseThrow(() -> new ColumnDomainException.NotFound(columnId));
+		return columns.findInSite(site.id(), columnId)
+				.orElseThrow(() -> new BusinessException(ColumnErrorCode.COLUMN_NOT_FOUND));
 	}
 }

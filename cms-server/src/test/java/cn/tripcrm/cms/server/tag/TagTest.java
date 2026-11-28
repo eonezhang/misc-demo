@@ -1,7 +1,9 @@
 package cn.tripcrm.cms.server.tag;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.tag.domain.Tag;
-import cn.tripcrm.cms.server.tag.domain.TagDomainException;
+import cn.tripcrm.cms.server.tag.domain.TagErrorCode;
+import cn.tripcrm.cms.server.tag.domain.TagName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -20,16 +22,16 @@ class TagTest {
 
 	@Test
 	void normalizationIsTrimAndCaseInsensitive() {
-		assertThat(Tag.normalized("Travel")).isEqualTo("travel");
-		assertThat(Tag.normalized("travel")).isEqualTo("travel");
-		assertThat(Tag.normalized(" TRAVEL ")).isEqualTo("travel");
-		assertThat(Tag.normalized("\tTravel\n")).isEqualTo("travel");
+		assertThat(TagName.of("Travel").normalized()).isEqualTo("travel");
+		assertThat(TagName.of("travel").normalized()).isEqualTo("travel");
+		assertThat(TagName.of(" TRAVEL ").normalized()).isEqualTo("travel");
+		assertThat(TagName.of("\tTravel\n").normalized()).isEqualTo("travel");
 	}
 
 	@Test
 	void normalizationDoesNotFoldSimplifiedAndTraditionalChinese() {
 		// 旅游（简体）与旅遊（繁体）是不同码位，去空白 + 小写不应把它们并成一个。
-		assertThat(Tag.normalized("旅游")).isNotEqualTo(Tag.normalized("旅遊"));
+		assertThat(TagName.of("旅游").normalized()).isNotEqualTo(TagName.of("旅遊").normalized());
 		Tag simplified = Tag.create(1L, "旅游", 42L, now);
 		Tag traditional = Tag.create(1L, "旅遊", 42L, now);
 		assertThat(simplified.normalizedName()).isNotEqualTo(traditional.normalizedName());
@@ -51,9 +53,15 @@ class TagTest {
 	@Test
 	void namesAreBetweenOneAndThirtyCharacters() {
 		assertThatThrownBy(() -> Tag.create(1L, "   ", 42L, now))
-				.isInstanceOf(TagDomainException.InvalidData.class);
+				.isInstanceOfSatisfying(BusinessException.class, ex -> {
+					assertThat(ex.is(TagErrorCode.INVALID_TAG_REQUEST)).isTrue();
+					assertThat(ex.fieldViolations().getFirst().ruleCode()).isEqualTo("NAME_REQUIRED");
+				});
 		assertThatThrownBy(() -> Tag.create(1L, "x".repeat(31), 42L, now))
-				.isInstanceOf(TagDomainException.InvalidData.class);
+				.isInstanceOfSatisfying(BusinessException.class, ex -> {
+					assertThat(ex.is(TagErrorCode.INVALID_TAG_REQUEST)).isTrue();
+					assertThat(ex.fieldViolations().getFirst().ruleCode()).isEqualTo("NAME_TOO_LONG");
+				});
 		assertThat(Tag.create(1L, "x".repeat(30), 42L, now).name()).hasSize(30);
 	}
 
@@ -89,11 +97,10 @@ class TagTest {
 		Tag original = Tag.create(1L, "Travel", 42L, now);
 
 		assertThatThrownBy(() -> original.rename("Journey", 7L, 99L, now))
-				.isInstanceOf(TagDomainException.VersionConflict.class)
-				.satisfies(thrown -> {
-					TagDomainException.VersionConflict conflict = (TagDomainException.VersionConflict) thrown;
-					assertThat(conflict.currentVersion()).isEqualTo(1L);
-					assertThat(conflict.lastModifiedBy()).isEqualTo(42L);
+				.isInstanceOfSatisfying(BusinessException.class, ex -> {
+					assertThat(ex.is(TagErrorCode.TAG_VERSION_CONFLICT)).isTrue();
+					assertThat(ex.arg("currentVersion")).isEqualTo(1L);
+					assertThat(ex.arg("lastModifiedBy")).isEqualTo(42L);
 				});
 	}
 
@@ -103,6 +110,7 @@ class TagTest {
 
 		original.requireVersion(1L);
 		assertThatThrownBy(() -> original.requireVersion(2L))
-				.isInstanceOf(TagDomainException.VersionConflict.class);
+				.isInstanceOfSatisfying(BusinessException.class,
+						ex -> assertThat(ex.is(TagErrorCode.TAG_VERSION_CONFLICT)).isTrue());
 	}
 }

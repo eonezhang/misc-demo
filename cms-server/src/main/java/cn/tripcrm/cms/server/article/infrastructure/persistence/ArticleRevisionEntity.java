@@ -1,22 +1,26 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.article.domain.AccessPolicy;
-import cn.tripcrm.cms.server.article.domain.ArticleContent;
-import cn.tripcrm.cms.server.article.domain.Revision;
-import cn.tripcrm.cms.server.article.domain.ReviewState;
-import cn.tripcrm.cms.server.article.domain.SeoMetadata;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
+import java.util.List;
 
 /** article_revision 表的形状（V9__create_article.sql 是唯一权威）。 */
 @Entity
 @Table(name = "article_revision")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ArticleRevisionEntity {
 
 	@Id
@@ -53,8 +57,9 @@ public class ArticleRevisionEntity {
 	@Column(name = "seo_description", length = 170)
 	private String seoDescription;
 
+	@Convert(converter = SeoKeywordsConverter.class)
 	@Column(name = "seo_keywords", columnDefinition = "text")
-	private String seoKeywords;
+	private List<String> seoKeywords;
 
 	@Column(name = "seo_share_image_id")
 	private Long seoShareImageId;
@@ -88,48 +93,4 @@ public class ArticleRevisionEntity {
 
 	@Column(name = "updated_by", nullable = false)
 	private long updatedBy;
-
-	protected ArticleRevisionEntity() {
-	}
-
-	static ArticleRevisionEntity from(Revision revision, Long articleId, SeoKeywordsCodec codec) {
-		ArticleRevisionEntity entity = new ArticleRevisionEntity();
-		entity.id = revision.id();
-		entity.siteId = revision.siteId();
-		entity.articleId = articleId;
-		ArticleContent content = revision.content();
-		entity.title = content.title();
-		entity.summary = content.summary();
-		entity.bodyMarkdown = content.bodyMarkdown();
-		entity.bodyHtml = content.bodyHtml();
-		entity.coverMediaId = content.coverMediaId();
-		entity.accessPolicy = content.accessPolicy().name();
-		entity.seoTitle = content.seo().title();
-		entity.seoDescription = content.seo().description();
-		entity.seoKeywords = codec.encode(content.seo().keywords());
-		entity.seoShareImageId = content.seo().shareImageMediaId();
-		entity.reviewState = revision.reviewState().name();
-		entity.submittedAt = revision.submittedAt();
-		entity.submittedBy = revision.submittedBy();
-		entity.submissionNote = revision.submissionNote();
-		entity.publishAt = revision.publishAt();
-		entity.version = revision.version();
-		entity.active = revision.active();
-		entity.createdAt = revision.createdAt();
-		entity.updatedAt = revision.updatedAt();
-		entity.updatedBy = revision.updatedBy();
-		return entity;
-	}
-
-	Long articleId() {
-		return articleId;
-	}
-
-	Revision toDomain(SeoKeywordsCodec codec) {
-		SeoMetadata seo = new SeoMetadata(seoTitle, seoDescription, codec.decode(seoKeywords), seoShareImageId);
-		ArticleContent content = new ArticleContent(title, summary, bodyMarkdown, bodyHtml, coverMediaId,
-				AccessPolicy.valueOf(accessPolicy), seo);
-		return Revision.stored(id, siteId, articleId, content, ReviewState.valueOf(reviewState),
-				submittedAt, submittedBy, submissionNote, publishAt, version, createdAt, updatedAt, updatedBy, active);
-	}
 }

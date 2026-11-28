@@ -9,10 +9,17 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /** role_permission 表的形状（V5 是唯一权威）：全局一份，角色 × 权限码。 */
 @Entity
 @Table(name = "role_permission")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RolePermissionEntity {
 
 	@Id
@@ -26,21 +33,10 @@ public class RolePermissionEntity {
 	@Column(nullable = false, length = 64)
 	private String permission;
 
-	protected RolePermissionEntity() {
-	}
-
-	static RolePermissionEntity of(SiteRole role, String permission) {
+	public static RolePermissionEntity of(SiteRole role, String permission) {
 		RolePermissionEntity entity = new RolePermissionEntity();
-		entity.role = role;
-		entity.permission = permission;
+		entity.setRole(role);
+		entity.setPermission(permission);
 		return entity;
-	}
-
-	SiteRole role() {
-		return role;
-	}
-
-	String permission() {
-		return permission;
 	}
 }

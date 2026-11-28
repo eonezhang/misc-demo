@@ -1,8 +1,9 @@
 package cn.tripcrm.cms.server.column.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.column.domain.Column;
-import cn.tripcrm.cms.server.column.domain.ColumnDomainException;
+import cn.tripcrm.cms.server.column.domain.ColumnErrorCode;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
@@ -16,25 +17,27 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 	private static final String COLUMN_CODE_UNIQUE_CONSTRAINT = "uq_site_column_code";
 
 	private final ColumnJpaRepository delegate;
+	private final ColumnPersistenceMapper mapper;
 
-	public ColumnRepositoryAdapter(ColumnJpaRepository delegate) {
+	public ColumnRepositoryAdapter(ColumnJpaRepository delegate, ColumnPersistenceMapper mapper) {
 		this.delegate = delegate;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<Column> findInSite(Long siteId, Long columnId) {
-		return delegate.findBySiteIdAndId(siteId, columnId).map(ColumnEntity::toDomain);
+		return delegate.findBySiteIdAndId(siteId, columnId).map(mapper::toDomain);
 	}
 
 	@Override
 	public Optional<Column> findByCode(Long siteId, String code) {
-		return delegate.findBySiteIdAndColumnCode(siteId, code).map(ColumnEntity::toDomain);
+		return delegate.findBySiteIdAndColumnCode(siteId, code).map(mapper::toDomain);
 	}
 
 	@Override
 	public List<Column> findAllBySite(Long siteId) {
 		return delegate.findAllBySiteIdOrderBySortOrderAscIdAsc(siteId).stream()
-				.map(ColumnEntity::toDomain)
+				.map(mapper::toDomain)
 				.toList();
 	}
 
@@ -46,10 +49,10 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 	@Override
 	public Column insert(Column column) {
 		try {
-			return delegate.saveAndFlush(ColumnEntity.from(column)).toDomain();
+			return mapper.toDomain(delegate.saveAndFlush(mapper.toEntity(column)));
 		} catch (DataIntegrityViolationException violation) {
 			if (isCodeConflict(violation)) {
-				throw new ColumnDomainException.CodeAlreadyExists(column.code());
+				throw new BusinessException(ColumnErrorCode.COLUMN_CODE_CONFLICT);
 			}
 			throw violation;
 		}
@@ -67,7 +70,7 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 		} catch (DataIntegrityViolationException violation) {
 			// 条件更新通过了版本关、却在唯一约束上落败：并发把标识改成了同一个值。
 			if (isCodeConflict(violation)) {
-				throw new ColumnDomainException.CodeAlreadyExists(revised.code());
+				throw new BusinessException(ColumnErrorCode.COLUMN_CODE_CONFLICT);
 			}
 			throw violation;
 		}
@@ -83,11 +86,12 @@ public class ColumnRepositoryAdapter implements ColumnRepository {
 		return delegate.deleteIfChildless(siteId, columnId) > 0;
 	}
 
-	private ColumnDomainException.VersionConflict conflict(Long siteId, Long columnId, long expectedVersion) {
+	private BusinessException conflict(Long siteId, Long columnId, long expectedVersion) {
 		return delegate.findBySiteIdAndId(siteId, columnId)
-				.map(current -> new ColumnDomainException.VersionConflict(expectedVersion, current.version(),
-						current.updatedBy()))
-				.orElseGet(() -> new ColumnDomainException.VersionConflict(expectedVersion, 0, null));
+				.map(current -> new BusinessException(ColumnErrorCode.COLUMN_VERSION_CONFLICT,
+						columnId, current.getVersion(), current.getUpdatedBy()))
+				.orElseGet(() -> new BusinessException(ColumnErrorCode.COLUMN_VERSION_CONFLICT,
+						columnId, 0L, null));
 	}
 
 	private static boolean isCodeConflict(DataIntegrityViolationException violation) {

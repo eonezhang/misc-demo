@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
@@ -25,7 +27,8 @@ public record ScheduledPublication(Instant publishAt) {
 		Instant earliest = now.plus(MINIMUM_LEAD);
 		Instant latest = now.plus(MAXIMUM_LEAD);
 		if (requested.isBefore(earliest) || requested.isAfter(latest)) {
-			throw new ArticleDomainException.ScheduledPublicationOutOfWindow(earliest, latest);
+			throw new BusinessException(ArticleErrorCode.SCHEDULED_PUBLICATION_OUT_OF_WINDOW,
+					earliest, latest);
 		}
 		return new ScheduledPublication(requested);
 	}

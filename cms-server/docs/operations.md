@@ -1,7 +1,18 @@
 # 运维手册
 
 本文件记录**长期运营**需要的操作入口与刻意保留的风险。设计依据见 `docs/adr/`，
-其中全库重渲染来自 ADR-0003，媒体直出来自 ADR-0005。
+其中全库重渲染来自 ADR-0003，媒体直出来自 ADR-0005，结构化并发预览参数来自 ADR-0018。
+
+## 运行环境要求
+
+本服务基于 Java 25 编译并使用了结构化并发预览特性（`StructuredTaskScope`，JEP 505，见 ADR-0018）。
+生产环境通过 `java -jar` 直接启动打包产物时**必须携带 `--enable-preview`**：
+
+```bash
+java --enable-preview -jar build/libs/cms-server-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
+```
+
+Gradle 构建任务（`compileJava`、`test`、`mediaHeapUploadTest`、`bootRun`）已在 `build.gradle.kts` 中自动配置 `--enable-preview`。
 
 ## 全库重渲染：`--rerender-all`
 
@@ -10,7 +21,7 @@
 ```bash
 CMS_SUPER_ADMIN_PASSWORD='...' ./gradlew bootRun --args='--rerender-all'
 # 或
-CMS_SUPER_ADMIN_PASSWORD='...' java -jar build/libs/cms-server-0.0.1-SNAPSHOT.jar --rerender-all
+CMS_SUPER_ADMIN_PASSWORD='...' java --enable-preview -jar build/libs/cms-server-0.0.1-SNAPSHOT.jar --rerender-all
 ```
 
 - 对 `article_revision` 与 `published_version` 的每一行重新渲染并净化 `body_markdown`，

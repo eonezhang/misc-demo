@@ -3,7 +3,7 @@ package cn.tripcrm.cms.server.article.application;
 import cn.tripcrm.cms.server.article.domain.AccessPolicy;
 import cn.tripcrm.cms.server.article.domain.Article;
 import cn.tripcrm.cms.server.article.domain.ArticleContent;
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.EffectiveSeo;
 import cn.tripcrm.cms.server.article.domain.PublishedArticle;
@@ -13,6 +13,7 @@ import cn.tripcrm.cms.server.article.domain.SeoMetadata;
 import cn.tripcrm.cms.server.article.domain.SubscriptionPolicy;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.media.application.PublicMediaUrls;
 import cn.tripcrm.cms.server.site.application.SiteContext;
 import cn.tripcrm.cms.server.site.domain.Site;
@@ -60,7 +61,7 @@ public class PublicArticleQuery {
 	public PublicArticleView detail(String slug) {
 		Site site = SiteContext.currentSite();
 		PublishedArticle published = publishedArticles.findCurrentBySlug(site.id(), slug)
-				.orElseThrow(() -> new ArticleDomainException.NotFound(slug));
+				.orElseThrow(() -> new BusinessException(ArticleErrorCode.ARTICLE_NOT_FOUND));
 		Article article = published.article();
 		PublishedVersion version = published.version();
 		ArticleContent content = version.content();

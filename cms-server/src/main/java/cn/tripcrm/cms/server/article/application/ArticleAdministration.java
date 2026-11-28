@@ -1,16 +1,15 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
 import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
-import cn.tripcrm.cms.server.common.security.SiteAccessDeniedException;
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.common.error.CommonErrorCode;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
-import cn.tripcrm.cms.server.tag.application.TagAdministration;
 import cn.tripcrm.cms.server.tag.domain.Tag;
-import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +20,8 @@ import java.util.List;
 /**
  * 文章草稿的写路径（工单 08）：授权、加载、落库与挂标签的编排。
  * 渲染净化交给 {@link ArticleContentPreparer}，结构性引用校验交给
- * {@link ArticleReferenceValidator}，读模型交给 {@link ArticleSnapshotAssembler}。
+ * {@link ArticleReferenceValidator}，标签挂载交给 {@link ArticleTagAttachment}，
+ * 读模型交给 {@link ArticleSnapshotAssembler}。
  *
  * <p>授权在这里而不是 URL 匹配上：写要求 article:create / article:update 且只有作者能改自己的草稿；
  * 读要求 article:readAny（或作者本人）；不是本站成员一律 404。两份状态从创建那一刻就分开：
@@ -33,9 +33,7 @@ public class ArticleAdministration {
 	private final SiteContextAuthorizer authorizer;
 	private final ArticleRepository articles;
 	private final ArticleTransitionPersistence persistence;
-	private final TagRepository tags;
-	private final TagAdministration tagAdministration;
-	private final SiteArticlePolicies policies;
+	private final ArticleTagAttachment tagAttachment;
 	private final ArticleContentPreparer preparer;
 	private final ArticleReferenceValidator references;
 	private final ArticleSnapshotAssembler snapshots;
@@ -43,16 +41,13 @@ public class ArticleAdministration {
 	private final Clock clock;
 
 	public ArticleAdministration(SiteContextAuthorizer authorizer, ArticleRepository articles,
-			ArticleTransitionPersistence persistence, TagRepository tags,
-			TagAdministration tagAdministration, SiteArticlePolicies policies,
+			ArticleTransitionPersistence persistence, ArticleTagAttachment tagAttachment,
 			ArticleContentPreparer preparer, ArticleReferenceValidator references,
 			ArticleSnapshotAssembler snapshots, PublishedArticleRepository publishedArticles, Clock clock) {
 		this.authorizer = authorizer;
 		this.articles = articles;
 		this.persistence = persistence;
-		this.tags = tags;
-		this.tagAdministration = tagAdministration;
-		this.policies = policies;
+		this.tagAttachment = tagAttachment;
 		this.preparer = preparer;
 		this.references = references;
 		this.snapshots = snapshots;
@@ -66,12 +61,12 @@ public class ArticleAdministration {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.ARTICLE_CREATE);
 		PreparedContent prepared = preparer.prepare(site, command);
 		references.validate(site, command);
-		List<Tag> attached = resolveTags(site, siteCode, actorId, command.tagNames());
 
 		LoadedArticle draft = LoadedArticle.createDraft(site.id(), command.slug(), command.columnId(),
 				prepared.content(), actorId, Instant.now(clock));
 		LoadedArticle stored = articles.insert(draft.article(), draft.revision());
-		tags.replaceArticleTags(site.id(), stored.article().id(), tagIds(attached));
+		List<Tag> attached = tagAttachment.attach(site, siteCode, actorId, stored.article().id(),
+				command.tagNames());
 		return snapshots.assemble(site, stored, attached);
 	}
 
@@ -83,7 +78,7 @@ public class ArticleAdministration {
 		LoadedArticle loaded = persistence.requireOwnedArticle(site, articleId, actorId);
 		if (loaded.liveFrozen()) {
 			publishedArticles.findCurrentByArticleId(site.id(), articleId)
-					.orElseThrow(() -> new ArticleDomainException.NotFound(articleId));
+					.orElseThrow(() -> new BusinessException(ArticleErrorCode.ARTICLE_NOT_FOUND));
 			loaded.article().requireSlugMutable(command.slug());
 		}
 		PreparedContent prepared = preparer.prepare(site, command);
@@ -95,13 +90,7 @@ public class ArticleAdministration {
 						actorId, now));
 		LoadedArticle saved = persistence.persistEdit(articleId, outcome, expectedVersion);
 
-		List<Tag> attached;
-		if (command.tagNames() == null) {
-			attached = tags.findArticleTags(site.id(), articleId);
-		} else {
-			attached = resolveTags(site, siteCode, actorId, command.tagNames());
-			tags.replaceArticleTags(site.id(), articleId, tagIds(attached));
-		}
+		List<Tag> attached = tagAttachment.updateOrKeep(site, siteCode, actorId, articleId, command.tagNames());
 		return snapshots.assemble(site, saved, attached);
 	}
 
@@ -111,24 +100,8 @@ public class ArticleAdministration {
 		Site site = authorizer.requireMember(siteCode, actorId);
 		LoadedArticle loaded = persistence.requireArticle(site, articleId);
 		if (!loaded.ownedBy(actorId) && !authorizer.hasPermission(site, actorId, Permission.ARTICLE_READ_ANY)) {
-			throw new SiteAccessDeniedException();
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
-		return snapshots.assemble(site, loaded, tags.findArticleTags(site.id(), articleId));
-	}
-
-	private List<Tag> resolveTags(Site site, String siteCode, long actorId, List<String> tagNames) {
-		if (tagNames == null || tagNames.isEmpty()) {
-			return List.of();
-		}
-		List<Tag> resolved = tagAdministration.resolveForAttachment(siteCode, actorId, tagNames);
-		int limit = policies.maxTagsPerArticle(site);
-		if (resolved.size() > limit) {
-			throw new TagLimitExceededException(limit, resolved.size());
-		}
-		return resolved;
-	}
-
-	private List<Long> tagIds(List<Tag> attached) {
-		return attached.stream().map(Tag::id).toList();
+		return snapshots.assemble(site, loaded, tagAttachment.findAttached(site, articleId));
 	}
 }

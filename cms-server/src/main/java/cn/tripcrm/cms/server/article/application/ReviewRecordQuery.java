@@ -1,9 +1,10 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.ReviewRecord;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
@@ -38,7 +39,7 @@ public class ReviewRecordQuery {
 	public List<ReviewRecordView> list(String siteCode, long actorId, long articleId) {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.REVIEW_RECORD_READ);
 		if (articles.findInSite(site.id(), articleId).isEmpty()) {
-			throw new ArticleDomainException.NotFound(articleId);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_NOT_FOUND);
 		}
 		List<ReviewRecord> found = records.findForArticle(site.id(), articleId);
 		Map<Long, String> usernames = usernameResolver.resolveAll(

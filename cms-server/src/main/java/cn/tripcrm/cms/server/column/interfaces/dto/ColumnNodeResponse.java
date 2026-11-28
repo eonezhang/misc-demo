@@ -1,7 +1,5 @@
 package cn.tripcrm.cms.server.column.interfaces.dto;
 
-import cn.tripcrm.cms.server.column.domain.Column;
-import cn.tripcrm.cms.server.column.domain.ColumnTree;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -23,14 +21,4 @@ public record ColumnNodeResponse(
 		long version,
 		@Schema(description = "子栏目节点列表")
 		List<ColumnNodeResponse> children) {
-
-	public static ColumnNodeResponse of(Column column) {
-		return new ColumnNodeResponse(column.id(), column.code(), column.name(), column.sortOrder(),
-				column.enabled(), column.version(), List.of());
-	}
-
-	public static ColumnNodeResponse of(ColumnTree.Node node) {
-		return new ColumnNodeResponse(node.id(), node.code(), node.name(), node.sortOrder(), node.enabled(),
-				node.version(), node.children().stream().map(ColumnNodeResponse::of).toList());
-	}
 }

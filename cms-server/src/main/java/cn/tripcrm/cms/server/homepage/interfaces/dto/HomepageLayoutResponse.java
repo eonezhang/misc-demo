@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.homepage.interfaces.dto;
 
-import cn.tripcrm.cms.server.homepage.application.HomepageLayoutView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -36,16 +35,5 @@ public record HomepageLayoutResponse(
 			Long articleId,
 			@Schema(description = "是否作为首页焦点横幅 (Banner) 展示", example = "true")
 			boolean banner) {
-	}
-
-	public static HomepageLayoutResponse of(HomepageLayoutView view) {
-		return new HomepageLayoutResponse(view.version(), view.updatedAt(),
-				view.modules().stream()
-						.map(module -> new Module(module.type(), module.size(), module.columnCode(),
-								module.includeChildren(),
-								module.articles() == null ? null : module.articles().stream()
-										.map(article -> new Article(article.articleId(), article.banner()))
-										.toList()))
-						.toList());
 	}
 }

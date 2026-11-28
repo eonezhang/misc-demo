@@ -2,12 +2,10 @@ package cn.tripcrm.cms.server.common.cache;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.time.Duration;
 import java.util.function.Supplier;
 
 /**
@@ -19,9 +17,9 @@ public class CaffeineConfigurationCache implements ConfigurationCache {
 
 	private final Cache<CacheKey, Object> entries;
 
-	public CaffeineConfigurationCache(@Value("${cms.cache.configuration-ttl:60s}") Duration ttl) {
+	public CaffeineConfigurationCache(ConfigurationCacheProperties properties) {
 		this.entries = Caffeine.newBuilder()
-				.expireAfterWrite(ttl)
+				.expireAfterWrite(properties.configurationTtl())
 				// 站点数量有限，每个站点只有四个区域；这个上界只是防御无界增长。
 				.maximumSize(10_000)
 				.build();

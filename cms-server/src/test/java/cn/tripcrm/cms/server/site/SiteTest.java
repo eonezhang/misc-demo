@@ -1,7 +1,8 @@
 package cn.tripcrm.cms.server.site;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.site.domain.SiteDomainException;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -46,17 +47,21 @@ class SiteTest {
 	@Test
 	void aSiteCannotBeCreatedWithoutBothACodeAndAName() {
 		assertThatThrownBy(() -> Site.create("   ", "News Site", NOW))
-				.isInstanceOf(SiteDomainException.InvalidData.class);
+				.isInstanceOfSatisfying(BusinessException.class,
+						ex -> assertThat(ex.is(SiteErrorCode.INVALID_SITE_REQUEST)).isTrue());
 		assertThatThrownBy(() -> Site.create("news", null, NOW))
-				.isInstanceOf(SiteDomainException.InvalidData.class);
+				.isInstanceOfSatisfying(BusinessException.class,
+						ex -> assertThat(ex.is(SiteErrorCode.INVALID_SITE_REQUEST)).isTrue());
 	}
 
 	@Test
 	void codeAndNameAreBoundedByTheStoredColumnWidths() {
 		assertThatThrownBy(() -> Site.create("c".repeat(65), "News Site", NOW))
-				.isInstanceOf(SiteDomainException.InvalidData.class);
+				.isInstanceOfSatisfying(BusinessException.class,
+						ex -> assertThat(ex.is(SiteErrorCode.INVALID_SITE_REQUEST)).isTrue());
 		assertThatThrownBy(() -> Site.create("news", "n".repeat(201), NOW))
-				.isInstanceOf(SiteDomainException.InvalidData.class);
+				.isInstanceOfSatisfying(BusinessException.class,
+						ex -> assertThat(ex.is(SiteErrorCode.INVALID_SITE_REQUEST)).isTrue());
 		assertThat(Site.create("c".repeat(64), "n".repeat(200), NOW).siteCode()).hasSize(64);
 	}
 }

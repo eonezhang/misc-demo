@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.media.interfaces;
 
+import cn.tripcrm.cms.server.common.interfaces.InvalidRequestCode;
 import cn.tripcrm.cms.server.common.interfaces.dto.PageResponse;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
 import cn.tripcrm.cms.server.media.application.MediaAssetView;
@@ -7,14 +8,15 @@ import cn.tripcrm.cms.server.media.application.MediaDeletionService;
 import cn.tripcrm.cms.server.media.application.MediaLibraryPage;
 import cn.tripcrm.cms.server.media.application.MediaLibraryQuery;
 import cn.tripcrm.cms.server.media.application.MediaUploadService;
-import cn.tripcrm.cms.server.media.domain.MediaCategory;
-import cn.tripcrm.cms.server.media.domain.MediaFilter;
-import cn.tripcrm.cms.server.media.domain.MediaType;
+import cn.tripcrm.cms.server.media.application.UploadedFile;
+import cn.tripcrm.cms.server.media.interfaces.dto.MediaQueryParams;
 import cn.tripcrm.cms.server.media.interfaces.dto.MediaResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -26,12 +28,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
-import java.util.Arrays;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 媒体后台端点（工单 07 上传/列表，工单 14 删除）。上传要求本站成员且持 media:upload，
@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
  */
 @Tag(name = "后台-媒体库", description = "媒体资源流式上传、列表检索与软删保护")
 @SecurityRequirement(name = "SessionAuth")
+@InvalidRequestCode("INVALID_MEDIA_REQUEST")
 @RestController
 public class AdminMediaController {
 
@@ -54,13 +55,15 @@ public class AdminMediaController {
 	private final MediaLibraryQuery library;
 	private final MediaDeletionService deletions;
 	private final CurrentStaffAccount currentStaffAccount;
+	private final MediaWebMapper mapper;
 
 	public AdminMediaController(MediaUploadService uploads, MediaLibraryQuery library,
-			MediaDeletionService deletions, CurrentStaffAccount currentStaffAccount) {
+			MediaDeletionService deletions, CurrentStaffAccount currentStaffAccount, MediaWebMapper mapper) {
 		this.uploads = uploads;
 		this.library = library;
 		this.deletions = deletions;
 		this.currentStaffAccount = currentStaffAccount;
+		this.mapper = mapper;
 	}
 
 	/** multipart 流式上传；成功回 201 与媒体标识、类型、相对地址、原始文件名、缩略图相对地址。 */
@@ -74,8 +77,27 @@ public class AdminMediaController {
 			@Parameter(description = "待上传的媒体文件", required = true)
 			@RequestParam("file") MultipartFile file,
 			@Parameter(hidden = true) Authentication authentication) {
-		MediaAssetView view = uploads.upload(siteCode, actorId(authentication), file);
-		return ResponseEntity.status(HttpStatus.CREATED).body(MediaResponse.of(view));
+		MediaAssetView view = uploads.upload(siteCode, actorId(authentication), adapt(file));
+		return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(view));
+	}
+
+	private static UploadedFile adapt(MultipartFile file) {
+		return new UploadedFile() {
+			@Override
+			public String originalFilename() {
+				return file.getOriginalFilename();
+			}
+
+			@Override
+			public boolean isEmpty() {
+				return file.isEmpty();
+			}
+
+			@Override
+			public InputStream openStream() throws IOException {
+				return file.getInputStream();
+			}
+		};
 	}
 
 	/** 分页检索：type（格式或 IMAGE/AUDIO/VIDEO）、q（原始文件名模糊）、uploaderId、时间区间。 */
@@ -84,27 +106,12 @@ public class AdminMediaController {
 	public PageResponse<MediaResponse> list(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,
-			@Parameter(description = "页码（从 0 开始）", example = "0")
-			@RequestParam(defaultValue = "0") int page,
-			@Parameter(description = "每页大小（1-100）", example = "20")
-			@RequestParam(defaultValue = "20") int size,
-			@Parameter(description = "媒体类型或大类过滤（如 IMAGE、VIDEO、JPEG、MP4）", example = "IMAGE")
-			@RequestParam(required = false) String type,
-			@Parameter(description = "原始文件名模糊检索关键字", example = "banner")
-			@RequestParam(required = false) String q,
-			@Parameter(description = "上传人员工账号 ID", example = "1001")
-			@RequestParam(required = false) Long uploaderId,
-			@Parameter(description = "上传起始时间 (ISO-8601)", example = "2026-11-01T00:00:00Z")
-			@RequestParam(required = false) String createdFrom,
-			@Parameter(description = "上传截止时间 (ISO-8601)", example = "2026-11-30T23:59:59Z")
-			@RequestParam(required = false) String createdTo,
+			@ParameterObject @Valid MediaQueryParams query,
 			@Parameter(hidden = true) Authentication authentication) {
-		validatePaging(page, size);
-		MediaFilter filter = new MediaFilter(parseTypes(type), q, uploaderId,
-				parseInstant(createdFrom, "createdFrom"), parseInstant(createdTo, "createdTo"));
-		MediaLibraryPage result = library.list(siteCode, actorId(authentication), filter, page, size);
-		List<MediaResponse> items = result.items().stream().map(MediaResponse::of).toList();
-		return PageResponse.of(items, result.total(), page, size);
+		MediaLibraryPage result = library.list(siteCode, actorId(authentication), query.toFilter(),
+				query.page(), query.size());
+		List<MediaResponse> items = result.items().stream().map(mapper::toResponse).toList();
+		return PageResponse.of(items, result.total(), query.page(), query.size());
 	}
 
 	/** 删除：被任何 Revision/PublishedVersion 引用的媒体 409，否则移除原图与缩略图文件（工单 14）。 */
@@ -120,42 +127,6 @@ public class AdminMediaController {
 			@Parameter(hidden = true) Authentication authentication) {
 		deletions.delete(siteCode, actorId(authentication), mediaId);
 		return ResponseEntity.noContent().build();
-	}
-
-	private void validatePaging(int page, int size) {
-		if (page < 0) {
-			throw new InvalidMediaQueryException("page", "PAGE_OUT_OF_RANGE");
-		}
-		if (size < 1 || size > 100) {
-			throw new InvalidMediaQueryException("size", "SIZE_OUT_OF_RANGE");
-		}
-	}
-
-	private Set<MediaType> parseTypes(String type) {
-		if (type == null || type.isBlank()) {
-			return Set.of();
-		}
-		for (MediaCategory category : MediaCategory.values()) {
-			if (category.name().equalsIgnoreCase(type)) {
-				return Arrays.stream(MediaType.values())
-						.filter(mediaType -> mediaType.category() == category)
-						.collect(Collectors.toSet());
-			}
-		}
-		return MediaType.byCode(type)
-				.map(Set::of)
-				.orElseThrow(() -> new InvalidMediaQueryException("type", "UNKNOWN_TYPE"));
-	}
-
-	private Instant parseInstant(String value, String field) {
-		if (value == null || value.isBlank()) {
-			return null;
-		}
-		try {
-			return Instant.parse(value);
-		} catch (DateTimeParseException e) {
-			throw new InvalidMediaQueryException(field, "INVALID_TIMESTAMP");
-		}
 	}
 
 	private Long actorId(Authentication authentication) {

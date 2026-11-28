@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.application.PublicArticleListItem;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -40,16 +39,5 @@ public record PublicArticleSummaryResponse(
 			Long id,
 			@Schema(description = "标签名称", example = "微服务")
 			String name) {
-	}
-
-	public static PublicArticleSummaryResponse of(PublicArticleListItem item) {
-		return of(item, null);
-	}
-
-	public static PublicArticleSummaryResponse of(PublicArticleListItem item, Boolean banner) {
-		return new PublicArticleSummaryResponse(item.slug(), item.title(), item.summary(),
-				item.columnCode(),
-				item.tags().stream().map(tag -> new TagView(tag.id(), tag.name())).toList(),
-				item.publishedAt(), item.views(), item.accessPolicy(), item.coverMediaUrl(), banner);
 	}
 }

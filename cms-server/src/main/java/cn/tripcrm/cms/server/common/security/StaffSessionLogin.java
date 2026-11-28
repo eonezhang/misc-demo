@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.common.security;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.common.error.CommonErrorCode;
 import cn.tripcrm.cms.server.staff.application.StaffAuditTrail;
 import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
@@ -40,7 +42,7 @@ public class StaffSessionLogin {
 		String clientIp = request.getRemoteAddr();
 		if (trackable(normalized) && throttle.isLocked(normalized, clientIp)) {
 			record(StaffAuditEventType.LOGIN_LOCKED, normalized, clientIp);
-			throw new LoginLockedException();
+			throw new BusinessException(CommonErrorCode.LOGIN_LOCKED);
 		}
 		try {
 			Authentication authenticated = authenticate(normalized, password);

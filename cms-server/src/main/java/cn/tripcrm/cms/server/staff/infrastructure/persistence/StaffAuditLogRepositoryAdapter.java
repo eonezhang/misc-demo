@@ -12,21 +12,23 @@ import java.util.List;
 public class StaffAuditLogRepositoryAdapter implements StaffAuditLogRepository {
 
 	private final StaffAuditLogJpaRepository delegate;
+	private final StaffPersistenceMapper mapper;
 
-	public StaffAuditLogRepositoryAdapter(StaffAuditLogJpaRepository delegate) {
+	public StaffAuditLogRepositoryAdapter(StaffAuditLogJpaRepository delegate, StaffPersistenceMapper mapper) {
 		this.delegate = delegate;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public StaffAuditLog append(StaffAuditLog log) {
-		return delegate.saveAndFlush(StaffAuditLogEntity.from(log)).toDomain();
+		return mapper.toDomain(delegate.saveAndFlush(mapper.toEntity(log)));
 	}
 
 	@Override
 	public List<StaffAuditLog> findPage(int page, int size) {
 		return delegate.findAll(PageRequest.of(page, size,
 					Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id"))))
-				.getContent().stream().map(StaffAuditLogEntity::toDomain).toList();
+				.getContent().stream().map(mapper::toDomain).toList();
 	}
 
 	@Override

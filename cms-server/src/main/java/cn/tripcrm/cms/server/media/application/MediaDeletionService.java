@@ -1,9 +1,10 @@
 package cn.tripcrm.cms.server.media.application;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.media.domain.MediaAsset;
 import cn.tripcrm.cms.server.media.domain.MediaAssetRepository;
-import cn.tripcrm.cms.server.media.domain.MediaDomainException;
+import cn.tripcrm.cms.server.media.domain.MediaErrorCode;
 import cn.tripcrm.cms.server.media.domain.MediaStorage;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
@@ -39,15 +40,15 @@ public class MediaDeletionService {
 	public void delete(String siteCode, Long actorId, Long mediaId) {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.MEDIA_DELETE);
 		MediaAsset asset = media.findInSite(site.id(), mediaId)
-				.orElseThrow(() -> new MediaDomainException.NotFound(mediaId));
+				.orElseThrow(() -> new BusinessException(MediaErrorCode.MEDIA_NOT_FOUND));
 
 		if (!media.deleteIfUnreferenced(site.id(), mediaId, Instant.now(clock))) {
 			// 刚读到一份有效媒体，带守卫的更新却没命中：要么并发新增了引用，要么已被并发删除。
 			// 重读一次区分二者——已删除的媒体在本站读取里等同于不存在。
 			if (media.findInSite(site.id(), mediaId).isEmpty()) {
-				throw new MediaDomainException.NotFound(mediaId);
+				throw new BusinessException(MediaErrorCode.MEDIA_NOT_FOUND);
 			}
-			throw new MediaDomainException.HasReferences(mediaId);
+			throw new BusinessException(MediaErrorCode.MEDIA_HAS_REFERENCES);
 		}
 
 		// 行已提交为删除态；文件删除是一次 unlink（不流式、不长时间占用连接），

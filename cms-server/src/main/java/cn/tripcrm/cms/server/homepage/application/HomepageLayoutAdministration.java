@@ -1,11 +1,12 @@
 package cn.tripcrm.cms.server.homepage.application;
 
 import cn.tripcrm.cms.server.common.cache.ConfigurationCache;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
-import cn.tripcrm.cms.server.homepage.domain.HomepageDomainException;
+import cn.tripcrm.cms.server.homepage.domain.HomepageErrorCode;
 import cn.tripcrm.cms.server.homepage.domain.HomepageLayout;
 import cn.tripcrm.cms.server.homepage.domain.HomepageLayoutRepository;
 import cn.tripcrm.cms.server.homepage.domain.HomepageModule;
@@ -61,7 +62,8 @@ public class HomepageLayoutAdministration {
 	public HomepageLayoutView update(String siteCode, Long actorId, HomepageLayoutCommand command) {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.SITE_CONFIG_MANAGE);
 		if (command.expectedVersion() == null) {
-			throw new HomepageDomainException.InvalidLayout("expectedVersion", "EXPECTED_VERSION_REQUIRED");
+			throw BusinessException.invalidField(HomepageErrorCode.INVALID_HOMEPAGE_LAYOUT,
+					"expectedVersion", "EXPECTED_VERSION_REQUIRED");
 		}
 		long expectedVersion = command.expectedVersion();
 		List<HomepageModule> modules = validator.validate(site, command.modules());
@@ -80,8 +82,8 @@ public class HomepageLayoutAdministration {
 			}
 			cache.invalidate(ConfigurationCache.Region.HOMEPAGE_LAYOUT, site.id());
 			return view(site, saved);
-		} catch (HomepageDomainException.VersionConflict conflict) {
-			throw enrich(conflict);
+		} catch (BusinessException ex) {
+			throw enrichIfConflict(ex);
 		}
 	}
 
@@ -110,8 +112,11 @@ public class HomepageLayoutAdministration {
 				: columns.findInSite(site.id(), columnId).map(Column::code).orElse(null);
 	}
 
-	private HomepageConflictException enrich(HomepageDomainException.VersionConflict conflict) {
-		return new HomepageConflictException(conflict.currentVersion(),
-				usernameResolver.resolve(conflict.lastModifiedBy()));
+	private BusinessException enrichIfConflict(BusinessException ex) {
+		if (!ex.is(HomepageErrorCode.HOMEPAGE_VERSION_CONFLICT)) {
+			return ex;
+		}
+		Long modifierId = ex.arg("lastModifiedBy") instanceof Long id ? id : null;
+		return ex.withArg("lastModifiedBy", usernameResolver.resolve(modifierId));
 	}
 }

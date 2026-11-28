@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.staff.interfaces.dto;
 
-import cn.tripcrm.cms.server.staff.application.StaffAuditLogView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -20,9 +19,4 @@ public record StaffAuditLogResponse(
 		String detail,
 		@Schema(description = "事件发生时间 (UTC)")
 		Instant occurredAt) {
-
-	public static StaffAuditLogResponse of(StaffAuditLogView view) {
-		return new StaffAuditLogResponse(view.eventType().name(), view.actorUsername(), view.subjectUsername(),
-				view.clientIp(), view.detail(), view.occurredAt());
-	}
 }

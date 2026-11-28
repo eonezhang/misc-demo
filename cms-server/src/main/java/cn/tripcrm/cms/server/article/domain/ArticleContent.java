@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 /**
  * 一份可编辑内容的完整快照：标题、摘要、Markdown 与渲染后的 HTML、封面、访问策略与 SEO。
  * Markdown 与 HTML 由写路径一起产生、一起入库（ADR-0003），因此这里两者必须同时给定。
@@ -7,33 +9,33 @@ package cn.tripcrm.cms.server.article.domain;
 public record ArticleContent(String title, String summary, String bodyMarkdown, String bodyHtml,
 		Long coverMediaId, AccessPolicy accessPolicy, SeoMetadata seo) {
 
-	public static final int MAX_TITLE_LENGTH = 200;
+	public static final int MAX_TITLE_LENGTH = ArticleTitle.MAX_LENGTH;
 	public static final int MAX_BODY_LENGTH = 100000;
 
 	public ArticleContent {
-		title = requireTitle(title);
+		title = new ArticleTitle(title).value();
 		summary = summary == null ? "" : summary;
 		bodyMarkdown = bodyMarkdown == null ? "" : bodyMarkdown;
 		bodyHtml = bodyHtml == null ? "" : bodyHtml;
 		accessPolicy = accessPolicy == null ? AccessPolicy.FREE : accessPolicy;
 		seo = seo == null ? SeoMetadata.empty() : seo;
 		if (bodyMarkdown.length() > MAX_BODY_LENGTH) {
-			throw new ArticleDomainException.InvalidData("bodyMarkdown", "BODY_TOO_LONG");
+			throw BusinessException.invalidField(ArticleErrorCode.INVALID_ARTICLE_REQUEST,
+					"bodyMarkdown", "BODY_TOO_LONG");
 		}
 		if (!isPlainText(summary)) {
-			throw new ArticleDomainException.InvalidData("summary", "SUMMARY_NOT_PLAIN_TEXT");
+			throw BusinessException.invalidField(ArticleErrorCode.INVALID_ARTICLE_REQUEST,
+					"summary", "SUMMARY_NOT_PLAIN_TEXT");
 		}
 	}
 
-	private static String requireTitle(String title) {
-		if (title == null || title.isBlank()) {
-			throw new ArticleDomainException.InvalidData("title", "TITLE_REQUIRED");
+	/** 写路径创建内容快照：额外受站点配置的摘要长度上限约束；历史存储还原直接走规范构造器。 */
+	public static ArticleContent create(String title, String summary, String bodyMarkdown, String bodyHtml,
+			Long coverMediaId, AccessPolicy accessPolicy, SeoMetadata seo, SummaryLimit summaryLimit) {
+		if (summaryLimit != null) {
+			summaryLimit.verify(summary == null ? "" : summary);
 		}
-		String trimmed = title.strip();
-		if (trimmed.length() > MAX_TITLE_LENGTH) {
-			throw new ArticleDomainException.InvalidData("title", "TITLE_TOO_LONG");
-		}
-		return trimmed;
+		return new ArticleContent(title, summary, bodyMarkdown, bodyHtml, coverMediaId, accessPolicy, seo);
 	}
 
 	/** 摘要独立于正文、永远对所有人可见；它是纯文本，不接受 HTML 标记。 */

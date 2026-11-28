@@ -1,21 +1,26 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.article.domain.AccessPolicy;
-import cn.tripcrm.cms.server.article.domain.ArticleContent;
-import cn.tripcrm.cms.server.article.domain.PublishedVersion;
-import cn.tripcrm.cms.server.article.domain.SeoMetadata;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
+import java.util.List;
 
 /** published_version 表的形状（V11__publication_visibility_and_view_count.sql 是唯一权威）。 */
 @Entity
 @Table(name = "published_version")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PublishedVersionEntity {
 
 	@Id
@@ -33,7 +38,6 @@ public class PublishedVersionEntity {
 
 	@Column(name = "column_id")
 	private Long columnId;
-
 
 	@Column(nullable = false, length = 200)
 	private String title;
@@ -59,8 +63,9 @@ public class PublishedVersionEntity {
 	@Column(name = "seo_description", length = 170)
 	private String seoDescription;
 
+	@Convert(converter = SeoKeywordsConverter.class)
 	@Column(name = "seo_keywords", columnDefinition = "text")
-	private String seoKeywords;
+	private List<String> seoKeywords;
 
 	@Column(name = "seo_share_image_id")
 	private Long seoShareImageId;
@@ -70,40 +75,4 @@ public class PublishedVersionEntity {
 
 	@Column(name = "superseded_at")
 	private Instant supersededAt;
-
-	public PublishedVersionEntity() {
-	}
-
-	Long id() {
-		return id;
-	}
-
-	static PublishedVersionEntity from(PublishedVersion version, SeoKeywordsCodec codec) {
-		PublishedVersionEntity entity = new PublishedVersionEntity();
-		entity.id = version.id();
-		entity.siteId = version.siteId();
-		entity.articleId = version.articleId();
-		entity.revisionId = version.revisionId();
-		entity.columnId = null;
-		ArticleContent content = version.content();
-		entity.title = content.title();
-		entity.summary = content.summary();
-		entity.bodyMarkdown = content.bodyMarkdown();
-		entity.bodyHtml = content.bodyHtml();
-		entity.coverMediaId = content.coverMediaId();
-		entity.accessPolicy = content.accessPolicy().name();
-		entity.seoTitle = content.seo().title();
-		entity.seoDescription = content.seo().description();
-		entity.seoKeywords = codec.encode(content.seo().keywords());
-		entity.seoShareImageId = content.seo().shareImageMediaId();
-		entity.publishedAt = version.publishedAt();
-		return entity;
-	}
-
-	PublishedVersion toDomain(SeoKeywordsCodec codec) {
-		SeoMetadata seo = new SeoMetadata(seoTitle, seoDescription, codec.decode(seoKeywords), seoShareImageId);
-		ArticleContent content = new ArticleContent(title, summary, bodyMarkdown, bodyHtml, coverMediaId,
-				AccessPolicy.valueOf(accessPolicy), seo);
-		return new PublishedVersion(id, siteId, articleId, revisionId, content, publishedAt);
-	}
 }

@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.application.ReviewRecordView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -22,9 +21,4 @@ public record ReviewRecordResponse(
 		String submissionNote,
 		@Schema(description = "审核裁决时间 (UTC)")
 		Instant reviewedAt) {
-
-	public static ReviewRecordResponse of(ReviewRecordView view) {
-		return new ReviewRecordResponse(view.id(), view.reviewerId(), view.reviewerName(),
-				view.conclusion(), view.reason(), view.submissionNote(), view.reviewedAt());
-	}
 }

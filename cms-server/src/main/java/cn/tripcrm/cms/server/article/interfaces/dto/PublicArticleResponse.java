@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.application.PublicArticleView;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -66,16 +65,5 @@ public record PublicArticleResponse(
 			String effectiveTitle,
 			@Schema(description = "最终生效的有效 SEO 描述", example = "探讨单体到微服务演进权衡")
 			String effectiveDescription) {
-	}
-
-	public static PublicArticleResponse of(PublicArticleView view) {
-		return new PublicArticleResponse(view.slug(), view.title(), view.summary(), view.preview(),
-				view.bodyMarkdown(), view.bodyHtml(), view.columnCode(), view.columnName(),
-				view.tags().stream().map(tag -> new TagView(tag.id(), tag.name())).toList(),
-				view.publishedAt(), view.authorUsername(), view.views(), view.accessPolicy(),
-				view.coverMediaUrl(),
-				new SeoView(view.seo().title(), view.seo().description(), view.seo().keywords(),
-						view.seo().shareImageUrl(), view.seo().effectiveTitle(),
-						view.seo().effectiveDescription()));
 	}
 }

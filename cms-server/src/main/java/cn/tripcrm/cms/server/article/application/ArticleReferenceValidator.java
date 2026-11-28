@@ -1,7 +1,8 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.media.application.PublicMediaUrls;
 import cn.tripcrm.cms.server.site.domain.Site;
 import org.springframework.stereotype.Component;
@@ -27,7 +28,8 @@ public class ArticleReferenceValidator {
 
 	public void validate(Site site, ArticleCommand command) {
 		if (command.columnId() != null && columns.findInSite(site.id(), command.columnId()).isEmpty()) {
-			throw new ArticleDomainException.InvalidData("columnId", "COLUMN_NOT_FOUND");
+			throw BusinessException.invalidField(ArticleErrorCode.INVALID_ARTICLE_REQUEST,
+					"columnId", "COLUMN_NOT_FOUND");
 		}
 		Long shareImageId = command.seo() == null ? null : command.seo().shareImageMediaId();
 		if (command.coverMediaId() == null && shareImageId == null) {
@@ -42,10 +44,12 @@ public class ArticleReferenceValidator {
 		}
 		Set<Long> missing = mediaUrls.findMissingIds(site, mediaRefs);
 		if (command.coverMediaId() != null && missing.contains(command.coverMediaId())) {
-			throw new ArticleDomainException.InvalidData("coverMediaId", "MEDIA_NOT_FOUND");
+			throw BusinessException.invalidField(ArticleErrorCode.INVALID_ARTICLE_REQUEST,
+					"coverMediaId", "MEDIA_NOT_FOUND");
 		}
 		if (shareImageId != null && missing.contains(shareImageId)) {
-			throw new ArticleDomainException.InvalidData("seoShareImageMediaId", "MEDIA_NOT_FOUND");
+			throw BusinessException.invalidField(ArticleErrorCode.INVALID_ARTICLE_REQUEST,
+					"seoShareImageMediaId", "MEDIA_NOT_FOUND");
 		}
 	}
 }

@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.homepage.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -53,20 +55,23 @@ public sealed interface HomepageModule
 		public Featured {
 			articles = List.copyOf(Objects.requireNonNull(articles, "articles"));
 			if (articles.size() < MIN_SIZE || articles.size() > MAX_SIZE) {
-				throw new HomepageDomainException.InvalidLayout("articles", "FEATURED_SIZE_OUT_OF_RANGE");
+				throw BusinessException.invalidField(HomepageErrorCode.INVALID_HOMEPAGE_LAYOUT,
+						"articles", "FEATURED_SIZE_OUT_OF_RANGE");
 			}
 			Set<Long> ids = new LinkedHashSet<>();
 			long banners = 0;
 			for (FeaturedItem item : articles) {
 				if (!ids.add(item.articleId())) {
-					throw new HomepageDomainException.InvalidLayout("articles", "FEATURED_ARTICLE_DUPLICATED");
+					throw BusinessException.invalidField(HomepageErrorCode.INVALID_HOMEPAGE_LAYOUT,
+							"articles", "FEATURED_ARTICLE_DUPLICATED");
 				}
 				if (item.banner()) {
 					banners++;
 				}
 			}
 			if (banners > 1) {
-				throw new HomepageDomainException.InvalidLayout("articles", "FEATURED_MULTIPLE_BANNERS");
+				throw BusinessException.invalidField(HomepageErrorCode.INVALID_HOMEPAGE_LAYOUT,
+						"articles", "FEATURED_MULTIPLE_BANNERS");
 			}
 		}
 
@@ -90,7 +95,8 @@ public sealed interface HomepageModule
 
 	private static void requireSize(int size) {
 		if (size < MIN_SIZE || size > MAX_SIZE) {
-			throw new HomepageDomainException.InvalidLayout("size", "SIZE_OUT_OF_RANGE");
+			throw BusinessException.invalidField(HomepageErrorCode.INVALID_HOMEPAGE_LAYOUT,
+					"size", "SIZE_OUT_OF_RANGE");
 		}
 	}
 }

@@ -1,7 +1,5 @@
 package cn.tripcrm.cms.server.site.interfaces.dto;
 
-import cn.tripcrm.cms.server.staff.application.StaffIdentity;
-import cn.tripcrm.cms.server.staff.domain.Permission;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -15,9 +13,4 @@ public record SiteRoleIdentityResponse(
 		String role,
 		@Schema(description = "在本站拥有的权限码列表", example = "[\"article:publish\", \"siteConfig:manage\"]")
 		List<String> permissions) {
-
-	public static SiteRoleIdentityResponse of(StaffIdentity.SiteRoleIdentity identity) {
-		return new SiteRoleIdentityResponse(identity.siteCode(), identity.role(),
-				identity.permissions().stream().map(Permission::code).sorted().toList());
-	}
 }

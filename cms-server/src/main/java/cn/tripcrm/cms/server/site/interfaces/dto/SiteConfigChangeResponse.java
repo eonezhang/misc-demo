@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.site.interfaces.dto;
 
-import cn.tripcrm.cms.server.site.application.SiteConfigChangeView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -18,10 +17,4 @@ public record SiteConfigChangeResponse(
 		String changedBy,
 		@Schema(description = "变更发生时间 (UTC)")
 		Instant changedAt) {
-
-	public static SiteConfigChangeResponse of(SiteConfigChangeView change) {
-		return new SiteConfigChangeResponse(change.key().code(),
-				change.oldValue() == null ? null : SiteConfigValueView.render(change.oldValue()),
-				SiteConfigValueView.render(change.newValue()), change.changedBy(), change.changedAt());
-	}
 }

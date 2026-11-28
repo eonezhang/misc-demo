@@ -1,5 +1,7 @@
 [versions]
 springdoc = "3.2.0"
+mapstruct = "1.6.3"
+lombok-mapstruct-binding = "0.2.0"
 # Mirrors the version spring-boot-dependencies 4.1.2 imports transitively via testcontainers-bom;
 # the dependency-management plugin does not follow that nested import for direct coordinates.
 testcontainers = "2.0.5"
@@ -15,10 +17,14 @@ spring-boot-starter-flyway = { group = "org.springframework.boot", name = "sprin
 spring-boot-starter-restclient = { group = "org.springframework.boot", name = "spring-boot-starter-restclient" }
 spring-boot-starter-security = { group = "org.springframework.boot", name = "spring-boot-starter-security" }
 spring-boot-starter-session-data-redis = { group = "org.springframework.boot", name = "spring-boot-starter-session-data-redis" }
+spring-boot-starter-validation = { group = "org.springframework.boot", name = "spring-boot-starter-validation" }
 spring-boot-starter-webmvc = { group = "org.springframework.boot", name = "spring-boot-starter-webmvc" }
 springdoc-openapi-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine" }
 lombok = { group = "org.projectlombok", name = "lombok" }
+mapstruct = { group = "org.mapstruct", name = "mapstruct", version.ref = "mapstruct" }
+mapstruct-processor = { group = "org.mapstruct", name = "mapstruct-processor", version.ref = "mapstruct" }
+lombok-mapstruct-binding = { group = "org.projectlombok", name = "lombok-mapstruct-binding", version.ref = "lombok-mapstruct-binding" }
 postgresql = { group = "org.postgresql", name = "postgresql" }
 flyway-database-postgresql = { group = "org.flywaydb", name = "flyway-database-postgresql" }
 # JDK ImageIO 不含 webp 编解码器；提供 ImageIO reader/writer（媒体缩略图）

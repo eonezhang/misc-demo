@@ -4,11 +4,13 @@ import cn.tripcrm.cms.server.article.application.ArticlePublicationService;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.VoidScheduledPublicationRequest;
 import cn.tripcrm.cms.server.article.interfaces.dto.WithdrawArticleRequest;
+import cn.tripcrm.cms.server.common.interfaces.InvalidRequestCode;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,16 +25,19 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "后台-发布与撤回", description = "已发布文章的撤回、作废预约与软删除")
 @SecurityRequirement(name = "SessionAuth")
+@InvalidRequestCode("INVALID_ARTICLE_REQUEST")
 @RestController
 public class AdminArticlePublicationController {
 
 	private final ArticlePublicationService publications;
 	private final CurrentStaffAccount currentStaffAccount;
+	private final ArticleWebMapper mapper;
 
 	public AdminArticlePublicationController(ArticlePublicationService publications,
-			CurrentStaffAccount currentStaffAccount) {
+			CurrentStaffAccount currentStaffAccount, ArticleWebMapper mapper) {
 		this.publications = publications;
 		this.currentStaffAccount = currentStaffAccount;
+		this.mapper = mapper;
 	}
 
 	/** 撤回：理由必填；成功后线上状态为已撤回，前台该 slug 立即 404。 */
@@ -45,9 +50,9 @@ public class AdminArticlePublicationController {
 			@PathVariable String siteCode,
 			@Parameter(description = "文章 ID", example = "1001")
 			@PathVariable long articleId,
-			@RequestBody WithdrawArticleRequest request,
+			@Valid @RequestBody WithdrawArticleRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		return ArticleResponse.of(publications.withdraw(siteCode, actorId(authentication), articleId,
+		return mapper.toArticleResponse(publications.withdraw(siteCode, actorId(authentication), articleId,
 				request.expectedVersion(), request.reason()));
 	}
 
@@ -61,9 +66,9 @@ public class AdminArticlePublicationController {
 			@PathVariable String siteCode,
 			@Parameter(description = "文章 ID", example = "1001")
 			@PathVariable long articleId,
-			@RequestBody VoidScheduledPublicationRequest request,
+			@Valid @RequestBody VoidScheduledPublicationRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		return ArticleResponse.of(publications.voidSchedule(siteCode, actorId(authentication), articleId,
+		return mapper.toArticleResponse(publications.voidSchedule(siteCode, actorId(authentication), articleId,
 				request.expectedVersion()));
 	}
 

@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.site.interfaces.dto;
 
-import cn.tripcrm.cms.server.site.application.SiteMemberView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /** HTTP 契约：站点成员及其本站角色。 */
@@ -12,8 +11,4 @@ public record SiteMemberResponse(
 		String username,
 		@Schema(description = "在本站持有的角色（ADMIN、EDITOR、AUTHOR）", example = "EDITOR")
 		String role) {
-
-	public static SiteMemberResponse of(SiteMemberView view) {
-		return new SiteMemberResponse(view.staffAccountId(), view.username(), view.role());
-	}
 }

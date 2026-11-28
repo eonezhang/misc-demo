@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.staff.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -33,7 +35,7 @@ public final class PasswordPolicy {
 		}
 	}
 
-	private static StaffDomainException.InvalidData invalid(String reason) {
-		return new StaffDomainException.InvalidData("password", reason);
+	private static BusinessException invalid(String reason) {
+		return BusinessException.invalidField(StaffErrorCode.INVALID_STAFF_ACCOUNT, "password", reason);
 	}
 }

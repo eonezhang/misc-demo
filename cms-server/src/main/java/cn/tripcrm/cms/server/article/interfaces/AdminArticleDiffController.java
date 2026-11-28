@@ -23,10 +23,13 @@ public class AdminArticleDiffController {
 
 	private final ArticleDiffQuery diffs;
 	private final CurrentStaffAccount currentStaffAccount;
+	private final ArticleWebMapper mapper;
 
-	public AdminArticleDiffController(ArticleDiffQuery diffs, CurrentStaffAccount currentStaffAccount) {
+	public AdminArticleDiffController(ArticleDiffQuery diffs, CurrentStaffAccount currentStaffAccount,
+			ArticleWebMapper mapper) {
 		this.diffs = diffs;
 		this.currentStaffAccount = currentStaffAccount;
+		this.mapper = mapper;
 	}
 
 	@Operation(summary = "查询文章版本差异",
@@ -40,7 +43,7 @@ public class AdminArticleDiffController {
 			@Parameter(description = "文章 ID", example = "1001")
 			@PathVariable long articleId,
 			@Parameter(hidden = true) Authentication authentication) {
-		return ArticleDiffResponse.of(diffs.diff(siteCode, actorId(authentication), articleId));
+		return mapper.toDiffResponse(diffs.diff(siteCode, actorId(authentication), articleId));
 	}
 
 	private long actorId(Authentication authentication) {

@@ -26,13 +26,17 @@ dependencies {
 	implementation(libs.spring.boot.starter.restclient)
 	implementation(libs.spring.boot.starter.security)
 	implementation(libs.spring.boot.starter.session.data.redis)
+	implementation(libs.spring.boot.starter.validation)
 	implementation(libs.spring.boot.starter.webmvc)
 	implementation(libs.springdoc.openapi.starter.webmvc.ui)
+	implementation(libs.mapstruct)
 	implementation(libs.webp.imageio)
 	runtimeOnly(libs.flyway.database.postgresql)
 	compileOnly(libs.lombok)
 	runtimeOnly(libs.postgresql)
 	annotationProcessor(libs.lombok)
+	annotationProcessor(libs.lombok.mapstruct.binding)
+	annotationProcessor(libs.mapstruct.processor)
 
 	testImplementation(libs.spring.boot.starter.actuator.test)
 	testImplementation(libs.spring.boot.starter.cache.test)
@@ -50,8 +54,17 @@ dependencies {
 	testAnnotationProcessor(libs.lombok)
 }
 
-tasks.withType<Test> {
+tasks.withType<JavaCompile>().configureEach {
+	options.compilerArgs.add("--enable-preview")
+}
+
+tasks.withType<Test>().configureEach {
 	useJUnitPlatform()
+	jvmArgs("--enable-preview")
+}
+
+tasks.withType<JavaExec>().configureEach {
+	jvmArgs("--enable-preview")
 }
 
 // 工单 07 验收："限制堆大小后仍能完成一次大文件上传"。这个验证单独起一个 JVM，

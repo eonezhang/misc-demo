@@ -1,8 +1,9 @@
 package cn.tripcrm.cms.server.homepage.infrastructure.persistence;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.homepage.domain.HomepageErrorCode;
 import cn.tripcrm.cms.server.homepage.domain.HomepageLayout;
 import cn.tripcrm.cms.server.homepage.domain.HomepageLayoutRepository;
-import cn.tripcrm.cms.server.homepage.domain.HomepageDomainException;
 import cn.tripcrm.cms.server.homepage.domain.HomepageModule;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
@@ -20,26 +21,29 @@ public class HomepageLayoutRepositoryAdapter implements HomepageLayoutRepository
 	private final HomepageLayoutJpaRepository layouts;
 	private final HomepageLayoutChangeJpaRepository changes;
 	private final HomepageLayoutCodec codec;
+	private final HomepageLayoutPersistenceMapper mapper;
 
 	public HomepageLayoutRepositoryAdapter(HomepageLayoutJpaRepository layouts,
-			HomepageLayoutChangeJpaRepository changes, HomepageLayoutCodec codec) {
+			HomepageLayoutChangeJpaRepository changes, HomepageLayoutCodec codec,
+			HomepageLayoutPersistenceMapper mapper) {
 		this.layouts = layouts;
 		this.changes = changes;
 		this.codec = codec;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<HomepageLayout> findBySite(Long siteId) {
-		return layouts.findBySiteId(siteId).map(entity -> entity.toDomain(codec));
+		return layouts.findBySiteId(siteId).map(mapper::toDomain);
 	}
 
 	@Override
 	public HomepageLayout insert(HomepageLayout layout) {
 		try {
-			return layouts.saveAndFlush(HomepageLayoutEntity.from(layout, codec)).toDomain(codec);
+			return mapper.toDomain(layouts.saveAndFlush(mapper.toEntity(layout)));
 		} catch (DataIntegrityViolationException violation) {
 			if (isSiteConflict(violation)) {
-				throw conflict(layout.siteId(), 0);
+				throw conflict(layout.siteId());
 			}
 			throw violation;
 		}
@@ -50,7 +54,7 @@ public class HomepageLayoutRepositoryAdapter implements HomepageLayoutRepository
 		int updated = layouts.revise(layout.siteId(), codec.encode(layout.modules()), layout.version(),
 				layout.updatedBy(), layout.updatedAt(), expectedVersion);
 		if (updated == 0) {
-			throw conflict(layout.siteId(), expectedVersion);
+			throw conflict(layout.siteId());
 		}
 		return layout;
 	}
@@ -62,11 +66,11 @@ public class HomepageLayoutRepositoryAdapter implements HomepageLayoutRepository
 				before == null ? null : codec.encode(before), codec.encode(after), actorId, changedAt));
 	}
 
-	private HomepageDomainException.VersionConflict conflict(Long siteId, long expectedVersion) {
+	private BusinessException conflict(Long siteId) {
 		return layouts.findBySiteId(siteId)
-				.map(current -> new HomepageDomainException.VersionConflict(expectedVersion,
-						current.version(), current.updatedBy()))
-				.orElseGet(() -> new HomepageDomainException.VersionConflict(expectedVersion, 0, null));
+				.map(current -> new BusinessException(HomepageErrorCode.HOMEPAGE_VERSION_CONFLICT,
+						current.getVersion(), current.getUpdatedBy()))
+				.orElseGet(() -> new BusinessException(HomepageErrorCode.HOMEPAGE_VERSION_CONFLICT, 0L, null));
 	}
 
 	private static boolean isSiteConflict(DataIntegrityViolationException violation) {

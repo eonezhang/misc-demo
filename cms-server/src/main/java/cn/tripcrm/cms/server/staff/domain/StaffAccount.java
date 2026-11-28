@@ -10,28 +10,15 @@ import java.util.Set;
  * 后台账号：全局唯一，只能进后台。账号不做物理删除，只能停用（ADR-0004）。
  * 不可变，且不含任何框架类型：持久化形状在 infrastructure 的实体里。
  * version 是乐观锁，lastModifiedBy 是上一次改动的操作人账号 id。
+ * 规范构造器供持久化映射还原；新建请使用 {@link #withHashedPassword}。
  */
-public final class StaffAccount {
+public record StaffAccount(Long id, String username, String passwordHash, boolean enabled,
+		PlatformRole platformRole, long version, Long lastModifiedBy, Instant createdAt) {
 
-	private final Long id;
-	private final String username;
-	private final String passwordHash;
-	private final boolean enabled;
-	private final PlatformRole platformRole;
-	private final long version;
-	private final Long lastModifiedBy;
-	private final Instant createdAt;
-
-	private StaffAccount(Long id, String username, String passwordHash, boolean enabled, PlatformRole platformRole,
-			long version, Long lastModifiedBy, Instant createdAt) {
-		this.id = id;
-		this.username = username;
-		this.passwordHash = passwordHash;
-		this.enabled = enabled;
-		this.platformRole = platformRole;
-		this.version = version;
-		this.lastModifiedBy = lastModifiedBy;
-		this.createdAt = createdAt;
+	public StaffAccount {
+		Objects.requireNonNull(username, "username");
+		requireHash(passwordHash);
+		Objects.requireNonNull(createdAt, "createdAt");
 	}
 
 	/** 新账号：还没有标识，落库后才会有；版本从 0 开始，尚无人改动。 */
@@ -45,14 +32,6 @@ public final class StaffAccount {
 	/** 平台超管创建的普通后台账号：不属于任何站点，平台角色为空。 */
 	public static StaffAccount withHashedPassword(String username, String passwordHash, Instant createdAt) {
 		return withHashedPassword(username, passwordHash, null, createdAt);
-	}
-
-	/** 从存储里还原出来的账号。 */
-	public static StaffAccount stored(Long id, String username, String passwordHash, boolean enabled,
-			PlatformRole platformRole, long version, Long lastModifiedBy, Instant createdAt) {
-		return new StaffAccount(Objects.requireNonNull(id, "id"), StaffUsername.of(username).value(),
-				requireHash(passwordHash),
-				enabled, platformRole, version, lastModifiedBy, Objects.requireNonNull(createdAt, "createdAt"));
 	}
 
 	/** 停用而非删除：留痕里的人必须永远指向一个真实存在过的账号（ADR-0004）。 */
@@ -89,37 +68,5 @@ public final class StaffAccount {
 			throw new IllegalArgumentException("a staff account needs a hashed password, not an empty one");
 		}
 		return passwordHash;
-	}
-
-	public Long id() {
-		return id;
-	}
-
-	public String username() {
-		return username;
-	}
-
-	public String passwordHash() {
-		return passwordHash;
-	}
-
-	public boolean enabled() {
-		return enabled;
-	}
-
-	public PlatformRole platformRole() {
-		return platformRole;
-	}
-
-	public long version() {
-		return version;
-	}
-
-	public Long lastModifiedBy() {
-		return lastModifiedBy;
-	}
-
-	public Instant createdAt() {
-		return createdAt;
 	}
 }

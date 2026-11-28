@@ -1,9 +1,10 @@
 package cn.tripcrm.cms.server.site.infrastructure.persistence;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.site.domain.SiteConfigItem;
 import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigRepository;
-import cn.tripcrm.cms.server.site.domain.SiteDomainException;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -14,22 +15,25 @@ public class SiteConfigRepositoryAdapter implements SiteConfigRepository {
 
 	private final SiteConfigItemJpaRepository delegate;
 	private final SiteConfigValueCodec codec;
+	private final SitePersistenceMapper mapper;
 
-	public SiteConfigRepositoryAdapter(SiteConfigItemJpaRepository delegate, SiteConfigValueCodec codec) {
+	public SiteConfigRepositoryAdapter(SiteConfigItemJpaRepository delegate, SiteConfigValueCodec codec,
+			SitePersistenceMapper mapper) {
 		this.delegate = delegate;
 		this.codec = codec;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<SiteConfigItem> find(Long siteId, SiteConfigKey key) {
 		return delegate.findBySiteIdAndConfigKey(siteId, key.code())
-				.map(entity -> entity.toDomain(codec));
+				.map(entity -> mapper.toConfigItem(entity, codec));
 	}
 
 	@Override
 	public List<SiteConfigItem> findAll(Long siteId) {
 		return delegate.findAllBySiteIdOrderByConfigKeyAsc(siteId).stream()
-				.map(entity -> entity.toDomain(codec))
+				.map(entity -> mapper.toConfigItem(entity, codec))
 				.toList();
 	}
 
@@ -38,7 +42,7 @@ public class SiteConfigRepositoryAdapter implements SiteConfigRepository {
 		int inserted = delegate.insertIfAbsent(siteId, item.key().code(), codec.encode(item.value()),
 				item.version(), item.updatedBy(), item.updatedAt());
 		if (inserted == 0) {
-			throw conflict(siteId, item.key(), 0);
+			throw conflict(siteId, item.key());
 		}
 		return item;
 	}
@@ -48,14 +52,15 @@ public class SiteConfigRepositoryAdapter implements SiteConfigRepository {
 		int updated = delegate.revise(siteId, revised.key().code(), codec.encode(revised.value()),
 				revised.version(), revised.updatedBy(), revised.updatedAt(), expectedVersion);
 		if (updated == 0) {
-			throw conflict(siteId, revised.key(), expectedVersion);
+			throw conflict(siteId, revised.key());
 		}
 	}
 
-	private SiteDomainException.ConfigVersionConflict conflict(Long siteId, SiteConfigKey key, long expectedVersion) {
+	private BusinessException conflict(Long siteId, SiteConfigKey key) {
 		return delegate.findBySiteIdAndConfigKey(siteId, key.code())
-				.map(current -> new SiteDomainException.ConfigVersionConflict(key, expectedVersion, current.version(),
-						current.updatedBy()))
-				.orElseGet(() -> new SiteDomainException.ConfigVersionConflict(key, expectedVersion, 0, null));
+				.map(current -> new BusinessException(SiteErrorCode.CONFIG_VERSION_CONFLICT,
+						key.code(), current.getVersion(), current.getUpdatedBy()))
+				.orElseGet(() -> new BusinessException(SiteErrorCode.CONFIG_VERSION_CONFLICT,
+						key.code(), 0L, null));
 	}
 }

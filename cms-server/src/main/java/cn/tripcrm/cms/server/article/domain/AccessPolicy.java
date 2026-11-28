@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.util.Locale;
 
 /**
@@ -17,7 +19,8 @@ public enum AccessPolicy {
 		try {
 			return valueOf(code.strip().toUpperCase(Locale.ROOT));
 		} catch (IllegalArgumentException unknown) {
-			throw new ArticleDomainException.InvalidData("accessPolicy", "ACCESS_POLICY_INVALID");
+			throw BusinessException.invalidField(ArticleErrorCode.INVALID_ARTICLE_REQUEST,
+					"accessPolicy", "ACCESS_POLICY_INVALID");
 		}
 	}
 }

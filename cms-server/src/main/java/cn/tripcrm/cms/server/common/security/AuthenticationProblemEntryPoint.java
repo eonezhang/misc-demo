@@ -1,31 +1,28 @@
 package cn.tripcrm.cms.server.common.security;
 
-import cn.tripcrm.cms.server.common.error.ApiErrorCode;
+import cn.tripcrm.cms.server.common.error.CommonErrorCode;
+import cn.tripcrm.cms.server.common.interfaces.ProblemResponseWriter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
-import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 
 /**
- * 过滤器链上的拒绝发生在 MVC 之前，因此这里的 401 也必须自己写成 problem+json。
+ * 过滤器链上的拒绝发生在 MVC 之前，因此这里的 401 也必须通过 {@link ProblemResponseWriter} 写成 problem+json。
  */
 public class AuthenticationProblemEntryPoint implements AuthenticationEntryPoint {
 
-	private final ObjectMapper json;
+	private final ProblemResponseWriter writer;
 
-	public AuthenticationProblemEntryPoint(ObjectMapper json) {
-		this.json = json;
+	public AuthenticationProblemEntryPoint(ProblemResponseWriter writer) {
+		this.writer = writer;
 	}
 
 	@Override
 	public void commence(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException authException) throws IOException {
-		response.setStatus(ApiErrorCode.AUTHENTICATION_REQUIRED.status().value());
-		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-		json.writeValue(response.getWriter(), ApiErrorCode.AUTHENTICATION_REQUIRED.problem());
+		writer.write(request, response, CommonErrorCode.AUTHENTICATION_REQUIRED);
 	}
 }

@@ -1,19 +1,24 @@
 package cn.tripcrm.cms.server.media.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.media.domain.MediaAsset;
-import cn.tripcrm.cms.server.media.domain.MediaType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
 /** media_asset 表的形状（V8__create_media_asset.sql 是唯一权威）。 */
 @Entity
 @Table(name = "media_asset")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MediaAssetEntity {
 
 	@Id
@@ -47,26 +52,4 @@ public class MediaAssetEntity {
 	/** 软删（停用）时刻；为空即有效。行保留以维持封面/SEO 分享图外键（工单 14）。 */
 	@Column(name = "deleted_at")
 	private Instant deletedAt;
-
-	protected MediaAssetEntity() {
-	}
-
-	static MediaAssetEntity from(MediaAsset asset) {
-		MediaAssetEntity entity = new MediaAssetEntity();
-		entity.id = asset.id();
-		entity.siteId = asset.siteId();
-		entity.type = asset.type().name();
-		entity.originalFilename = asset.originalFilename();
-		entity.relativeAddress = asset.relativeAddress();
-		entity.thumbnailRelativeAddress = asset.thumbnailRelativeAddress();
-		entity.sizeBytes = asset.sizeBytes();
-		entity.uploaderId = asset.uploaderId();
-		entity.uploadedAt = asset.uploadedAt();
-		return entity;
-	}
-
-	MediaAsset toDomain() {
-		return MediaAsset.stored(id, siteId, MediaType.valueOf(type), originalFilename, relativeAddress,
-				thumbnailRelativeAddress, sizeBytes, uploaderId, uploadedAt);
-	}
 }

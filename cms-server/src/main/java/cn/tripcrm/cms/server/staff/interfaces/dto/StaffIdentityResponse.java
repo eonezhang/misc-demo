@@ -1,8 +1,6 @@
 package cn.tripcrm.cms.server.staff.interfaces.dto;
 
 import cn.tripcrm.cms.server.site.interfaces.dto.SiteRoleIdentityResponse;
-import cn.tripcrm.cms.server.staff.application.StaffIdentity;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -20,14 +18,4 @@ public record StaffIdentityResponse(
 		List<String> permissions,
 		@Schema(description = "该账号加入的所有站点及其在各站的角色与权限")
 		List<SiteRoleIdentityResponse> sites) {
-
-	public static StaffIdentityResponse of(StaffIdentity identity) {
-		StaffAccount account = identity.account();
-		return new StaffIdentityResponse(
-				account.id(),
-				account.username(),
-				account.platformRole() == null ? null : account.platformRole().name(),
-				account.permissionCodes(),
-				identity.sites().stream().map(SiteRoleIdentityResponse::of).toList());
-	}
 }

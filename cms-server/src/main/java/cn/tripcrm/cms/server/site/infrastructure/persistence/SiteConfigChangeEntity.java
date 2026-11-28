@@ -1,19 +1,24 @@
 package cn.tripcrm.cms.server.site.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.site.domain.SiteConfigChange;
-import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
 /** site_config_change 表的形状（V4__create_site_config.sql 是唯一权威）。 */
 @Entity
 @Table(name = "site_config_change")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SiteConfigChangeEntity {
 
 	@Id
@@ -37,27 +42,4 @@ public class SiteConfigChangeEntity {
 
 	@Column(name = "changed_at", nullable = false)
 	private Instant changedAt;
-
-	protected SiteConfigChangeEntity() {
-	}
-
-	static SiteConfigChangeEntity from(Long siteId, SiteConfigChange change, String oldValueJson,
-			String newValueJson) {
-		SiteConfigChangeEntity entity = new SiteConfigChangeEntity();
-		entity.siteId = siteId;
-		entity.configKey = change.key().code();
-		entity.oldValueJson = oldValueJson;
-		entity.newValueJson = newValueJson;
-		entity.changedBy = change.changedBy();
-		entity.changedAt = change.changedAt();
-		return entity;
-	}
-
-	SiteConfigChange toDomain(SiteConfigValueCodec codec) {
-		SiteConfigKey key = SiteConfigKey.fromCode(configKey)
-				.orElseThrow(() -> new IllegalStateException("stored site config key is unknown: " + configKey));
-		return new SiteConfigChange(key,
-				oldValueJson == null ? null : codec.decode(oldValueJson, key),
-				codec.decode(newValueJson, key), changedBy, changedAt);
-	}
 }

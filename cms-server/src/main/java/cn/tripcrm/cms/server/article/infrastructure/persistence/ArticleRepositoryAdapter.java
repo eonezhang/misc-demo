@@ -1,12 +1,13 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleDomainException;
+import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
 import cn.tripcrm.cms.server.article.domain.ReviewQueueCriteria;
 import cn.tripcrm.cms.server.article.domain.ReviewQueuePage;
 import cn.tripcrm.cms.server.article.domain.Revision;
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,20 +29,20 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 
 	private final ArticleJpaRepository articles;
 	private final ArticleRevisionJpaRepository revisions;
-	private final SeoKeywordsCodec codec;
+	private final ArticlePersistenceMapper mapper;
 
 	public ArticleRepositoryAdapter(ArticleJpaRepository articles, ArticleRevisionJpaRepository revisions,
-			SeoKeywordsCodec codec) {
+			ArticlePersistenceMapper mapper) {
 		this.articles = articles;
 		this.revisions = revisions;
-		this.codec = codec;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<LoadedArticle> findInSite(Long siteId, Long articleId) {
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
 				.flatMap(article -> currentRevision(siteId, articleId)
-						.map(revision -> new LoadedArticle(article.toDomain(), revision.toDomain(codec))));
+						.map(revision -> new LoadedArticle(mapper.toDomain(article), mapper.toDomain(revision))));
 	}
 
 	/** 活动 Revision 优先；线上版本生效后没有活动 Revision 时回退到最近一份，避免已上线文章凭空 404。 */
@@ -53,10 +54,10 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 	@Override
 	public LoadedArticle insert(Article article, Revision revision) {
 		return translatingSlugConflict(article.slug(), () -> {
-			ArticleEntity stored = articles.saveAndFlush(ArticleEntity.from(article));
+			ArticleEntity stored = articles.saveAndFlush(mapper.toEntity(article));
 			ArticleRevisionEntity storedRevision = revisions.saveAndFlush(
-					ArticleRevisionEntity.from(revision, stored.id(), codec));
-			return new LoadedArticle(stored.toDomain(), storedRevision.toDomain(codec));
+					mapper.toEntity(revision, stored.getId()));
+			return new LoadedArticle(mapper.toDomain(stored), mapper.toDomain(storedRevision));
 		});
 	}
 
@@ -70,8 +71,8 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			}
 			revisions.deactivateActive(article.siteId(), article.id());
 			ArticleRevisionEntity stored = revisions.saveAndFlush(
-					ArticleRevisionEntity.from(revision, article.id(), codec));
-			return new LoadedArticle(article, stored.toDomain(codec));
+					mapper.toEntity(revision, article.id()));
+			return new LoadedArticle(article, mapper.toDomain(stored));
 		});
 	}
 
@@ -83,7 +84,7 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			if (updated == 0) {
 				throw conflict(revised.siteId(), revised.id(), expectedVersion);
 			}
-			revisions.saveAndFlush(ArticleRevisionEntity.from(revision, revised.id(), codec));
+			revisions.saveAndFlush(mapper.toEntity(revision, revised.id()));
 			return new LoadedArticle(revised, revision);
 		});
 	}
@@ -118,10 +119,10 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 	@Override
 	public long recordView(Long siteId, Long articleId) {
 		if (articles.incrementViewCount(siteId, articleId) == 0) {
-			throw new ArticleDomainException.NotFound(articleId);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_NOT_FOUND);
 		}
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
-				.map(ArticleEntity::viewCount)
+				.map(ArticleEntity::getViewCount)
 				.orElse(0L);
 	}
 
@@ -135,13 +136,13 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		}
 		Map<Long, ArticleEntity> articlesById = articles
 				.findBySiteIdAndIdInAndDeletedAtIsNull(siteId,
-						queue.stream().map(ArticleRevisionEntity::articleId).toList())
+						queue.stream().map(ArticleRevisionEntity::getArticleId).toList())
 				.stream()
-				.collect(Collectors.toMap(ArticleEntity::id, Function.identity()));
+				.collect(Collectors.toMap(ArticleEntity::getId, Function.identity()));
 		List<LoadedArticle> loaded = queue.stream()
-				.filter(revision -> articlesById.containsKey(revision.articleId()))
-				.map(revision -> new LoadedArticle(articlesById.get(revision.articleId()).toDomain(),
-						revision.toDomain(codec)))
+				.filter(revision -> articlesById.containsKey(revision.getArticleId()))
+				.map(revision -> new LoadedArticle(mapper.toDomain(articlesById.get(revision.getArticleId())),
+						mapper.toDomain(revision)))
 				.toList();
 		return new ReviewQueuePage(loaded, found.getTotalElements());
 	}
@@ -151,11 +152,12 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		return Sort.by(direction, criteria.sort().field()).and(Sort.by(direction, "id"));
 	}
 
-	private ArticleDomainException.VersionConflict conflict(Long siteId, Long articleId, long expectedVersion) {
+	private BusinessException conflict(Long siteId, Long articleId, long expectedVersion) {
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
-				.map(current -> new ArticleDomainException.VersionConflict(expectedVersion, current.version(),
-						current.updatedBy()))
-				.orElseGet(() -> new ArticleDomainException.VersionConflict(expectedVersion, 0, null));
+				.map(current -> new BusinessException(ArticleErrorCode.ARTICLE_VERSION_CONFLICT,
+						articleId, current.getVersion(), current.getUpdatedBy()))
+				.orElseGet(() -> new BusinessException(ArticleErrorCode.ARTICLE_VERSION_CONFLICT,
+						articleId, 0L, null));
 	}
 
 	private static LoadedArticle translatingSlugConflict(String slug, Supplier<LoadedArticle> action) {
@@ -163,7 +165,7 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 			return action.get();
 		} catch (DataIntegrityViolationException violation) {
 			if (isSlugConflict(violation)) {
-				throw new ArticleDomainException.SlugConflict(slug);
+				throw new BusinessException(ArticleErrorCode.ARTICLE_SLUG_CONFLICT, slug);
 			}
 			throw violation;
 		}

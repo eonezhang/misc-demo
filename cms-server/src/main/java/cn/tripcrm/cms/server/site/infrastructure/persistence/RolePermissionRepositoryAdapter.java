@@ -28,7 +28,7 @@ public class RolePermissionRepositoryAdapter implements RolePermissionRepository
 			result.put(role, EnumSet.noneOf(Permission.class));
 		}
 		for (RolePermissionEntity entity : delegate.findAll()) {
-			result.get(entity.role()).add(parse(entity.permission()));
+			result.get(entity.getRole()).add(parse(entity.getPermission()));
 		}
 		return result;
 	}
@@ -37,7 +37,7 @@ public class RolePermissionRepositoryAdapter implements RolePermissionRepository
 	public Set<Permission> permissionsOf(SiteRole role) {
 		EnumSet<Permission> permissions = EnumSet.noneOf(Permission.class);
 		for (RolePermissionEntity entity : delegate.findByRole(role)) {
-			permissions.add(parse(entity.permission()));
+			permissions.add(parse(entity.getPermission()));
 		}
 		return permissions;
 	}

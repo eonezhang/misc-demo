@@ -1,52 +1,28 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.time.Instant;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 /**
  * 文章聚合根（GLOSSARY: Article）：身份、永久链接、栏目归属、作者与两份状态中的线上事实。
  * 内容本身在唯一的一份 {@link Revision} 里；已上线时前台读的是被冻结的 {@link PublishedVersion}。
- * 不可变，且不含任何框架类型。
+ * 不可变，且不含任何框架类型。规范构造器供持久化映射还原；新建请使用 {@link #create}。
  */
-public final class Article {
+public record Article(Long id, Long siteId, String slug, Long columnId, PublicationState publicationState,
+		Instant publishedAt, long viewCount, long authorId, long version, long createdBy, long updatedBy,
+		Instant createdAt, Instant updatedAt, Instant deletedAt) {
 
-	private static final int MIN_SLUG_LENGTH = 4;
-	private static final int MAX_SLUG_LENGTH = 80;
-	private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(?:-[a-z0-9]+)*$");
+	public static final int MIN_SLUG_LENGTH = ArticleSlug.MIN_LENGTH;
+	public static final int MAX_SLUG_LENGTH = ArticleSlug.MAX_LENGTH;
+	public static final String SLUG_REGEX = ArticleSlug.REGEX;
 
-	private final Long id;
-	private final Long siteId;
-	private final String slug;
-	private final Long columnId;
-	private final PublicationState publicationState;
-	private final Instant publishedAt;
-	private final long viewCount;
-	private final long authorId;
-	private final long version;
-	private final long createdBy;
-	private final long updatedBy;
-	private final Instant createdAt;
-	private final Instant updatedAt;
-	private final Instant deletedAt;
-
-	private Article(Long id, Long siteId, String slug, Long columnId, PublicationState publicationState,
-			Instant publishedAt, long viewCount, long authorId, long version, long createdBy, long updatedBy,
-			Instant createdAt, Instant updatedAt, Instant deletedAt) {
-		this.id = id;
-		this.siteId = siteId;
-		this.slug = slug;
-		this.columnId = columnId;
-		this.publicationState = publicationState;
-		this.publishedAt = publishedAt;
-		this.viewCount = viewCount;
-		this.authorId = authorId;
-		this.version = version;
-		this.createdBy = createdBy;
-		this.updatedBy = updatedBy;
-		this.createdAt = createdAt;
-		this.updatedAt = updatedAt;
-		this.deletedAt = deletedAt;
+	public Article {
+		Objects.requireNonNull(siteId, "siteId");
+		Objects.requireNonNull(publicationState, "publicationState");
+		Objects.requireNonNull(createdAt, "createdAt");
+		Objects.requireNonNull(updatedAt, "updatedAt");
 	}
 
 	/** 新建草稿：线上状态是未上线，版本从 1 开始；slug 可以暂缺（只填标题也能存下）。 */
@@ -55,16 +31,6 @@ public final class Article {
 		Objects.requireNonNull(createdAt, "createdAt");
 		return new Article(null, siteId, validatedSlug(slug), columnId, PublicationState.NOT_PUBLISHED,
 				null, 0, authorId, 1, authorId, authorId, createdAt, createdAt, null);
-	}
-
-	/** 从存储里还原。 */
-	public static Article stored(Long id, Long siteId, String slug, Long columnId,
-			PublicationState publicationState, Instant publishedAt, long viewCount, long authorId, long version,
-			long createdBy, long updatedBy, Instant createdAt, Instant updatedAt, Instant deletedAt) {
-		return new Article(Objects.requireNonNull(id, "id"), Objects.requireNonNull(siteId, "siteId"), slug,
-				columnId, Objects.requireNonNull(publicationState, "publicationState"), publishedAt, viewCount,
-				authorId, version, createdBy, updatedBy, Objects.requireNonNull(createdAt, "createdAt"),
-				Objects.requireNonNull(updatedAt, "updatedAt"), deletedAt);
 	}
 
 	/**
@@ -109,7 +75,8 @@ public final class Article {
 	public Article withdraw(long expectedVersion, long actorId, Instant withdrawnAt) {
 		requireVersion(expectedVersion);
 		if (publicationState != PublicationState.PUBLISHED) {
-			throw new ArticleDomainException.PublicationTransitionNotAllowed("withdraw", publicationState);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_PUBLICATION_STATE_CONFLICT,
+					"withdraw", publicationState.name());
 		}
 		return new Article(id, siteId, slug, columnId, PublicationState.WITHDRAWN, publishedAt, viewCount,
 				authorId, version + 1, createdBy, actorId, createdAt,
@@ -122,7 +89,8 @@ public final class Article {
 	 */
 	public void requireSoftDeletable(Revision revision) {
 		if (publicationState == PublicationState.PUBLISHED || revision.reviewState() == ReviewState.APPROVED) {
-			throw new ArticleDomainException.DeletionNotAllowed(id, slug, publicationState, revision.reviewState());
+			throw new BusinessException(ArticleErrorCode.ARTICLE_DELETE_REQUIRES_WITHDRAWAL,
+					id, publicationState.name(), revision.reviewState().name());
 		}
 	}
 
@@ -167,7 +135,8 @@ public final class Article {
 		if (slugImmutable()
 				&& newSlug != null
 				&& !newSlug.equals(slug)) {
-			throw new ArticleDomainException.SlugImmutable(slug, newSlug);
+			throw BusinessException.invalidField(ArticleErrorCode.PUBLISHED_ARTICLE_SLUG_IMMUTABLE,
+					"slug", "PUBLISHED_ARTICLE_SLUG_IMMUTABLE");
 		}
 	}
 
@@ -198,13 +167,13 @@ public final class Article {
 	public void requireIndependentReviewer(Revision revision, long reviewerId) {
 		if (authorId == reviewerId || (revision.submittedBy() != null
 				&& revision.submittedBy() == reviewerId)) {
-			throw new ArticleDomainException.SelfReviewForbidden();
+			throw new BusinessException(ArticleErrorCode.SELF_REVIEW_FORBIDDEN);
 		}
 	}
 
 	public void requireVersion(long expectedVersion) {
 		if (expectedVersion != version) {
-			throw new ArticleDomainException.VersionConflict(expectedVersion, version, updatedBy);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_VERSION_CONFLICT, id, version, updatedBy);
 		}
 	}
 
@@ -222,70 +191,7 @@ public final class Article {
 	 * 空值表示草稿尚未填永久链接——建站时"只填标题"因此可以成立。
 	 */
 	private static String validatedSlug(String slug) {
-		if (slug == null || slug.isBlank()) {
-			return null;
-		}
-		String trimmed = slug.strip();
-		if (trimmed.length() < MIN_SLUG_LENGTH || trimmed.length() > MAX_SLUG_LENGTH
-				|| !SLUG_PATTERN.matcher(trimmed).matches()) {
-			throw new ArticleDomainException.InvalidData("slug", "SLUG_INVALID_FORMAT");
-		}
-		return trimmed;
-	}
-
-	public Long id() {
-		return id;
-	}
-
-	public Long siteId() {
-		return siteId;
-	}
-
-	public String slug() {
-		return slug;
-	}
-
-	public Long columnId() {
-		return columnId;
-	}
-
-	public PublicationState publicationState() {
-		return publicationState;
-	}
-
-	public Instant publishedAt() {
-		return publishedAt;
-	}
-
-	public long viewCount() {
-		return viewCount;
-	}
-
-	public long authorId() {
-		return authorId;
-	}
-
-	public long version() {
-		return version;
-	}
-
-	public long createdBy() {
-		return createdBy;
-	}
-
-	public long updatedBy() {
-		return updatedBy;
-	}
-
-	public Instant createdAt() {
-		return createdAt;
-	}
-
-	public Instant updatedAt() {
-		return updatedAt;
-	}
-
-	public Instant deletedAt() {
-		return deletedAt;
+		ArticleSlug parsed = ArticleSlug.ofNullable(slug);
+		return parsed == null ? null : parsed.value();
 	}
 }

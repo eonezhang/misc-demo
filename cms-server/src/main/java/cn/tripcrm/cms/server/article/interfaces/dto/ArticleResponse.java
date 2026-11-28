@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.application.ArticleSnapshot;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -102,26 +101,5 @@ public record ArticleResponse(
 			String code,
 			@Schema(description = "关联的媒体资源 ID", example = "3001")
 			Long mediaId) {
-	}
-
-	public static ArticleResponse of(ArticleSnapshot snapshot) {
-		return new ArticleResponse(snapshot.id(), snapshot.slug(), snapshot.title(), snapshot.summary(),
-				snapshot.bodyMarkdown(), snapshot.bodyHtml(), snapshot.coverMediaId(),
-				snapshot.coverMediaUrl(), snapshot.accessPolicy(), snapshot.columnId(),
-				snapshot.tags().stream().map(tag -> new TagView(tag.id(), tag.name())).toList(),
-				new SeoView(snapshot.seo().title(), snapshot.seo().description(),
-						snapshot.seo().keywords(), snapshot.seo().shareImageMediaId(),
-						snapshot.seo().effectiveTitle(), snapshot.seo().effectiveDescription()),
-				snapshot.publicationState(), snapshot.reviewState(), snapshot.publishAt(),
-				snapshot.hasActiveRevision(), snapshot.slugImmutable(),
-				snapshot.version(), snapshot.authorId(), snapshot.authorUsername(), snapshot.lastModifiedBy(), snapshot.createdAt(),
-				snapshot.updatedAt(), submissionView(snapshot.submission()),
-				snapshot.warnings().stream().map(w -> new WarningView(w.code(), w.mediaId())).toList());
-	}
-
-	private static SubmissionView submissionView(ArticleSnapshot.SubmissionView submission) {
-		return submission == null ? null
-				: new SubmissionView(submission.submittedAt(), submission.submittedBy(),
-						submission.submittedByUsername(), submission.note());
 	}
 }

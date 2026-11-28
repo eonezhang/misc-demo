@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.tag.interfaces;
 
+import cn.tripcrm.cms.server.common.interfaces.InvalidRequestCode;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
 import cn.tripcrm.cms.server.tag.application.TagAdministration;
 import cn.tripcrm.cms.server.tag.application.TagCreationResult;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,15 +33,19 @@ import java.net.URI;
  */
 @Tag(name = "后台-标签治理", description = "站点标签词表的创建、改名、合并、停用与删除")
 @SecurityRequirement(name = "SessionAuth")
+@InvalidRequestCode("INVALID_TAG_REQUEST")
 @RestController
 public class AdminTagController {
 
 	private final TagAdministration tags;
 	private final CurrentStaffAccount currentStaffAccount;
+	private final TagWebMapper mapper;
 
-	public AdminTagController(TagAdministration tags, CurrentStaffAccount currentStaffAccount) {
+	public AdminTagController(TagAdministration tags, CurrentStaffAccount currentStaffAccount,
+			TagWebMapper mapper) {
 		this.tags = tags;
 		this.currentStaffAccount = currentStaffAccount;
+		this.mapper = mapper;
 	}
 
 	/** 新建回 201 并带 Location；复用既有标签回 200，二者都返回同一个标签。 */
@@ -50,10 +56,10 @@ public class AdminTagController {
 	public ResponseEntity<TagResponse> create(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,
-			@RequestBody CreateTagRequest request,
+			@Valid @RequestBody CreateTagRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
 		TagCreationResult result = tags.resolveOrCreate(siteCode, actorId(authentication), request.name());
-		TagResponse body = TagResponse.of(result.tag());
+		TagResponse body = mapper.toResponse(result.tag());
 		return result.created()
 				? ResponseEntity.created(URI.create("/api/admin/sites/" + siteCode + "/tags/" + body.id()))
 						.body(body)
@@ -66,7 +72,7 @@ public class AdminTagController {
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,
 			@Parameter(hidden = true) Authentication authentication) {
-		return TagVocabularyResponse.of(tags.vocabulary(siteCode, actorId(authentication)));
+		return mapper.toVocabularyResponse(tags.vocabulary(siteCode, actorId(authentication)));
 	}
 
 	@Operation(summary = "重命名标签", description = "通过乐观锁修改标签名称。需要本站 tag:manage 权限。状态变更需携带 CSRF Token。")
@@ -78,10 +84,9 @@ public class AdminTagController {
 			@PathVariable String siteCode,
 			@Parameter(description = "标签 ID", example = "101")
 			@PathVariable Long tagId,
-			@RequestBody RenameTagRequest request,
+			@Valid @RequestBody RenameTagRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		requireExpectedVersion(request.expectedVersion());
-		return TagResponse.of(tags.rename(siteCode, actorId(authentication), tagId, request.name(),
+		return mapper.toResponse(tags.rename(siteCode, actorId(authentication), tagId, request.name(),
 				request.expectedVersion()));
 	}
 
@@ -94,13 +99,9 @@ public class AdminTagController {
 			@PathVariable String siteCode,
 			@Parameter(description = "待合并的源标签 ID", example = "101")
 			@PathVariable Long tagId,
-			@RequestBody MergeTagRequest request,
+			@Valid @RequestBody MergeTagRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		requireExpectedVersion(request.expectedVersion());
-		if (request.targetTagId() == null) {
-			throw new InvalidTagRequestException("targetTagId", "TARGET_TAG_ID_REQUIRED");
-		}
-		return TagResponse.of(tags.merge(siteCode, actorId(authentication), tagId, request.targetTagId(),
+		return mapper.toResponse(tags.merge(siteCode, actorId(authentication), tagId, request.targetTagId(),
 				request.expectedVersion()));
 	}
 
@@ -113,10 +114,9 @@ public class AdminTagController {
 			@PathVariable String siteCode,
 			@Parameter(description = "标签 ID", example = "101")
 			@PathVariable Long tagId,
-			@RequestBody DeactivateTagRequest request,
+			@Valid @RequestBody DeactivateTagRequest request,
 			@Parameter(hidden = true) Authentication authentication) {
-		requireExpectedVersion(request.expectedVersion());
-		return TagResponse.of(tags.deactivate(siteCode, actorId(authentication), tagId,
+		return mapper.toResponse(tags.deactivate(siteCode, actorId(authentication), tagId,
 				request.expectedVersion()));
 	}
 
@@ -132,12 +132,6 @@ public class AdminTagController {
 			@Parameter(hidden = true) Authentication authentication) {
 		tags.delete(siteCode, actorId(authentication), tagId);
 		return ResponseEntity.noContent().build();
-	}
-
-	private void requireExpectedVersion(Long expectedVersion) {
-		if (expectedVersion == null) {
-			throw new InvalidTagRequestException("expectedVersion", "EXPECTED_VERSION_REQUIRED");
-		}
 	}
 
 	private Long actorId(Authentication authentication) {

@@ -1,12 +1,15 @@
 package cn.tripcrm.cms.server.site.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.site.domain.Site;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
@@ -16,6 +19,9 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "site")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SiteEntity {
 
 	@Id
@@ -33,21 +39,4 @@ public class SiteEntity {
 
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
-
-	protected SiteEntity() {
-	}
-
-	static SiteEntity from(Site site) {
-		SiteEntity entity = new SiteEntity();
-		entity.id = site.id();
-		entity.siteCode = site.siteCode();
-		entity.name = site.name();
-		entity.enabled = site.enabled();
-		entity.createdAt = site.createdAt();
-		return entity;
-	}
-
-	Site toDomain() {
-		return Site.stored(id, siteCode, name, enabled, createdAt);
-	}
 }

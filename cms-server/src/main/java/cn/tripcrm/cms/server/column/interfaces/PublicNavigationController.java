@@ -22,9 +22,11 @@ import java.util.List;
 public class PublicNavigationController {
 
 	private final ColumnAdministration columns;
+	private final ColumnWebMapper mapper;
 
-	public PublicNavigationController(ColumnAdministration columns) {
+	public PublicNavigationController(ColumnAdministration columns, ColumnWebMapper mapper) {
 		this.columns = columns;
+		this.mapper = mapper;
 	}
 
 	@Operation(summary = "读取前台导航树", description = "匿名公开读取当前站点的启用栏目导航树结构。按排序权重升序返回，停用栏目不可见。")
@@ -32,6 +34,6 @@ public class PublicNavigationController {
 	public List<ColumnNavigationResponse> navigation(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode) {
-		return ColumnNavigationResponse.ofAll(columns.readPublicly(SiteContext.currentSite()));
+		return mapper.toNavigationResponses(columns.readPublicly(SiteContext.currentSite()).roots());
 	}
 }

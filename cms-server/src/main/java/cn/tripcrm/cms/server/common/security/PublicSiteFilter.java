@@ -1,16 +1,15 @@
 package cn.tripcrm.cms.server.common.security;
 
-import cn.tripcrm.cms.server.common.error.ApiErrorCode;
+import cn.tripcrm.cms.server.common.interfaces.ProblemResponseWriter;
 import cn.tripcrm.cms.server.site.application.SiteContext;
 import cn.tripcrm.cms.server.site.domain.Site;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
-import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.lang.ScopedValue;
@@ -25,11 +24,11 @@ public class PublicSiteFilter extends OncePerRequestFilter {
 	private static final String PUBLIC_SITES_PREFIX = "/api/public/sites/";
 
 	private final SiteRepository sites;
-	private final ObjectMapper json;
+	private final ProblemResponseWriter writer;
 
-	public PublicSiteFilter(SiteRepository sites, ObjectMapper json) {
+	public PublicSiteFilter(SiteRepository sites, ProblemResponseWriter writer) {
 		this.sites = sites;
-		this.json = json;
+		this.writer = writer;
 	}
 
 	@Override
@@ -38,7 +37,7 @@ public class PublicSiteFilter extends OncePerRequestFilter {
 		String siteCode = siteCodeFrom(request);
 		Site site = siteCode == null ? null : sites.findByCode(siteCode).orElse(null);
 		if (site == null || !site.enabled()) {
-			writeSiteNotFound(response);
+			writer.write(request, response, SiteErrorCode.SITE_NOT_FOUND);
 			return;
 		}
 		// ScopedValue 绑定必须包住整条下游链；call 允许链里抛出的受检异常原样传播。
@@ -67,11 +66,5 @@ public class PublicSiteFilter extends OncePerRequestFilter {
 		int slash = rest.indexOf('/');
 		String siteCode = slash < 0 ? rest : rest.substring(0, slash);
 		return siteCode.isBlank() ? null : siteCode;
-	}
-
-	private void writeSiteNotFound(HttpServletResponse response) throws IOException {
-		response.setStatus(ApiErrorCode.SITE_NOT_FOUND.status().value());
-		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-		json.writeValue(response.getWriter(), ApiErrorCode.SITE_NOT_FOUND.problem());
 	}
 }

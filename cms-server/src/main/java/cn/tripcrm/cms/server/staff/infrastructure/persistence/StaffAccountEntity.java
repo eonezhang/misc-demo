@@ -1,7 +1,6 @@
 package cn.tripcrm.cms.server.staff.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.staff.domain.PlatformRole;
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +9,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
@@ -19,6 +22,9 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "staff_account")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class StaffAccountEntity {
 
 	@Id
@@ -46,25 +52,4 @@ public class StaffAccountEntity {
 
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
-
-	protected StaffAccountEntity() {
-	}
-
-	static StaffAccountEntity from(StaffAccount account) {
-		StaffAccountEntity entity = new StaffAccountEntity();
-		entity.id = account.id();
-		entity.username = account.username();
-		entity.passwordHash = account.passwordHash();
-		entity.enabled = account.enabled();
-		entity.platformRole = account.platformRole();
-		entity.version = account.version();
-		entity.lastModifiedBy = account.lastModifiedBy();
-		entity.createdAt = account.createdAt();
-		return entity;
-	}
-
-	StaffAccount toDomain() {
-		return StaffAccount.stored(id, username, passwordHash, enabled, platformRole, version, lastModifiedBy,
-				createdAt);
-	}
 }

@@ -1,7 +1,8 @@
 package cn.tripcrm.cms.server.tag.infrastructure.persistence;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.tag.domain.Tag;
-import cn.tripcrm.cms.server.tag.domain.TagDomainException;
+import cn.tripcrm.cms.server.tag.domain.TagErrorCode;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
@@ -23,24 +24,26 @@ public class TagRepositoryAdapter implements TagRepository {
 	private static final String NORMALIZED_NAME_UNIQUE_CONSTRAINT = "uq_site_tag_normalized_name";
 
 	private final TagJpaRepository delegate;
+	private final TagPersistenceMapper mapper;
 
-	public TagRepositoryAdapter(TagJpaRepository delegate) {
+	public TagRepositoryAdapter(TagJpaRepository delegate, TagPersistenceMapper mapper) {
 		this.delegate = delegate;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<Tag> findInSite(Long siteId, Long tagId) {
-		return delegate.findBySiteIdAndId(siteId, tagId).map(TagEntity::toDomain);
+		return delegate.findBySiteIdAndId(siteId, tagId).map(mapper::toDomain);
 	}
 
 	@Override
 	public Optional<Tag> findByNormalizedName(Long siteId, String normalizedName) {
-		return delegate.findBySiteIdAndNormalizedName(siteId, normalizedName).map(TagEntity::toDomain);
+		return delegate.findBySiteIdAndNormalizedName(siteId, normalizedName).map(mapper::toDomain);
 	}
 
 	@Override
 	public List<Tag> findAllBySite(Long siteId) {
-		return delegate.findAllBySiteIdOrderByIdAsc(siteId).stream().map(TagEntity::toDomain).toList();
+		return delegate.findAllBySiteIdOrderByIdAsc(siteId).stream().map(mapper::toDomain).toList();
 	}
 
 	@Override
@@ -61,7 +64,7 @@ public class TagRepositoryAdapter implements TagRepository {
 		} catch (DataIntegrityViolationException violation) {
 			// 条件更新过了版本关，却在唯一约束上落败：并发把名字改成了另一个标签已有的归一化名。
 			if (isNormalizedNameConflict(violation)) {
-				throw new TagDomainException.NormalizedNameConflict(revised.normalizedName());
+				throw new BusinessException(TagErrorCode.TAG_NAME_CONFLICT);
 			}
 			throw violation;
 		}
@@ -94,7 +97,7 @@ public class TagRepositoryAdapter implements TagRepository {
 
 	@Override
 	public List<Tag> findArticleTags(Long siteId, Long articleId) {
-		return delegate.findArticleTags(siteId, articleId).stream().map(TagEntity::toDomain).toList();
+		return delegate.findArticleTags(siteId, articleId).stream().map(mapper::toDomain).toList();
 	}
 
 	@Override
@@ -105,7 +108,7 @@ public class TagRepositoryAdapter implements TagRepository {
 		Map<Long, List<Tag>> byArticle = new LinkedHashMap<>();
 		for (Object[] row : delegate.findTagsForArticles(siteId, articleIds)) {
 			long articleId = ((Number) row[0]).longValue();
-			Tag tag = Tag.stored(((Number) row[1]).longValue(), siteId, (String) row[2], (String) row[3],
+			Tag tag = new Tag(((Number) row[1]).longValue(), siteId, (String) row[2], (String) row[3],
 					(Boolean) row[4], ((Number) row[5]).longValue(), ((Number) row[6]).longValue(),
 					instantOf(row[7]));
 			byArticle.computeIfAbsent(articleId, _ -> new ArrayList<>()).add(tag);
@@ -131,11 +134,12 @@ public class TagRepositoryAdapter implements TagRepository {
 		}
 	}
 
-	private TagDomainException.VersionConflict conflict(Long siteId, Long tagId, long expectedVersion) {
+	private BusinessException conflict(Long siteId, Long tagId, long expectedVersion) {
 		return delegate.findBySiteIdAndId(siteId, tagId)
-				.map(current -> new TagDomainException.VersionConflict(expectedVersion, current.version(),
-						current.updatedBy()))
-				.orElseGet(() -> new TagDomainException.VersionConflict(expectedVersion, 0, null));
+				.map(current -> new BusinessException(TagErrorCode.TAG_VERSION_CONFLICT,
+						tagId, current.getVersion(), current.getUpdatedBy()))
+				.orElseGet(() -> new BusinessException(TagErrorCode.TAG_VERSION_CONFLICT,
+						tagId, 0L, null));
 	}
 
 	private static boolean isNormalizedNameConflict(DataIntegrityViolationException violation) {

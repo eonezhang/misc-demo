@@ -10,17 +10,15 @@ import java.util.stream.Collectors;
  * 供后台维护；navigation() 投影出前台可见的子树——只留启用栏目，停用父栏目的子栏目一并消失。
  * 同层按 sortOrder 升序、再按 id 升序，保证输出稳定。
  */
-public final class ColumnTree {
+public record ColumnTree(List<Node> roots) {
 
 	/** 树上的一个节点：栏目字段加上下层子节点。 */
 	public record Node(Long id, String code, String name, int sortOrder, boolean enabled, long version,
 			List<Node> children) {
 	}
 
-	private final List<Node> roots;
-
-	private ColumnTree(List<Node> roots) {
-		this.roots = List.copyOf(roots);
+	public ColumnTree {
+		roots = List.copyOf(roots);
 	}
 
 	public static ColumnTree of(List<Column> columns) {
@@ -57,9 +55,5 @@ public final class ColumnTree {
 				.flatMap(List::stream).toList();
 		return List.of(new Node(node.id(), node.code(), node.name(), node.sortOrder(), node.enabled(),
 				node.version(), children));
-	}
-
-	public List<Node> roots() {
-		return roots;
 	}
 }

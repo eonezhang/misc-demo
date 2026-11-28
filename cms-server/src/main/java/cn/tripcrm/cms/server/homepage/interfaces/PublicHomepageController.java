@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicHomepageController {
 
 	private final PublicHomepageAggregation aggregation;
+	private final HomepageWebMapper mapper;
 
-	public PublicHomepageController(PublicHomepageAggregation aggregation) {
+	public PublicHomepageController(PublicHomepageAggregation aggregation, HomepageWebMapper mapper) {
 		this.aggregation = aggregation;
+		this.mapper = mapper;
 	}
 
 	@Operation(summary = "读取前台首页聚合内容", description = "匿名无会话读取当前站点的首页模块聚合内容。支持并发抓取与超时熔断降级。停用站点或不存在统一返回 404。")
@@ -26,6 +28,6 @@ public class PublicHomepageController {
 	public PublicHomepageResponse homepage(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode) {
-		return PublicHomepageResponse.of(aggregation.forSite(SiteContext.currentSite()));
+		return mapper.toPublicResponse(aggregation.forSite(SiteContext.currentSite()));
 	}
 }

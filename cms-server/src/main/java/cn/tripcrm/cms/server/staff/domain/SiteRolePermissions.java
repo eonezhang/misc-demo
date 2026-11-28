@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.staff.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
@@ -22,7 +24,8 @@ public final class SiteRolePermissions {
 		copy.addAll(permissions);
 		for (Permission permission : copy) {
 			if (permission.platformExclusive()) {
-				throw new StaffDomainException.PlatformPermissionNotGrantable(permission);
+				throw BusinessException.invalidField(StaffErrorCode.INVALID_ROLE_PERMISSIONS,
+						"permissions", "PLATFORM_PERMISSION_NOT_GRANTABLE");
 			}
 		}
 		return new SiteRolePermissions(copy);

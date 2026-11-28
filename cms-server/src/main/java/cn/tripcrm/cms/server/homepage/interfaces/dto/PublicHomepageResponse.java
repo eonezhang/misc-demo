@@ -1,7 +1,6 @@
 package cn.tripcrm.cms.server.homepage.interfaces.dto;
 
 import cn.tripcrm.cms.server.article.interfaces.dto.PublicArticleSummaryResponse;
-import cn.tripcrm.cms.server.homepage.application.PublicHomepageView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -25,14 +24,5 @@ public record PublicHomepageResponse(
 			Boolean includeChildren,
 			@Schema(description = "该模块聚合展示的文章卡片列表")
 			List<PublicArticleSummaryResponse> items) {
-	}
-
-	public static PublicHomepageResponse of(PublicHomepageView view) {
-		return new PublicHomepageResponse(view.modules().stream()
-				.map(module -> new Module(module.type(), module.columnCode(), module.includeChildren(),
-						module.items().stream()
-								.map(item -> PublicArticleSummaryResponse.of(item.article(), item.banner()))
-								.toList()))
-				.toList());
 	}
 }

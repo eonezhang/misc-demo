@@ -1,43 +1,25 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.time.Instant;
 import java.util.Objects;
 
-/** A revision is an immutable content snapshot; only the active revision is editable. */
-public final class Revision {
+/**
+ * A revision is an immutable content snapshot; only the active revision is editable.
+ * Canonical constructor is used for persistence hydration; use {@link #create} or
+ * {@link #startFromPublished} for domain creation.
+ */
+public record Revision(Long id, Long siteId, Long articleId, ArticleContent content, ReviewState reviewState,
+		Instant submittedAt, Long submittedBy, String submissionNote, Instant publishAt, long version,
+		Instant createdAt, Instant updatedAt, long updatedBy, boolean active) {
 
-	private final Long id;
-	private final Long siteId;
-	private final Long articleId;
-	private final ArticleContent content;
-	private final ReviewState reviewState;
-	private final Instant submittedAt;
-	private final Long submittedBy;
-	private final String submissionNote;
-	private final Instant publishAt;
-	private final long version;
-	private final Instant createdAt;
-	private final Instant updatedAt;
-	private final long updatedBy;
-	private final boolean active;
-
-	private Revision(Long id, Long siteId, Long articleId, ArticleContent content, ReviewState reviewState,
-			Instant submittedAt, Long submittedBy, String submissionNote, Instant publishAt, long version,
-			Instant createdAt, Instant updatedAt, long updatedBy, boolean active) {
-		this.id = id;
-		this.siteId = siteId;
-		this.articleId = articleId;
-		this.content = content;
-		this.reviewState = reviewState;
-		this.submittedAt = submittedAt;
-		this.submittedBy = submittedBy;
-		this.submissionNote = submissionNote;
-		this.publishAt = publishAt;
-		this.version = version;
-		this.createdAt = createdAt;
-		this.updatedAt = updatedAt;
-		this.updatedBy = updatedBy;
-		this.active = active;
+	public Revision {
+		Objects.requireNonNull(siteId, "siteId");
+		Objects.requireNonNull(content, "content");
+		Objects.requireNonNull(reviewState, "reviewState");
+		Objects.requireNonNull(createdAt, "createdAt");
+		Objects.requireNonNull(updatedAt, "updatedAt");
 	}
 
 	public static Revision create(Long siteId, ArticleContent content, long authorId, Instant createdAt) {
@@ -54,22 +36,10 @@ public final class Revision {
 		return new Revision(null, siteId, articleId, content, ReviewState.DRAFT, null, null, null, null, version,
 				Objects.requireNonNull(createdAt), createdAt, editorId, true);
 	}
-	public static Revision stored(Long id, Long siteId, Long articleId, ArticleContent content,
-			ReviewState reviewState, Instant submittedAt, Long submittedBy, String submissionNote,
-			Instant publishAt, long version, Instant createdAt, Instant updatedAt, long updatedBy) {
-		return stored(id, siteId, articleId, content, reviewState, submittedAt, submittedBy, submissionNote,
-				publishAt, version, createdAt, updatedAt, updatedBy, true);
-	}
-	public static Revision stored(Long id, Long siteId, Long articleId, ArticleContent content,
-			ReviewState reviewState, Instant submittedAt, Long submittedBy, String submissionNote,
-			Instant publishAt, long version, Instant createdAt, Instant updatedAt, long updatedBy, boolean active) {
-		return new Revision(Objects.requireNonNull(id), siteId, articleId, content, reviewState, submittedAt,
-				submittedBy, submissionNote, publishAt, version, createdAt, updatedAt, updatedBy, active);
-	}
 	public Revision revise(ArticleContent newContent, long expectedVersion, long editorId, Instant editedAt) {
 		requireVersion(expectedVersion);
 		if (!active || !reviewState.editable()) {
-			throw new ArticleDomainException.NotEditable(reviewState);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_NOT_EDITABLE, reviewState.name());
 		}
 		ReviewState next = reviewState == ReviewState.REJECTED ? ReviewState.DRAFT : reviewState;
 		return copy(newContent, next, null, null, null, version + 1, editorId, editedAt, true);
@@ -83,7 +53,8 @@ public final class Revision {
 	public Revision submit(String note, long expectedVersion, long submitterId, Instant submittedAt) {
 		requireVersion(expectedVersion);
 		if (!active || !reviewState.editable()) {
-			throw new ArticleDomainException.ReviewTransitionNotAllowed("submit", reviewState);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_REVIEW_STATE_CONFLICT,
+					"submit", reviewState.name());
 		}
 		return copy(content, ReviewState.IN_REVIEW, submittedAt, submitterId, validatedNote(note), version + 1,
 				submitterId, submittedAt, true);
@@ -92,7 +63,8 @@ public final class Revision {
 	public Revision withdrawSubmission(long expectedVersion, long actorId, Instant withdrawnAt) {
 		requireVersion(expectedVersion);
 		if (!reviewState.underReview()) {
-			throw new ArticleDomainException.ReviewTransitionNotAllowed("withdraw submission", reviewState);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_REVIEW_STATE_CONFLICT,
+					"withdraw submission", reviewState.name());
 		}
 		return copy(content, ReviewState.DRAFT, null, null, null, version + 1, actorId, withdrawnAt, true);
 	}
@@ -111,7 +83,8 @@ public final class Revision {
 			boolean nextActive) {
 		requireVersion(expectedVersion);
 		if (!active || !reviewState.underReview()) {
-			throw new ArticleDomainException.ReviewTransitionNotAllowed("review", reviewState);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_REVIEW_STATE_CONFLICT,
+					"review", reviewState.name());
 		}
 		return copy(content, next, submittedAt, submittedBy, submissionNote, version + 1, actorId, at, nextActive,
 				scheduledAt);
@@ -120,7 +93,8 @@ public final class Revision {
 	public Revision markPublished(long expectedVersion, long actorId, Instant at) {
 		requireVersion(expectedVersion);
 		if (reviewState != ReviewState.APPROVED || publishAt == null) {
-			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, publishAt != null);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_SCHEDULE_CONFLICT,
+					reviewState.name(), publishAt != null);
 		}
 		return copy(content, ReviewState.APPROVED, submittedAt, submittedBy, submissionNote, version + 1,
 			actorId, at, false, null);
@@ -128,14 +102,16 @@ public final class Revision {
 
 	public void requirePendingApprovedSchedule() {
 		if (reviewState != ReviewState.APPROVED || publishAt == null) {
-			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, publishAt != null);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_SCHEDULE_CONFLICT,
+					reviewState.name(), publishAt != null);
 		}
 	}
 
 	public Revision voidSchedule(long expectedVersion, long actorId, Instant at) {
 		requireVersion(expectedVersion);
 		if (publishAt == null) {
-			throw new ArticleDomainException.ScheduledPublicationNotPending(reviewState, false);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_SCHEDULE_CONFLICT,
+					reviewState.name(), false);
 		}
 		return copy(content, ReviewState.DRAFT, null, null, null, version + 1, actorId, at, true, null);
 	}
@@ -153,26 +129,12 @@ public final class Revision {
 
 	private void requireVersion(long expectedVersion) {
 		if (expectedVersion != version) {
-			throw new ArticleDomainException.VersionConflict(expectedVersion, version, updatedBy);
+			throw new BusinessException(ArticleErrorCode.ARTICLE_VERSION_CONFLICT,
+					articleId, version, updatedBy);
 		}
 	}
 
 	private static String validatedNote(String note) {
 		return note == null || note.isBlank() ? null : note.strip();
 	}
-
-	public Long id() { return id; }
-	public Long siteId() { return siteId; }
-	public Long articleId() { return articleId; }
-	public ArticleContent content() { return content; }
-	public ReviewState reviewState() { return reviewState; }
-	public Instant submittedAt() { return submittedAt; }
-	public Long submittedBy() { return submittedBy; }
-	public String submissionNote() { return submissionNote; }
-	public Instant publishAt() { return publishAt; }
-	public long version() { return version; }
-	public Instant createdAt() { return createdAt; }
-	public Instant updatedAt() { return updatedAt; }
-	public long updatedBy() { return updatedBy; }
-	public boolean active() { return active; }
 }

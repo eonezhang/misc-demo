@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.media.application;
 
+import cn.tripcrm.cms.server.media.domain.MediaUploadLimits;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.unit.DataSize;
 
@@ -24,5 +25,9 @@ public record MediaProperties(Path storageRoot, DataSize maxImageSize, DataSize 
 		if (thumbnailLongEdge <= 0) {
 			throw new IllegalStateException("cms.media.thumbnail-long-edge must be positive");
 		}
+	}
+
+	public MediaUploadLimits limits() {
+		return new MediaUploadLimits(maxImageSize.toBytes(), maxAudioVideoSize.toBytes(), thumbnailLongEdge);
 	}
 }

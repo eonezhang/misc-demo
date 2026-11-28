@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicSiteConfigController {
 
 	private final SiteConfigAdministration configs;
+	private final SiteWebMapper mapper;
 
-	public PublicSiteConfigController(SiteConfigAdministration configs) {
+	public PublicSiteConfigController(SiteConfigAdministration configs, SiteWebMapper mapper) {
 		this.configs = configs;
+		this.mapper = mapper;
 	}
 
 	@Operation(summary = "读取前台公开配置", description = "匿名读取当前站点的十二项配置及配置状态。若站点停用或不存在统一返回 404。")
@@ -27,6 +29,6 @@ public class PublicSiteConfigController {
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode) {
 		var site = SiteContext.currentSite();
-		return PublicSiteConfigResponse.of(site.siteCode(), configs.readPublicly(site));
+		return mapper.toPublicConfigResponse(site.siteCode(), configs.readPublicly(site));
 	}
 }

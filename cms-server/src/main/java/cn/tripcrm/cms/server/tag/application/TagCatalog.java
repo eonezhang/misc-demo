@@ -3,6 +3,7 @@ package cn.tripcrm.cms.server.tag.application;
 import cn.tripcrm.cms.server.common.cache.ConfigurationCache;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.tag.domain.Tag;
+import cn.tripcrm.cms.server.tag.domain.TagName;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Component;
 
@@ -31,7 +32,7 @@ public class TagCatalog {
 	}
 
 	public Optional<Tag> findByNormalizedName(Site site, String name) {
-		String normalized = Tag.normalized(name);
+		String normalized = TagName.of(name).normalized();
 		return findAll(site).stream()
 				.filter(tag -> tag.normalizedName().equals(normalized))
 				.findFirst();

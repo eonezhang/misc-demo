@@ -21,11 +21,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class PublicSiteController {
 
+	private final SiteWebMapper mapper;
+
+	public PublicSiteController(SiteWebMapper mapper) {
+		this.mapper = mapper;
+	}
+
 	@Operation(summary = "站点前台探活与基础信息", description = "匿名无会话访问，用于验证站点是否存在且处于启用状态。若站点停用或不存在统一返回 404。")
 	@GetMapping("/api/public/sites/{siteCode}")
 	public PublicSiteResponse site(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode) {
-		return PublicSiteResponse.of(SiteContext.currentSite());
+		return mapper.toPublicResponse(SiteContext.currentSite());
 	}
 }

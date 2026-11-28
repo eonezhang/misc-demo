@@ -1,18 +1,18 @@
 package cn.tripcrm.cms.server.article.application;
 
-import cn.tripcrm.cms.server.article.domain.Article;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
+import cn.tripcrm.cms.server.article.domain.SubmissionProblem;
+import cn.tripcrm.cms.server.article.domain.SubmissionReadiness;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
- * 提审前的硬校验：审核人看到的必须是能上线的完整内容。
- * 与保存草稿不同，这里不警告而是逐项拒绝——栏目缺失、正文引用的媒体不存在或不属于本站、
- * 标签数超过本站上限，三项一次全部说出来。
+ * 提审前的硬校验：采集外部媒体引用、已挂载标签数与站点上限，
+ * 再交由 {@link SubmissionReadiness} 领域策略一次裁定全部缺失项。
  */
 @Component
 public class SubmissionReadinessValidator {
@@ -29,18 +29,8 @@ public class SubmissionReadinessValidator {
 	}
 
 	public List<SubmissionProblem> problems(Site site, LoadedArticle loaded) {
-		Article article = loaded.article();
-		List<SubmissionProblem> problems = new ArrayList<>();
-		if (article.columnId() == null) {
-			problems.add(SubmissionProblem.field("columnId", "COLUMN_REQUIRED"));
-		}
-		for (Long mediaId : mediaReferences.missingIds(site, loaded.revision().content().bodyHtml())) {
-			problems.add(SubmissionProblem.media(mediaId));
-		}
-		int limit = policies.maxTagsPerArticle(site);
-		if (tags.findArticleTags(site.id(), article.id()).size() > limit) {
-			problems.add(SubmissionProblem.tagLimit(limit));
-		}
-		return problems;
+		Set<Long> missingMedia = mediaReferences.missingIds(site, loaded.revision().content().bodyHtml());
+		int tagCount = tags.findArticleTags(site.id(), loaded.article().id()).size();
+		return SubmissionReadiness.evaluate(loaded.article(), missingMedia, tagCount, policies.tagLimit(site));
 	}
 }

@@ -1,7 +1,8 @@
 package cn.tripcrm.cms.server.media.infrastructure;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.media.application.MediaProperties;
-import cn.tripcrm.cms.server.media.domain.MediaRejectedException;
+import cn.tripcrm.cms.server.media.domain.MediaErrorCode;
 import cn.tripcrm.cms.server.media.domain.MediaStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,17 +49,17 @@ public class LocalMediaStorageAdapter implements MediaStorage {
 				while ((read = content.read(buffer)) != -1) {
 					written += read;
 					if (written > maxBytes) {
-						throw new MediaRejectedException(MediaRejectedException.Reason.TOO_LARGE);
+						throw new BusinessException(MediaErrorCode.MEDIA_TOO_LARGE);
 					}
 					out.write(buffer, 0, read);
 				}
 			}
-		} catch (MediaRejectedException e) {
+		} catch (BusinessException e) {
 			deleteQuietly(target);
 			throw e;
 		} catch (IOException e) {
 			deleteQuietly(target);
-			throw new MediaRejectedException(MediaRejectedException.Reason.STORAGE_ERROR);
+			throw BusinessException.withCause(MediaErrorCode.MEDIA_STORAGE_ERROR, e);
 		}
 		return written;
 	}
@@ -68,7 +69,7 @@ public class LocalMediaStorageAdapter implements MediaStorage {
 		try {
 			return Files.newInputStream(resolve(relativeAddress));
 		} catch (IOException e) {
-			throw new MediaRejectedException(MediaRejectedException.Reason.STORAGE_ERROR);
+			throw BusinessException.withCause(MediaErrorCode.MEDIA_STORAGE_ERROR, e);
 		}
 	}
 
@@ -80,8 +81,7 @@ public class LocalMediaStorageAdapter implements MediaStorage {
 	private Path resolve(String relativeAddress) {
 		Path target = root.resolve(relativeAddress).normalize();
 		if (!target.startsWith(root)) {
-			throw new MediaRejectedException(MediaRejectedException.Reason.STORAGE_ERROR,
-					"relative address escapes the storage root");
+			throw new BusinessException(MediaErrorCode.MEDIA_STORAGE_ERROR);
 		}
 		return target;
 	}

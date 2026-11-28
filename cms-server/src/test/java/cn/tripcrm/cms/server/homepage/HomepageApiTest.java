@@ -79,10 +79,18 @@ class HomepageApiTest extends HttpApiSeamTest {
 		assertRejected(path, layout(0, List.of(Map.of("type", "TAG", "size", 3))), "MODULE_TYPE_NOT_SUPPORTED");
 		assertRejected(path, layout(0, List.of(Map.of("type", "LATEST", "size", 0))), "SIZE_OUT_OF_RANGE");
 		assertRejected(path, layout(0, List.of(Map.of("type", "LATEST", "size", 21))), "SIZE_OUT_OF_RANGE");
+		assertRejected(path, layout(0, List.of(Map.of("type", "LATEST"))), "SIZE_REQUIRED");
+		assertRejected(path, layout(0, List.of(Map.of("type", "COLUMN", "size", 3))), "COLUMN_REQUIRED");
 		assertRejected(path, layout(0, List.of(Map.of("type", "COLUMN", "columnCode", "missing", "size", 3))),
 				"COLUMN_NOT_FOUND");
 		assertRejected(path, layout(0, List.of(Map.of("type", "FEATURED",
 				"articles", List.of(Map.of("articleId", 999999, "banner", true))))), "ARTICLE_NOT_FOUND");
+		assertRejected(path, layout(0, List.of(Map.of("type", "FEATURED",
+				"articles", List.of(Map.of("articleId", 1, "banner", true),
+						Map.of("articleId", 2, "banner", true))))), "FEATURED_MULTIPLE_BANNERS");
+		assertRejected(path, layout(0, List.of(Map.of("type", "FEATURED",
+				"articles", List.of(Map.of("articleId", 1, "banner", true),
+						Map.of("articleId", 1, "banner", false))))), "FEATURED_ARTICLE_DUPLICATED");
 	}
 
 	@Test

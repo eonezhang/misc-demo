@@ -10,20 +10,22 @@ import java.util.List;
 public class ReviewRecordRepositoryAdapter implements ReviewRecordRepository {
 
 	private final ReviewRecordJpaRepository records;
+	private final ArticlePersistenceMapper mapper;
 
-	public ReviewRecordRepositoryAdapter(ReviewRecordJpaRepository records) {
+	public ReviewRecordRepositoryAdapter(ReviewRecordJpaRepository records, ArticlePersistenceMapper mapper) {
 		this.records = records;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public ReviewRecord append(ReviewRecord record) {
-		return records.saveAndFlush(ReviewRecordEntity.from(record)).toDomain();
+		return mapper.toDomain(records.saveAndFlush(mapper.toEntity(record)));
 	}
 
 	@Override
 	public List<ReviewRecord> findForArticle(Long siteId, Long articleId) {
 		return records.findBySiteIdAndArticleIdOrderByReviewedAtDescIdDesc(siteId, articleId).stream()
-				.map(ReviewRecordEntity::toDomain)
+				.map(mapper::toDomain)
 				.toList();
 	}
 }

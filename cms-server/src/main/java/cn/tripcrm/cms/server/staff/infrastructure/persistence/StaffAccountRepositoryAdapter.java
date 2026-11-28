@@ -1,9 +1,10 @@
 package cn.tripcrm.cms.server.staff.infrastructure.persistence;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.staff.domain.PlatformRole;
 import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import cn.tripcrm.cms.server.staff.domain.StaffAccountRepository;
-import cn.tripcrm.cms.server.staff.domain.StaffDomainException;
+import cn.tripcrm.cms.server.staff.domain.StaffErrorCode;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
@@ -18,9 +19,11 @@ public class StaffAccountRepositoryAdapter implements StaffAccountRepository {
 	private static final String USERNAME_UNIQUE_CONSTRAINT = "uq_staff_account_username";
 
 	private final StaffAccountJpaRepository delegate;
+	private final StaffPersistenceMapper mapper;
 
-	public StaffAccountRepositoryAdapter(StaffAccountJpaRepository delegate) {
+	public StaffAccountRepositoryAdapter(StaffAccountJpaRepository delegate, StaffPersistenceMapper mapper) {
 		this.delegate = delegate;
+		this.mapper = mapper;
 	}
 
 	@Override
@@ -30,23 +33,23 @@ public class StaffAccountRepositoryAdapter implements StaffAccountRepository {
 
 	@Override
 	public Optional<StaffAccount> findByUsername(String username) {
-		return delegate.findByUsername(username).map(StaffAccountEntity::toDomain);
+		return delegate.findByUsername(username).map(mapper::toDomain);
 	}
 
 	@Override
 	public Optional<StaffAccount> findById(Long id) {
-		return delegate.findById(id).map(StaffAccountEntity::toDomain);
+		return delegate.findById(id).map(mapper::toDomain);
 	}
 
 	@Override
 	public List<StaffAccount> findAllById(List<Long> ids) {
-		return delegate.findAllById(ids).stream().map(StaffAccountEntity::toDomain).toList();
+		return delegate.findAllById(ids).stream().map(mapper::toDomain).toList();
 	}
 
 	@Override
 	public List<StaffAccount> findAll() {
 		return delegate.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
-				.map(StaffAccountEntity::toDomain).toList();
+				.map(mapper::toDomain).toList();
 	}
 
 	/**
@@ -56,10 +59,10 @@ public class StaffAccountRepositoryAdapter implements StaffAccountRepository {
 	@Override
 	public StaffAccount save(StaffAccount account) {
 		try {
-			return delegate.saveAndFlush(StaffAccountEntity.from(account)).toDomain();
+			return mapper.toDomain(delegate.saveAndFlush(mapper.toEntity(account)));
 		} catch (DataIntegrityViolationException violation) {
 			if (account.id() == null && isUsernameConflict(violation)) {
-				throw new StaffDomainException.UsernameAlreadyExists(account.username());
+				throw new BusinessException(StaffErrorCode.STAFF_USERNAME_CONFLICT);
 			}
 			throw violation;
 		}
@@ -72,7 +75,7 @@ public class StaffAccountRepositoryAdapter implements StaffAccountRepository {
 		if (updated == 0) {
 			return Optional.empty();
 		}
-		return delegate.findById(account.id()).map(StaffAccountEntity::toDomain);
+		return delegate.findById(account.id()).map(mapper::toDomain);
 	}
 
 	private static boolean isUsernameConflict(DataIntegrityViolationException violation) {

@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.site.domain;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Arrays;
@@ -65,10 +67,15 @@ public enum SiteConfigKey {
 		return Arrays.stream(values()).filter(key -> key.code.equals(code)).findFirst();
 	}
 
+	public static BusinessException invalidConfig(SiteConfigKey key, SiteConfigProblem problem) {
+		return BusinessException.invalidField(SiteErrorCode.INVALID_SITE_CONFIG, key.code(), problem.name())
+				.withProperty("key", key.code());
+	}
+
 	/** 校验值是否满足这个键的规则；通过则静默返回，不通过抛字段级问题。 */
 	public void validate(SiteConfigValue value) {
 		if (value == null || !valueKind.matches(value)) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.VALUE_TYPE_MISMATCH);
+			throw invalidConfig(this, SiteConfigProblem.VALUE_TYPE_MISMATCH);
 		}
 		switch (this) {
 			case SITE_NAME -> requireNonBlank(text(value));
@@ -87,10 +94,10 @@ public enum SiteConfigKey {
 		requireNonBlank(value);
 		requireAtMost(value, MAX_URL_OR_EMAIL_LENGTH);
 		if (!value.startsWith("https://")) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.URL_MUST_USE_HTTPS);
+			throw invalidConfig(this, SiteConfigProblem.URL_MUST_USE_HTTPS);
 		}
 		if (value.endsWith("/")) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.URL_MUST_NOT_END_WITH_SLASH);
+			throw invalidConfig(this, SiteConfigProblem.URL_MUST_NOT_END_WITH_SLASH);
 		}
 		// 这两个键的值会被原样拼进前台 HTML 的属性（媒体访问前缀 + 相对地址、canonical/og:url）。
 		// 引号/尖括号/反引号/空白足以从属性值里逃逸并写入新属性，因此在写入边界就挡住，
@@ -99,7 +106,7 @@ public enum SiteConfigKey {
 			char character = value.charAt(index);
 			if (character == '"' || character == '\'' || character == '<' || character == '>'
 					|| character == '`' || character <= 0x20 || character == 0x7f) {
-				throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.URL_CONTAINS_UNSAFE_CHARACTER);
+				throw invalidConfig(this, SiteConfigProblem.URL_CONTAINS_UNSAFE_CHARACTER);
 			}
 		}
 	}
@@ -111,13 +118,13 @@ public enum SiteConfigKey {
 
 	private void validateTagLimit(int value) {
 		if (value < MIN_TAG_LIMIT || value > MAX_TAG_LIMIT) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.TAG_LIMIT_OUT_OF_RANGE);
+			throw invalidConfig(this, SiteConfigProblem.TAG_LIMIT_OUT_OF_RANGE);
 		}
 	}
 
 	private void validateSummaryLength(int value) {
 		if (value <= 0) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.SUMMARY_LIMIT_NOT_POSITIVE);
+			throw invalidConfig(this, SiteConfigProblem.SUMMARY_LIMIT_NOT_POSITIVE);
 		}
 	}
 
@@ -125,19 +132,19 @@ public enum SiteConfigKey {
 		try {
 			ZoneId.of(value);
 		} catch (DateTimeException invalid) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.UNKNOWN_TIMEZONE);
+			throw invalidConfig(this, SiteConfigProblem.UNKNOWN_TIMEZONE);
 		}
 	}
 
 	private void requireNonBlank(String value) {
 		if (value.isBlank()) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.VALUE_REQUIRED);
+			throw invalidConfig(this, SiteConfigProblem.VALUE_REQUIRED);
 		}
 	}
 
 	private void requireAtMost(String value, int maxLength) {
 		if (value.length() > maxLength) {
-			throw new SiteDomainException.InvalidConfigValue(this, SiteConfigProblem.VALUE_TOO_LONG);
+			throw invalidConfig(this, SiteConfigProblem.VALUE_TOO_LONG);
 		}
 	}
 

@@ -1,7 +1,6 @@
 package cn.tripcrm.cms.server.staff.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.staff.domain.StaffAuditEventType;
-import cn.tripcrm.cms.server.staff.domain.StaffAuditLog;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,12 +9,19 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
 /** staff_audit_log 表的形状（V5 是唯一权威）。 */
 @Entity
 @Table(name = "staff_audit_log")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class StaffAuditLogEntity {
 
 	@Id
@@ -46,26 +52,4 @@ public class StaffAuditLogEntity {
 
 	@Column(name = "occurred_at", nullable = false)
 	private Instant occurredAt;
-
-	protected StaffAuditLogEntity() {
-	}
-
-	static StaffAuditLogEntity from(StaffAuditLog log) {
-		StaffAuditLogEntity entity = new StaffAuditLogEntity();
-		entity.id = log.id();
-		entity.eventType = log.eventType();
-		entity.actorStaffAccountId = log.actorStaffAccountId();
-		entity.actorUsername = log.actorUsername();
-		entity.subjectStaffAccountId = log.subjectStaffAccountId();
-		entity.subjectUsername = log.subjectUsername();
-		entity.clientIp = log.clientIp();
-		entity.detail = log.detail();
-		entity.occurredAt = log.occurredAt();
-		return entity;
-	}
-
-	StaffAuditLog toDomain() {
-		return new StaffAuditLog(id, eventType, actorStaffAccountId, actorUsername, subjectStaffAccountId,
-				subjectUsername, clientIp, detail, occurredAt);
-	}
 }

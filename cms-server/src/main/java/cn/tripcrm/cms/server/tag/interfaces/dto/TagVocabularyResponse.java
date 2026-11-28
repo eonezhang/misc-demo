@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.tag.interfaces.dto;
 
-import cn.tripcrm.cms.server.tag.application.TagVocabulary;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -12,9 +11,4 @@ public record TagVocabularyResponse(
 		List<TagResponse> items,
 		@Schema(description = "当前站点单篇文章允许绑定的标签数量上限", example = "10")
 		int maxTagsPerArticle) {
-
-	public static TagVocabularyResponse of(TagVocabulary vocabulary) {
-		return new TagVocabularyResponse(vocabulary.items().stream().map(TagResponse::of).toList(),
-				vocabulary.maxTagsPerArticle());
-	}
 }

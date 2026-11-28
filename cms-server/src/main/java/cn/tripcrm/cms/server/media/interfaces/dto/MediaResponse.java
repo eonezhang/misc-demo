@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.media.interfaces.dto;
 
-import cn.tripcrm.cms.server.media.application.MediaAssetView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -31,10 +30,4 @@ public record MediaResponse(
 		String uploaderUsername,
 		@Schema(description = "上传时间 (UTC)")
 		Instant uploadedAt) {
-
-	public static MediaResponse of(MediaAssetView view) {
-		return new MediaResponse(view.id(), view.type(), view.category(), view.originalFilename(),
-				view.relativeAddress(), view.thumbnailRelativeAddress(), view.sizeBytes(),
-				view.uploaderId(), view.uploaderUsername(), view.uploadedAt());
-	}
 }

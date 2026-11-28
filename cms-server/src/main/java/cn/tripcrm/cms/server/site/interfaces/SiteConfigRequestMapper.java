@@ -1,9 +1,9 @@
 package cn.tripcrm.cms.server.site.interfaces;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigProblem;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
-import cn.tripcrm.cms.server.site.domain.SiteDomainException;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -17,7 +17,7 @@ final class SiteConfigRequestMapper {
 
 	static SiteConfigValue toValue(SiteConfigKey key, JsonNode value) {
 		if (value == null || value.isNull() || value.isMissingNode()) {
-			throw new SiteDomainException.InvalidConfigValue(key, SiteConfigProblem.VALUE_REQUIRED);
+			throw SiteConfigKey.invalidConfig(key, SiteConfigProblem.VALUE_REQUIRED);
 		}
 		return switch (key.valueKind()) {
 			case TEXT -> {
@@ -50,7 +50,7 @@ final class SiteConfigRequestMapper {
 		return values;
 	}
 
-	private static SiteDomainException.InvalidConfigValue mismatch(SiteConfigKey key) {
-		return new SiteDomainException.InvalidConfigValue(key, SiteConfigProblem.VALUE_TYPE_MISMATCH);
+	private static BusinessException mismatch(SiteConfigKey key) {
+		return SiteConfigKey.invalidConfig(key, SiteConfigProblem.VALUE_TYPE_MISMATCH);
 	}
 }

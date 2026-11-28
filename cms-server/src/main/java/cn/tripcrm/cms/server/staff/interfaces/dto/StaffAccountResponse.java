@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.staff.interfaces.dto;
 
-import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -20,10 +19,4 @@ public record StaffAccountResponse(
 		long version,
 		@Schema(description = "创建时间 (UTC)")
 		Instant createdAt) {
-
-	public static StaffAccountResponse of(StaffAccount account) {
-		return new StaffAccountResponse(account.id(), account.username(), account.enabled(),
-				account.platformRole() == null ? null : account.platformRole().name(),
-				account.version(), account.createdAt());
-	}
 }

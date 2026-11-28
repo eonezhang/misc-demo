@@ -1,7 +1,8 @@
 package cn.tripcrm.cms.server.site.infrastructure.persistence;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.site.domain.SiteDomainException;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -17,25 +18,27 @@ public class SiteRepositoryAdapter implements SiteRepository {
 	private static final String SITE_CODE_UNIQUE_CONSTRAINT = "uq_site_site_code";
 
 	private final SiteJpaRepository delegate;
+	private final SitePersistenceMapper mapper;
 
-	public SiteRepositoryAdapter(SiteJpaRepository delegate) {
+	public SiteRepositoryAdapter(SiteJpaRepository delegate, SitePersistenceMapper mapper) {
 		this.delegate = delegate;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<Site> findByCode(String siteCode) {
-		return delegate.findBySiteCode(siteCode).map(SiteEntity::toDomain);
+		return delegate.findBySiteCode(siteCode).map(mapper::toDomain);
 	}
 
 	@Override
 	public List<Site> findAllByIds(List<Long> ids) {
-		return delegate.findAllById(ids).stream().map(SiteEntity::toDomain).toList();
+		return delegate.findAllById(ids).stream().map(mapper::toDomain).toList();
 	}
 
 	@Override
 	public List<Site> findAll() {
 		return delegate.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
-				.map(SiteEntity::toDomain).toList();
+				.map(mapper::toDomain).toList();
 	}
 
 	/**
@@ -47,10 +50,10 @@ public class SiteRepositoryAdapter implements SiteRepository {
 	@Override
 	public Site save(Site site) {
 		try {
-			return delegate.saveAndFlush(SiteEntity.from(site)).toDomain();
+			return mapper.toDomain(delegate.saveAndFlush(mapper.toEntity(site)));
 		} catch (DataIntegrityViolationException violation) {
 			if (site.id() == null && isSiteCodeConflict(violation)) {
-				throw new SiteDomainException.AlreadyExists(site.siteCode());
+				throw new BusinessException(SiteErrorCode.SITE_CODE_CONFLICT);
 			}
 			throw violation;
 		}

@@ -5,6 +5,7 @@ import cn.tripcrm.cms.server.search.application.HttpRequestSpec;
 import cn.tripcrm.cms.server.search.application.HttpResponsePayload;
 import cn.tripcrm.cms.server.search.application.HttpTransportException;
 import cn.tripcrm.cms.server.search.application.SearchSubmissionProperties;
+import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -13,18 +14,30 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Component
 public class JdkHttpClientPort implements HttpClientPort {
 
+	private final ExecutorService executor;
 	private final HttpClient http;
 	private final Duration requestTimeout;
 
 	public JdkHttpClientPort(SearchSubmissionProperties properties) {
 		this.requestTimeout = properties.requestTimeout();
+		this.executor = Executors.newThreadPerTaskExecutor(
+				Thread.ofVirtual().name("search-http-", 0).factory());
 		this.http = HttpClient.newBuilder()
 				.connectTimeout(requestTimeout)
+				.executor(executor)
 				.build();
+	}
+
+	@PreDestroy
+	void shutdown() {
+		http.close();
+		executor.close();
 	}
 
 	@Override

@@ -1,6 +1,5 @@
 package cn.tripcrm.cms.server.site.interfaces.dto;
 
-import cn.tripcrm.cms.server.site.domain.Site;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -16,8 +15,4 @@ public record SiteResponse(
 		boolean enabled,
 		@Schema(description = "创建时间 (UTC)")
 		Instant createdAt) {
-
-	public static SiteResponse of(Site site) {
-		return new SiteResponse(site.siteCode(), site.name(), site.enabled(), site.createdAt());
-	}
 }

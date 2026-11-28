@@ -7,13 +7,13 @@ import java.io.InputStream;
  * 抽象层不预留对象存储分支。相对地址由调用方按站点分目录生成，原始文件名从不进这里。
  *
  * <p>写入一律流式、边写边计数：超过 maxBytes 即在传输途中中止并删除半成品；
- * 所有 I/O 失败都翻成 {@link MediaRejectedException}，端口不向上泄漏受检异常。
+ * 所有 I/O 失败都翻成 {@link cn.tripcrm.cms.server.common.error.BusinessException}，端口不向上泄漏受检异常。
  */
 public interface MediaStorage {
 
 	/**
 	 * 把 content 流式写入 relativeAddress，返回实际写入字节数。
-	 * 超过 maxBytes 时删除半成品并抛 {@link MediaRejectedException}（Reason.TOO_LARGE）。
+	 * 超过 maxBytes 时删除半成品并抛 {@code MEDIA_TOO_LARGE}。
 	 */
 	long write(String relativeAddress, InputStream content, long maxBytes);
 

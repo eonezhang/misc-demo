@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.media.infrastructure;
 
-import cn.tripcrm.cms.server.media.domain.MediaRejectedException;
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.media.domain.MediaErrorCode;
 import cn.tripcrm.cms.server.media.domain.ThumbnailGenerator;
 import org.springframework.stereotype.Component;
 
@@ -49,11 +50,11 @@ public class ImageIoThumbnailGenerator implements ThumbnailGenerator {
 		try {
 			image = ImageIO.read(original);
 		} catch (IOException e) {
-			throw new MediaRejectedException(MediaRejectedException.Reason.DECODE_FAILED);
+			throw BusinessException.withCause(MediaErrorCode.MEDIA_DECODE_FAILED, e);
 		}
 		if (image == null) {
 			// 没有可解码的 reader（文本、损坏数据都落到这里）。
-			throw new MediaRejectedException(MediaRejectedException.Reason.DECODE_FAILED);
+			throw new BusinessException(MediaErrorCode.MEDIA_DECODE_FAILED);
 		}
 		return image;
 	}
@@ -62,10 +63,10 @@ public class ImageIoThumbnailGenerator implements ThumbnailGenerator {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		try {
 			if (!ImageIO.write(thumbnail, "jpg", out)) {
-				throw new MediaRejectedException(MediaRejectedException.Reason.THUMBNAIL_FAILED);
+				throw new BusinessException(MediaErrorCode.MEDIA_THUMBNAIL_FAILED);
 			}
 		} catch (IOException e) {
-			throw new MediaRejectedException(MediaRejectedException.Reason.THUMBNAIL_FAILED);
+			throw BusinessException.withCause(MediaErrorCode.MEDIA_THUMBNAIL_FAILED, e);
 		}
 		return out.toByteArray();
 	}

@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.site.interfaces;
 
+import cn.tripcrm.cms.server.common.interfaces.InvalidRequestCode;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
 import cn.tripcrm.cms.server.site.application.SiteMembershipAdministration;
 import cn.tripcrm.cms.server.site.domain.SiteRole;
@@ -10,6 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,16 +29,19 @@ import java.util.List;
  */
 @Tag(name = "后台-站点成员治理", description = "站点成员的归属分配与角色管理")
 @SecurityRequirement(name = "SessionAuth")
+@InvalidRequestCode("INVALID_SITE_MEMBERSHIP")
 @RestController
 public class AdminSiteMembersController {
 
 	private final SiteMembershipAdministration memberships;
 	private final CurrentStaffAccount currentStaffAccount;
+	private final SiteWebMapper mapper;
 
 	public AdminSiteMembersController(SiteMembershipAdministration memberships,
-			CurrentStaffAccount currentStaffAccount) {
+			CurrentStaffAccount currentStaffAccount, SiteWebMapper mapper) {
 		this.memberships = memberships;
 		this.currentStaffAccount = currentStaffAccount;
+		this.mapper = mapper;
 	}
 
 	@Operation(summary = "查询站点成员列表", description = "查询指定站点的全部成员账号及角色。操作人必须是本站成员或 SUPER_ADMIN。")
@@ -46,7 +51,7 @@ public class AdminSiteMembersController {
 			@PathVariable String siteCode,
 			@Parameter(hidden = true) Authentication authentication) {
 		return memberships.members(siteCode, actorId(authentication)).stream()
-				.map(SiteMemberResponse::of)
+				.map(mapper::toMemberResponse)
 				.toList();
 	}
 
@@ -57,18 +62,11 @@ public class AdminSiteMembersController {
 	public SiteMemberResponse assign(
 			@Parameter(description = "站点标识码", example = "tech-blog")
 			@PathVariable String siteCode,
-			@RequestBody AssignSiteMemberRequest request,
+			@Valid @RequestBody AssignSiteMemberRequest request,
 			@Parameter(hidden = true) Authentication authentication,
 			@Parameter(hidden = true) HttpServletRequest httpRequest) {
-		if (request.staffAccountId() == null) {
-			throw new InvalidSiteMembershipRequestException("staffAccountId", "STAFF_ACCOUNT_REQUIRED");
-		}
-		if (request.role() == null || request.role().isBlank()) {
-			throw new InvalidSiteMembershipRequestException("role", "ROLE_REQUIRED");
-		}
-		SiteRole role = SiteRole.byName(request.role())
-				.orElseThrow(() -> new InvalidSiteMembershipRequestException("role", "UNKNOWN_ROLE"));
-		return SiteMemberResponse.of(memberships.assign(siteCode, request.staffAccountId(), role,
+		SiteRole role = SiteRole.valueOf(request.role());
+		return mapper.toMemberResponse(memberships.assign(siteCode, request.staffAccountId(), role,
 				actorId(authentication), httpRequest.getRemoteAddr()));
 	}
 

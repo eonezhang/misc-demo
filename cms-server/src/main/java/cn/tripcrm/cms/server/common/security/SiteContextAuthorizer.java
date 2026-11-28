@@ -1,10 +1,12 @@
 package cn.tripcrm.cms.server.common.security;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.common.error.CommonErrorCode;
 import cn.tripcrm.cms.server.site.domain.RolePermissionRepository;
 import cn.tripcrm.cms.server.site.domain.Site;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.site.domain.SiteMembership;
 import cn.tripcrm.cms.server.site.domain.SiteMembershipRepository;
-import cn.tripcrm.cms.server.site.domain.SiteNotFoundException;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import org.springframework.stereotype.Component;
@@ -32,17 +34,17 @@ public class SiteContextAuthorizer {
 
 	/** 要求必须是本站成员；非成员 404。 */
 	public Site requireMember(String siteCode, long actorId) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
+		Site site = sites.findByCode(siteCode).orElseThrow(() -> new BusinessException(SiteErrorCode.SITE_NOT_FOUND));
 		membershipOrNotFound(site, actorId);
 		return site;
 	}
 
 	/** 要求本站成员且具备指定权限；非成员 404，缺权限 403。 */
 	public Site requirePermission(String siteCode, long actorId, Permission required) {
-		Site site = sites.findByCode(siteCode).orElseThrow(() -> new SiteNotFoundException(siteCode));
+		Site site = sites.findByCode(siteCode).orElseThrow(() -> new BusinessException(SiteErrorCode.SITE_NOT_FOUND));
 		SiteMembership membership = membershipOrNotFound(site, actorId);
 		if (!rolePermissions.permissionsOf(membership.role()).contains(required)) {
-			throw new SiteAccessDeniedException();
+			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		return site;
 	}
@@ -57,7 +59,7 @@ public class SiteContextAuthorizer {
 	/** 查询成员信息，非成员抛 404。 */
 	public SiteMembership membershipOrNotFound(Site site, long actorId) {
 		return memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.orElseThrow(() -> new SiteNotFoundException(site.siteCode()));
+				.orElseThrow(() -> new BusinessException(SiteErrorCode.SITE_NOT_FOUND));
 	}
 
 	/** 可选查询成员关系。 */

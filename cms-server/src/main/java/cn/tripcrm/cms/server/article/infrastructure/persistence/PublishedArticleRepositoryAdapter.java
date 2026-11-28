@@ -65,25 +65,26 @@ public class PublishedArticleRepositoryAdapter implements PublishedArticleReposi
 
 	private final ArticleJpaRepository articles;
 	private final PublishedVersionJpaRepository versions;
-	private final SeoKeywordsCodec codec;
 	private final NamedParameterJdbcTemplate jdbc;
+	private final ArticlePersistenceMapper mapper;
 
 	public PublishedArticleRepositoryAdapter(ArticleJpaRepository articles,
-			PublishedVersionJpaRepository versions, SeoKeywordsCodec codec, NamedParameterJdbcTemplate jdbc) {
+			PublishedVersionJpaRepository versions, NamedParameterJdbcTemplate jdbc,
+			ArticlePersistenceMapper mapper) {
 		this.articles = articles;
 		this.versions = versions;
-		this.codec = codec;
 		this.jdbc = jdbc;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public Optional<PublishedArticle> findCurrentByArticleId(Long siteId, Long articleId) {
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
-				.map(ArticleEntity::toDomain)
+				.map(mapper::toDomain)
 				.filter(article -> article.publicationState() == PublicationState.PUBLISHED
 						|| article.publicationState() == PublicationState.WITHDRAWN)
 				.flatMap(article -> versions.findBySiteIdAndArticleIdAndSupersededAtIsNull(siteId, articleId)
-						.map(version -> new PublishedArticle(article, version.toDomain(codec))));
+						.map(version -> new PublishedArticle(article, mapper.toDomain(version))));
 	}
 	@Override
 	public Optional<PublishedVersionSnapshot> findCurrentSnapshot(Long siteId, Long articleId) {
@@ -132,10 +133,10 @@ public class PublishedArticleRepositoryAdapter implements PublishedArticleReposi
 	@Override
 	public Optional<PublishedArticle> findCurrentBySlug(Long siteId, String slug) {
 		return articles.findBySiteIdAndSlugAndDeletedAtIsNull(siteId, slug)
-				.map(ArticleEntity::toDomain)
+				.map(mapper::toDomain)
 				.filter(article -> article.publicationState() == PublicationState.PUBLISHED)
 				.flatMap(article -> versions.findBySiteIdAndArticleIdAndSupersededAtIsNull(siteId, article.id())
-						.map(version -> new PublishedArticle(article, version.toDomain(codec))));
+						.map(version -> new PublishedArticle(article, mapper.toDomain(version))));
 	}
 	@Override
 	public PublishedArticleList findPublished(Long siteId, PublishedArticleFilter filter) {
@@ -168,10 +169,10 @@ public class PublishedArticleRepositoryAdapter implements PublishedArticleReposi
 		versions.supersede(version.articleId(), version.publishedAt());
 		versions.pruneHistoryTags(version.articleId());
 		versions.pruneHistory(version.articleId());
-		PublishedVersionEntity saved = versions.saveAndFlush(PublishedVersionEntity.from(version, codec));
+		PublishedVersionEntity saved = versions.saveAndFlush(mapper.toEntity(version));
 		// 冻结这一刻的结构属性：下一版编辑会改写 article 的栏目与标签，线上快照必须留住发布时的值。
 		MapSqlParameterSource params = new MapSqlParameterSource()
-				.addValue("publishedVersionId", saved.id())
+				.addValue("publishedVersionId", saved.getId())
 				.addValue("siteId", version.siteId())
 				.addValue("articleId", version.articleId());
 		jdbc.update("""
@@ -187,7 +188,7 @@ public class PublishedArticleRepositoryAdapter implements PublishedArticleReposi
 				  from article_tag at
 				 where at.site_id = :siteId and at.article_id = :articleId
 				""", params);
-		return saved.toDomain(codec);
+		return mapper.toDomain(saved);
 	}
 
 	private static MapSqlParameterSource filterParameters(Long siteId, PublishedArticleFilter filter) {

@@ -1,9 +1,10 @@
 package cn.tripcrm.cms.server.staff;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.staff.domain.PlatformRole;
 import cn.tripcrm.cms.server.staff.domain.SiteRolePermissions;
-import cn.tripcrm.cms.server.staff.domain.StaffDomainException;
+import cn.tripcrm.cms.server.staff.domain.StaffErrorCode;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -23,7 +24,11 @@ class SiteRolePermissionConstraintTest {
 		for (Permission permission : Permission.platformExclusivePermissions()) {
 			assertThatThrownBy(() -> SiteRolePermissions.of(Set.of(permission)))
 					.as(permission.code())
-					.isInstanceOf(StaffDomainException.PlatformPermissionNotGrantable.class);
+					.isInstanceOfSatisfying(BusinessException.class, ex -> {
+						assertThat(ex.is(StaffErrorCode.INVALID_ROLE_PERMISSIONS)).isTrue();
+						assertThat(ex.fieldViolations().getFirst().ruleCode())
+								.isEqualTo("PLATFORM_PERMISSION_NOT_GRANTABLE");
+					});
 		}
 	}
 

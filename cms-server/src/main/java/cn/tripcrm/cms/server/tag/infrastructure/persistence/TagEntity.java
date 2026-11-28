@@ -1,18 +1,24 @@
 package cn.tripcrm.cms.server.tag.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.tag.domain.Tag;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
 /** site_tag 表的形状（V7__create_site_tag.sql 是唯一权威）。 */
 @Entity
 @Table(name = "site_tag")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TagEntity {
 
 	@Id
@@ -39,32 +45,4 @@ public class TagEntity {
 
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
-
-	protected TagEntity() {
-	}
-
-	static TagEntity from(Tag tag) {
-		TagEntity entity = new TagEntity();
-		entity.id = tag.id();
-		entity.siteId = tag.siteId();
-		entity.name = tag.name();
-		entity.normalizedName = tag.normalizedName();
-		entity.enabled = tag.enabled();
-		entity.version = tag.version();
-		entity.updatedBy = tag.updatedBy();
-		entity.updatedAt = tag.updatedAt();
-		return entity;
-	}
-
-	Tag toDomain() {
-		return Tag.stored(id, siteId, name, normalizedName, enabled, version, updatedBy, updatedAt);
-	}
-
-	long version() {
-		return version;
-	}
-
-	long updatedBy() {
-		return updatedBy;
-	}
 }

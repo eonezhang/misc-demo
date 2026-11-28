@@ -1,7 +1,5 @@
 package cn.tripcrm.cms.server.site.interfaces.dto;
 
-import cn.tripcrm.cms.server.site.domain.SiteConfigItem;
-import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -19,13 +17,4 @@ public record SiteConfigItemResponse(
 		long version,
 		@Schema(description = "最后更新时间 (UTC)")
 		Instant updatedAt) {
-
-	public static SiteConfigItemResponse of(SiteConfigKey key, SiteConfigItem item) {
-		return new SiteConfigItemResponse(key.code(), SiteConfigValueView.render(item.value()), true,
-				item.version(), item.updatedAt());
-	}
-
-	public static SiteConfigItemResponse unconfigured(SiteConfigKey key) {
-		return new SiteConfigItemResponse(key.code(), SiteConfigValueView.absent(key), false, 0, null);
-	}
 }

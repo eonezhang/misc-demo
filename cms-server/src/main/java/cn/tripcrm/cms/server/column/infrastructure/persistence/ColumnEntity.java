@@ -1,11 +1,14 @@
 package cn.tripcrm.cms.server.column.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.column.domain.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
@@ -16,6 +19,9 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "site_column")
+@Getter
+@Setter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ColumnEntity {
 
 	@Id
@@ -48,35 +54,4 @@ public class ColumnEntity {
 
 	@jakarta.persistence.Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
-
-	protected ColumnEntity() {
-	}
-
-	static ColumnEntity from(Column column) {
-		ColumnEntity entity = new ColumnEntity();
-		entity.id = column.id();
-		entity.siteId = column.siteId();
-		entity.columnCode = column.code();
-		entity.name = column.name();
-		entity.parentId = column.parentId();
-		entity.sortOrder = column.sortOrder();
-		entity.enabled = column.enabled();
-		entity.version = column.version();
-		entity.updatedBy = column.updatedBy();
-		entity.updatedAt = column.updatedAt();
-		return entity;
-	}
-
-	Column toDomain() {
-		return Column.stored(id, siteId, columnCode, name, parentId, sortOrder, enabled, version,
-				updatedBy, updatedAt);
-	}
-
-	long version() {
-		return version;
-	}
-
-	long updatedBy() {
-		return updatedBy;
-	}
 }

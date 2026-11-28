@@ -324,13 +324,22 @@ class MediaApiTest extends HttpApiSeamTest {
 		assertThat(empty).containsEntry("total", 0).containsEntry("page", 0)
 				.containsEntry("size", 20).containsEntry("totalPages", 0);
 
-		assertThat(get(mediaPath(NEWS) + "?page=-1").statusCode()).isEqualTo(400);
-		assertThat(jsonOf(get(mediaPath(NEWS) + "?size=0")))
-				.containsEntry("code", "INVALID_MEDIA_REQUEST");
-		assertThat(jsonOf(get(mediaPath(NEWS) + "?type=bogus")))
-				.containsEntry("code", "INVALID_MEDIA_REQUEST");
-		assertThat(jsonOf(get(mediaPath(NEWS) + "?createdFrom=not-a-time")))
-				.containsEntry("code", "INVALID_MEDIA_REQUEST");
+		HttpResponse<String> badPage = get(mediaPath(NEWS) + "?page=-1");
+		assertThat(badPage.statusCode()).isEqualTo(400);
+		assertThat(jsonOf(badPage)).containsEntry("code", "INVALID_MEDIA_REQUEST");
+		assertThat(jsonOf(badPage).get("errors")).isEqualTo(Map.of("page", "PAGE_OUT_OF_RANGE"));
+
+		HttpResponse<String> badSize = get(mediaPath(NEWS) + "?size=0");
+		assertThat(jsonOf(badSize)).containsEntry("code", "INVALID_MEDIA_REQUEST");
+		assertThat(jsonOf(badSize).get("errors")).isEqualTo(Map.of("size", "SIZE_OUT_OF_RANGE"));
+
+		HttpResponse<String> badType = get(mediaPath(NEWS) + "?type=bogus");
+		assertThat(jsonOf(badType)).containsEntry("code", "INVALID_MEDIA_REQUEST");
+		assertThat(jsonOf(badType).get("errors")).isEqualTo(Map.of("type", "UNKNOWN_TYPE"));
+
+		HttpResponse<String> badCreatedFrom = get(mediaPath(NEWS) + "?createdFrom=not-a-time");
+		assertThat(jsonOf(badCreatedFrom)).containsEntry("code", "INVALID_MEDIA_REQUEST");
+		assertThat(jsonOf(badCreatedFrom).get("errors")).isEqualTo(Map.of("createdFrom", "INVALID_TIMESTAMP"));
 	}
 
 	@Test

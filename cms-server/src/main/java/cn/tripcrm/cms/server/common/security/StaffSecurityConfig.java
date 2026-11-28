@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.common.security;
 
+import cn.tripcrm.cms.server.common.interfaces.ProblemResponseWriter;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.common.config.CorsProperties;
 import org.springframework.context.annotation.Bean;
@@ -16,7 +17,6 @@ import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -37,14 +37,14 @@ public class StaffSecurityConfig {
 	}
 
 	@Bean
-	AuthenticationProblemEntryPoint authenticationProblemEntryPoint(ObjectMapper json) {
-		return new AuthenticationProblemEntryPoint(json);
+	AuthenticationProblemEntryPoint authenticationProblemEntryPoint(ProblemResponseWriter writer) {
+		return new AuthenticationProblemEntryPoint(writer);
 	}
 
 	/** 已登录但权限不足的 403 也走统一 problem+json，与 401 同形。 */
 	@Bean
-	AuthorizationProblemHandler authorizationProblemHandler(ObjectMapper json) {
-		return new AuthorizationProblemHandler(json);
+	AuthorizationProblemHandler authorizationProblemHandler(ProblemResponseWriter writer) {
+		return new AuthorizationProblemHandler(writer);
 	}
 
 	@Bean

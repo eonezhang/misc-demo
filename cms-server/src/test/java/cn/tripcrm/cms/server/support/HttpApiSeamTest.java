@@ -124,6 +124,13 @@ public abstract class HttpApiSeamTest {
 		return getAt(origin(), path);
 	}
 
+	protected HttpResponse<String> getWithAcceptLanguage(String path, String acceptLanguage)
+			throws IOException, InterruptedException {
+		return send(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Accept-Language", acceptLanguage)
+				.GET());
+	}
+
 	protected HttpResponse<String> getAt(String base, String path) throws IOException, InterruptedException {
 		return send(HttpRequest.newBuilder(URI.create(base + path)).GET());
 	}
@@ -142,6 +149,15 @@ public abstract class HttpApiSeamTest {
 
 	protected HttpResponse<String> postJson(String path, String json) throws IOException, InterruptedException {
 		return postJsonAt(origin(), path, json);
+	}
+
+	protected HttpResponse<String> postJsonWithAcceptLanguage(String path, String json, String acceptLanguage)
+			throws IOException, InterruptedException {
+		return send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+				.header("Content-Type", "application/json")
+				.header("Accept-Language", acceptLanguage)
+				.header("Origin", origin())
+				.POST(HttpRequest.BodyPublishers.ofString(json))));
 	}
 
 	protected HttpResponse<String> postJsonAt(String base, String path, String json)

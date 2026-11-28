@@ -1,7 +1,8 @@
 package cn.tripcrm.cms.server.site.application;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.site.domain.SiteNotFoundException;
+import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,7 @@ public class SiteAdministration {
 	@Transactional
 	public Site changeEnabled(String siteCode, boolean enabled) {
 		Site site = sites.findByCode(siteCode)
-				.orElseThrow(() -> new SiteNotFoundException(siteCode));
+				.orElseThrow(() -> new BusinessException(SiteErrorCode.SITE_NOT_FOUND));
 		return sites.save(enabled ? site.enable() : site.disable());
 	}
 }

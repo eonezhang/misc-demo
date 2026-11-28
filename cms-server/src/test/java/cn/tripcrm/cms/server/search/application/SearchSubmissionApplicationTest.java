@@ -4,6 +4,7 @@ import cn.tripcrm.cms.server.search.domain.SearchChangeType;
 import cn.tripcrm.cms.server.search.domain.SearchSubmissionClaim;
 import cn.tripcrm.cms.server.search.domain.SearchSubmissionIntent;
 import cn.tripcrm.cms.server.search.domain.SearchSubmissionResolution;
+import cn.tripcrm.cms.server.search.domain.SearchSubmissionRetryPolicy;
 import cn.tripcrm.cms.server.search.domain.SearchSubmissionState;
 import cn.tripcrm.cms.server.search.domain.SubmissionResult;
 import org.junit.jupiter.api.Test;
@@ -66,7 +67,7 @@ class SearchSubmissionApplicationTest {
 				new SearchEngineContext(engineCode, siteCode, Map.of()));
 		SearchSubmissionProperties properties = properties(2, 2, 4, Duration.ofSeconds(2), Duration.ofMinutes(1));
 		SearchSubmissionDispatcher dispatcher = new SearchSubmissionDispatcher(
-				outbox, registry, profiles, new SearchSubmissionRetryPolicy(properties), properties,
+				outbox, registry, profiles, retryPolicy(properties), properties,
 				Clock.fixed(NOW, ZoneOffset.UTC));
 
 		assertThat(dispatcher.dispatchDue()).isEqualTo(2);
@@ -79,7 +80,7 @@ class SearchSubmissionApplicationTest {
 	void retryPolicyUsesBoundedExponentialBackoffAndTerminates() {
 		SearchSubmissionProperties properties = properties(20, 4, 3,
 				Duration.ofSeconds(2), Duration.ofSeconds(5));
-		SearchSubmissionRetryPolicy policy = new SearchSubmissionRetryPolicy(properties);
+		SearchSubmissionRetryPolicy policy = retryPolicy(properties);
 		SubmissionResult retryable = SubmissionResult.retryable(503, "HTTP_503", null);
 		SearchSubmissionClaim firstAttempt = new SearchSubmissionClaim(1, intent(), "alpha", 1);
 		SearchSubmissionClaim secondAttempt = new SearchSubmissionClaim(1, intent(), "alpha", 2);
@@ -91,6 +92,45 @@ class SearchSubmissionApplicationTest {
 				.isEqualTo(NOW.plusSeconds(4));
 		assertThat(policy.resolve(lastAttempt, retryable, NOW).state())
 				.isEqualTo(SearchSubmissionState.FAILED);
+	}
+
+	@Test
+	void dispatcherCancelsHungWaveBeforeLeaseExpiresSoFastClaimsCompleteAndSlowClaimStaysLeased() {
+		SearchSubmissionClaim fastClaim = new SearchSubmissionClaim(1, intent(), "fast", 1);
+		SearchSubmissionClaim slowClaim = new SearchSubmissionClaim(2, intent(), "slow", 1);
+		CapturingOutbox outbox = new CapturingOutbox(List.of(fastClaim, slowClaim));
+		SearchEngineAdapter fastAdapter = adapter("fast", SubmissionResult.accepted(200, "OK"));
+		SearchEngineAdapter slowAdapter = new SearchEngineAdapter() {
+			@Override
+			public String engineCode() {
+				return "slow";
+			}
+
+			@Override
+			public SubmissionResult submit(SearchSubmissionIntent intent, SearchEngineContext context) {
+				try {
+					Thread.sleep(Duration.ofSeconds(5));
+					return SubmissionResult.accepted(200, "LATE");
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					throw new IllegalStateException("interrupted", interrupted);
+				}
+			}
+		};
+		SearchEngineRegistry registry = new SearchEngineRegistry(List.of(fastAdapter, slowAdapter));
+		SearchEngineProfilePort profiles = (engineCode, siteCode) -> Optional.of(
+				new SearchEngineContext(engineCode, siteCode, Map.of()));
+		SearchSubmissionProperties properties = new SearchSubmissionProperties(
+				false, 1000, 2, 2, 3,
+				Duration.ofMillis(200), Duration.ofMillis(50),
+				Duration.ofSeconds(1), Duration.ofSeconds(10), Map.of());
+		SearchSubmissionDispatcher dispatcher = new SearchSubmissionDispatcher(
+				outbox, registry, profiles, retryPolicy(properties), properties,
+				Clock.fixed(NOW, ZoneOffset.UTC));
+
+		assertThat(dispatcher.dispatchDue()).isEqualTo(2);
+		assertThat(outbox.completed).containsKey(1L);
+		assertThat(outbox.completed).doesNotContainKey(2L);
 	}
 
 	private static SearchEngineAdapter adapter(String code, SubmissionResult result) {
@@ -116,6 +156,11 @@ class SearchSubmissionApplicationTest {
 			Duration initialRetryDelay, Duration maximumRetryDelay) {
 		return new SearchSubmissionProperties(false, 1000, batchSize, concurrent, attempts,
 				Duration.ofSeconds(30), Duration.ofSeconds(10), initialRetryDelay, maximumRetryDelay, Map.of());
+	}
+
+	private static SearchSubmissionRetryPolicy retryPolicy(SearchSubmissionProperties properties) {
+		return new SearchSubmissionRetryPolicy(properties.maxAttempts(), properties.initialRetryDelay(),
+				properties.maximumRetryDelay());
 	}
 
 	private static final class CapturingOutbox implements SearchSubmissionOutboxPort {

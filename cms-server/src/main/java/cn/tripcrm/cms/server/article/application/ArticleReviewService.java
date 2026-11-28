@@ -2,6 +2,7 @@ package cn.tripcrm.cms.server.article.application;
 
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
 import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
+import cn.tripcrm.cms.server.article.domain.ReviewDecision;
 import cn.tripcrm.cms.server.article.domain.ReviewReason;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
@@ -46,6 +47,17 @@ public class ArticleReviewService {
 		this.publishedArticles = publishedArticles;
 		this.searchSubmissions = searchSubmissions;
 		this.clock = clock;
+	}
+
+	@Transactional
+	public ArticleSnapshot decide(String siteCode, long actorId, long articleId, Long expectedVersion,
+			ReviewDecision decision) {
+		return switch (decision) {
+			case ReviewDecision.Approve approve ->
+					approve(siteCode, actorId, articleId, expectedVersion, approve.publishAt());
+			case ReviewDecision.Reject reject ->
+					reject(siteCode, actorId, articleId, expectedVersion, reject.reason().value());
+		};
 	}
 
 	/**

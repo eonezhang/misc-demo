@@ -26,19 +26,21 @@ import java.util.stream.Collectors;
 public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 
 	private final MediaAssetJpaRepository delegate;
+	private final MediaPersistenceMapper mapper;
 
-	public MediaAssetRepositoryAdapter(MediaAssetJpaRepository delegate) {
+	public MediaAssetRepositoryAdapter(MediaAssetJpaRepository delegate, MediaPersistenceMapper mapper) {
 		this.delegate = delegate;
+		this.mapper = mapper;
 	}
 
 	@Override
 	public MediaAsset save(MediaAsset asset) {
-		return delegate.saveAndFlush(MediaAssetEntity.from(asset)).toDomain();
+		return mapper.toDomain(delegate.saveAndFlush(mapper.toEntity(asset)));
 	}
 
 	@Override
 	public Optional<MediaAsset> findInSite(Long siteId, Long mediaId) {
-		return delegate.findBySiteIdAndIdAndDeletedAtIsNull(siteId, mediaId).map(MediaAssetEntity::toDomain);
+		return delegate.findBySiteIdAndIdAndDeletedAtIsNull(siteId, mediaId).map(mapper::toDomain);
 	}
 
 	@Override
@@ -51,7 +53,7 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 			return Map.of();
 		}
 		return delegate.findBySiteIdAndIdInAndDeletedAtIsNull(siteId, distinctIds).stream()
-				.map(MediaAssetEntity::toDomain)
+				.map(mapper::toDomain)
 				.collect(Collectors.toUnmodifiableMap(MediaAsset::id, Function.identity()));
 	}
 
@@ -69,7 +71,7 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 	public MediaAssetPage findPage(Long siteId, MediaFilter filter, int page, int size) {
 		Page<MediaAssetEntity> result = delegate.findAll(specification(siteId, filter),
 				PageRequest.of(page, size, Sort.by(Sort.Order.desc("uploadedAt"), Sort.Order.desc("id"))));
-		List<MediaAsset> items = result.getContent().stream().map(MediaAssetEntity::toDomain).toList();
+		List<MediaAsset> items = result.getContent().stream().map(mapper::toDomain).toList();
 		return new MediaAssetPage(items, result.getTotalElements());
 	}
 

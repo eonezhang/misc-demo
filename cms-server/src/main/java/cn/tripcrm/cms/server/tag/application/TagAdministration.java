@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.tag.application;
 
+import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.application.SiteConfiguration;
 import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
@@ -8,7 +9,8 @@ import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.tag.domain.Tag;
-import cn.tripcrm.cms.server.tag.domain.TagDomainException;
+import cn.tripcrm.cms.server.tag.domain.TagErrorCode;
+import cn.tripcrm.cms.server.tag.domain.TagName;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,21 +73,23 @@ public class TagAdministration {
 		Map<String, Tag> resolved = new java.util.LinkedHashMap<>();
 		for (String name : names) {
 			Tag tag = resolve(site, actorId, name).tag();
-			resolved.putIfAbsent(Tag.normalized(name), tag);
+			resolved.putIfAbsent(TagName.of(name).normalized(), tag);
 		}
 		return List.copyOf(resolved.values());
 	}
 
 	private Resolved resolve(Site site, Long actorId, String name) {
-		String normalized = Tag.normalized(name);
+		String normalized = TagName.of(name).normalized();
 		Optional<Tag> existing = tags.findByNormalizedName(site.id(), normalized);
 		if (existing.isPresent()) {
-			return new Resolved(requireSelectable(existing.get()), false);
+			existing.get().requireSelectable();
+			return new Resolved(existing.get(), false);
 		}
 		int inserted = tags.insertIfAbsent(Tag.create(site.id(), name, actorId, Instant.now(clock)));
 		catalog.invalidate(site.id());
 		Tag resolved = tags.findByNormalizedName(site.id(), normalized).orElseThrow();
-		return new Resolved(requireSelectable(resolved), inserted == 1);
+		resolved.requireSelectable();
+		return new Resolved(resolved, inserted == 1);
 	}
 
 	private record Resolved(Tag tag, boolean created) {
@@ -116,8 +120,8 @@ public class TagAdministration {
 			tags.revise(renamed, expectedVersion);
 			catalog.invalidate(site.id());
 			return snapshot(renamed);
-		} catch (TagDomainException.VersionConflict conflict) {
-			throw enrich(conflict, tagId);
+		} catch (BusinessException ex) {
+			throw enrichIfConflict(ex, tagId);
 		}
 	}
 
@@ -131,20 +135,14 @@ public class TagAdministration {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_MERGE);
 		Tag source = requireTag(site, sourceTagId);
 		Tag target = requireTag(site, targetTagId);
-		if (source.id().equals(target.id())) {
-			throw new TagDomainException.InvalidData("targetTagId", "SAME_TAG");
-		}
-		if (!target.enabled()) {
-			throw new TagDomainException.Deactivated(target.name());
-		}
 		try {
-			Tag deactivated = source.disable(expectedVersion, actorId, Instant.now(clock));
+			Tag deactivated = source.mergeInto(target, expectedVersion, actorId, Instant.now(clock));
 			tags.transferReferences(site.id(), sourceTagId, targetTagId);
 			tags.revise(deactivated, expectedVersion);
 			catalog.invalidate(site.id());
 			return snapshot(deactivated);
-		} catch (TagDomainException.VersionConflict conflict) {
-			throw enrich(conflict, sourceTagId);
+		} catch (BusinessException ex) {
+			throw enrichIfConflict(ex, sourceTagId);
 		}
 	}
 
@@ -158,8 +156,8 @@ public class TagAdministration {
 			tags.revise(disabled, expectedVersion);
 			catalog.invalidate(site.id());
 			return snapshot(disabled);
-		} catch (TagDomainException.VersionConflict conflict) {
-			throw enrich(conflict, tagId);
+		} catch (BusinessException ex) {
+			throw enrichIfConflict(ex, tagId);
 		}
 	}
 
@@ -169,23 +167,16 @@ public class TagAdministration {
 		Site site = authorizer.requirePermission(siteCode, actorId, Permission.TAG_DELETE);
 		requireTag(site, tagId);
 		if (tags.referenceCount(site.id(), tagId) > 0) {
-			throw new TagDomainException.HasReferences(tagId);
+			throw new BusinessException(TagErrorCode.TAG_HAS_REFERENCES);
 		}
 		if (!tags.deleteIfUnreferenced(site.id(), tagId)) {
 			// 并发：检查与删除之间有人新增引用，或标签已被并发删除。
 			if (tags.referenceCount(site.id(), tagId) > 0) {
-				throw new TagDomainException.HasReferences(tagId);
+				throw new BusinessException(TagErrorCode.TAG_HAS_REFERENCES);
 			}
-			throw new TagDomainException.NotFound(tagId);
+			throw new BusinessException(TagErrorCode.TAG_NOT_FOUND);
 		}
 		catalog.invalidate(site.id());
-	}
-
-	private Tag requireSelectable(Tag tag) {
-		if (!tag.enabled()) {
-			throw new TagDomainException.Deactivated(tag.name());
-		}
-		return tag;
 	}
 
 	private TagSnapshot snapshot(Tag tag) {
@@ -193,12 +184,17 @@ public class TagAdministration {
 	}
 
 	/** 领域只知道账号 id，409 的响应要给人看，所以用户名在这里补上。 */
-	private TagConflictException enrich(TagDomainException.VersionConflict conflict, Long tagId) {
-		return new TagConflictException(tagId, conflict.currentVersion(),
-				usernameResolver.resolve(conflict.lastModifiedBy()));
+	private BusinessException enrichIfConflict(BusinessException ex, Long tagId) {
+		if (!ex.is(TagErrorCode.TAG_VERSION_CONFLICT)) {
+			return ex;
+		}
+		Long modifierId = ex.arg("lastModifiedBy") instanceof Long id ? id : null;
+		String username = usernameResolver.resolve(modifierId);
+		BusinessException translated = ex.withArg("lastModifiedBy", username);
+		return translated.arg("tagId") == null ? translated.withArg("tagId", tagId) : translated;
 	}
 
 	private Tag requireTag(Site site, Long tagId) {
-		return tags.findInSite(site.id(), tagId).orElseThrow(() -> new TagDomainException.NotFound(tagId));
+		return tags.findInSite(site.id(), tagId).orElseThrow(() -> new BusinessException(TagErrorCode.TAG_NOT_FOUND));
 	}
 }
