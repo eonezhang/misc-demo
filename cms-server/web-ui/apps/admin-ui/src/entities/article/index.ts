@@ -23,6 +23,7 @@ export type {
 export {
   articleApi,
   useCancelScheduledPublicationMutation,
+  usePreviewArticleBodyMutation,
   useCreateArticleMutation,
   useDeleteArticleMutation,
   useGetArticleDiffQuery,
@@ -35,5 +36,6 @@ export {
   useWithdrawArticleMutation,
   useWithdrawSubmissionMutation,
 } from './api/articleApi';
+export { ArticleBodyHtml } from '@cms/ui';
 export { ArticleDiffPanel } from './ui/ArticleDiffPanel';
 export { StatusBadge, StatusDot } from './ui/StatusBadge';

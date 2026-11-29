@@ -3,6 +3,8 @@ package cn.tripcrm.cms.server.article.interfaces;
 import cn.tripcrm.cms.server.article.application.ArticleAdministration;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.CreateArticleRequest;
+import cn.tripcrm.cms.server.article.interfaces.dto.PreviewArticleRequest;
+import cn.tripcrm.cms.server.article.interfaces.dto.PreviewArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.UpdateArticleRequest;
 import cn.tripcrm.cms.server.common.interfaces.InvalidRequestCode;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
@@ -84,6 +86,19 @@ public class AdminArticleController {
 			@Parameter(hidden = true) Authentication authentication) {
 		return mapper.toArticleResponse(articles.update(siteCode, actorId(authentication), articleId,
 				mapper.toCommand(request)));
+	}
+
+	@Operation(summary = "预览文章正文", description = "用与保存相同的渲染器把 Markdown 渲染并净化为 HTML，media:// 替换为可访问地址，不落库。需要本站成员。状态变更需携带 CSRF Token。")
+	@SecurityRequirement(name = "SessionAuth")
+	@SecurityRequirement(name = "CsrfToken")
+	@PostMapping("/api/admin/sites/{siteCode}/articles/preview")
+	public PreviewArticleResponse preview(
+			@Parameter(description = "站点标识码", example = "tech-blog")
+			@PathVariable String siteCode,
+			@Valid @RequestBody PreviewArticleRequest request,
+			@Parameter(hidden = true) Authentication authentication) {
+		return new PreviewArticleResponse(
+				articles.previewBody(siteCode, actorId(authentication), request.bodyMarkdown()));
 	}
 
 	private long actorId(Authentication authentication) {

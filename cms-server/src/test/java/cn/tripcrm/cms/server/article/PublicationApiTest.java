@@ -38,6 +38,24 @@ class PublicationApiTest extends HttpApiSeamTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
+    @Test
+    void previewResolvesMediaUrlsLikePublishing() throws Exception {
+        createSite(NEWS, "Publication Site");
+        addMember(NEWS, ADMIN, "ADMIN");
+        addMember(NEWS, EDITOR, "EDITOR");
+        configureMediaPrefix(NEWS);
+        Media image = insertMedia(NEWS, "png", "cover.png");
+
+        login(EDITOR);
+        HttpResponse<String> response = postJson("/api/admin/sites/" + NEWS + "/articles/preview",
+                json(Map.of("bodyMarkdown", "![Map](media://" + image.id() + ")")));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat((String) jsonOf(response).get("html"))
+                .contains("src=\"" + MEDIA_PREFIX + "/" + image.relativeAddress() + "\"")
+                .doesNotContain("media://");
+    }
+
 	@Test
 	void approvingFreezesTheRevisionAndThePublicReadsItWithResolvedMediaUrls() throws Exception {
 		createSite(NEWS, "Publication Site");

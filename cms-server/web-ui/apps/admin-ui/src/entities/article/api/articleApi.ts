@@ -110,6 +110,13 @@ export const articleApi = baseApi.injectEndpoints({
       transformResponse: normalizeArticleResponse,
       invalidatesTags: ['Article'],
     }),
+    previewArticleBody: builder.mutation<{ html: string }, { siteCode: string; bodyMarkdown: string }>({
+      query: ({ siteCode, bodyMarkdown }) => ({
+        url: `/sites/${encodeURIComponent(siteCode)}/articles/preview`,
+        method: 'POST',
+        body: { bodyMarkdown },
+      }),
+    }),
     deleteArticle: builder.mutation<void, ArticleRef>({
       query: ref => ({ url: articlePath(ref), method: 'DELETE' }),
       invalidatesTags: ['Article'],
@@ -129,5 +136,6 @@ export const {
   useReviewArticleMutation,
   useWithdrawArticleMutation,
   useCancelScheduledPublicationMutation,
+  usePreviewArticleBodyMutation,
   useDeleteArticleMutation,
 } = articleApi;

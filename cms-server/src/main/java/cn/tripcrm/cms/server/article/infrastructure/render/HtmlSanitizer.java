@@ -26,6 +26,7 @@ final class HtmlSanitizer {
 	private static final Set<String> BOOLEAN_ATTRIBUTES = Set.of(
 			"controls", "playsinline", "muted", "loop", "autoplay");
 	private static final Set<String> URL_ATTRIBUTES = Set.of("href", "src", "poster");
+	private static final Pattern CODE_LANGUAGE_CLASS = Pattern.compile("language-[a-z0-9+#-]{1,20}");
 
 	private static final Pattern TAG_NAME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9-]*");
 	private static final Pattern ATTRIBUTE = Pattern.compile(
@@ -34,16 +35,17 @@ final class HtmlSanitizer {
 	private static Map<String, Set<String>> allowedAttributes() {
 		Map<String, Set<String>> allowed = new HashMap<>();
 		set(allowed, "p", "br", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i",
-				"del", "s", "code", "pre", "blockquote", "ul", "ol", "li", "hr", "figure",
+				"del", "s", "pre", "blockquote", "ul", "ol", "li", "hr", "figure",
 				"figcaption", "table", "thead", "tbody", "tr");
+		allowed.put("code", Set.of("class"));
 		allowed.put("a", Set.of("href", "title"));
 		allowed.put("img", Set.of("src", "alt", "title", "width", "height"));
 		allowed.put("video", Set.of("src", "poster", "controls", "width", "height", "preload",
 				"playsinline", "muted", "loop"));
 		allowed.put("audio", Set.of("src", "controls", "preload", "loop"));
 		allowed.put("source", Set.of("src", "type"));
-		allowed.put("th", Set.of("colspan", "rowspan"));
-		allowed.put("td", Set.of("colspan", "rowspan"));
+		allowed.put("th", Set.of("colspan", "rowspan", "align"));
+		allowed.put("td", Set.of("colspan", "rowspan", "align"));
 		return Map.copyOf(allowed);
 	}
 
@@ -141,6 +143,12 @@ final class HtmlSanitizer {
 			}
 			String decoded = unescape(value).strip();
 			if (URL_ATTRIBUTES.contains(name) && !safeUrl(decoded)) {
+				return;
+			}
+			if (name.equals("class") && !CODE_LANGUAGE_CLASS.matcher(decoded).matches()) {
+				return;
+			}
+			if (name.equals("align") && !Set.of("left", "center", "right").contains(decoded)) {
 				return;
 			}
 			out.append(' ').append(name).append("=\"").append(escapeAttribute(decoded)).append('"');

@@ -1,3 +1,90 @@
+/* Markdown 代码块：门户文章与后台预览共用 */
+.markdown-code-block {
+  margin: var(--spacing-18) 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+}
+
+.markdown-code-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  min-height: 40px;
+  padding: 0 var(--spacing-12);
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.markdown-code-toolbar button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.markdown-code-toolbar button:hover {
+  color: var(--color-ink);
+}
+
+.markdown-code-toolbar button:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.markdown-code-toggle {
+  min-width: 24px;
+  min-height: 32px;
+}
+
+.markdown-code-language {
+  flex: 1;
+}
+
+.markdown-code-copy {
+  padding: var(--spacing-6) var(--spacing-8);
+}
+
+:is(.article-prose, .admin-markdown-preview) .markdown-code-block > pre {
+  display: flex;
+  gap: var(--spacing-16);
+  margin: 0;
+  padding: var(--spacing-16);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
+  line-height: 1.7;
+}
+
+.markdown-code-block > pre[hidden] {
+  display: none;
+}
+
+.markdown-code-lines {
+  flex: none;
+  min-width: 2ch;
+  color: var(--color-ink-tertiary);
+  text-align: right;
+  white-space: pre;
+  user-select: none;
+}
+
+:is(.article-prose, .admin-markdown-preview) .markdown-code-block > pre > code {
+  display: block;
+  flex: 1;
+  min-width: max-content;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre;
+}
 /* 知间 CMS · 主题层  theme.css
  * 深色切换沿用产品既有约定：html[data-theme-resolved="dark"]
  * （localStorage key: zhijian-theme，解析在入口脚本完成）。

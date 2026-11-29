@@ -273,6 +273,38 @@
   border-radius: var(--radius-sm);
 }
 
+:is(.admin-markdown-preview, .article-prose) pre {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: var(--spacing-12) 0;
+  padding: var(--spacing-12);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-raised);
+  color: var(--color-ink);
+  white-space: pre;
+}
+
+:is(.admin-markdown-preview, .article-prose) pre > code {
+  font-family: var(--font-mono);
+}
+
+:is(.admin-markdown-preview, .article-prose) pre > code :is(.hljs-keyword, .hljs-type, .hljs-built_in) {
+  color: var(--color-info-ink);
+}
+
+:is(.admin-markdown-preview, .article-prose) pre > code :is(.hljs-string, .hljs-regexp) {
+  color: var(--color-success-ink);
+}
+
+:is(.admin-markdown-preview, .article-prose) pre > code :is(.hljs-number, .hljs-literal) {
+  color: var(--color-warning-ink);
+}
+
+:is(.admin-markdown-preview, .article-prose) pre > code .hljs-comment {
+  color: var(--color-ink-secondary);
+}
+
 @keyframes menu-in {
   from {
     opacity: 0;

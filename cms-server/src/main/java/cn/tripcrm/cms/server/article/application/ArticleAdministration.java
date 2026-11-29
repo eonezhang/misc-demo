@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.article.application;
 
+import cn.tripcrm.cms.server.article.domain.ArticleBodyRenderer;
 import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
 import cn.tripcrm.cms.server.article.domain.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
@@ -7,6 +8,7 @@ import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
 import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.error.CommonErrorCode;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
+import cn.tripcrm.cms.server.media.application.PublicMediaUrls;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.tag.domain.Tag;
@@ -38,12 +40,17 @@ public class ArticleAdministration {
 	private final ArticleReferenceValidator references;
 	private final ArticleSnapshotAssembler snapshots;
 	private final PublishedArticleRepository publishedArticles;
+	private final ArticleBodyRenderer renderer;
+	private final PublicMediaUrls mediaUrls;
 	private final Clock clock;
 
 	public ArticleAdministration(SiteContextAuthorizer authorizer, ArticleRepository articles,
 			ArticleTransitionPersistence persistence, ArticleTagAttachment tagAttachment,
 			ArticleContentPreparer preparer, ArticleReferenceValidator references,
-			ArticleSnapshotAssembler snapshots, PublishedArticleRepository publishedArticles, Clock clock) {
+			ArticleSnapshotAssembler snapshots, PublishedArticleRepository publishedArticles,
+			ArticleBodyRenderer renderer, PublicMediaUrls mediaUrls, Clock clock) {
+		this.renderer = renderer;
+		this.mediaUrls = mediaUrls;
 		this.authorizer = authorizer;
 		this.articles = articles;
 		this.persistence = persistence;
@@ -103,5 +110,13 @@ public class ArticleAdministration {
 			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		return snapshots.assemble(site, loaded, tagAttachment.findAttached(site, articleId));
+	}
+
+	/** 编辑器预览：与写路径同一渲染器，再把 media:// 换成站点可访问地址；不落库。 */
+	@Transactional(readOnly = true)
+	public String previewBody(String siteCode, long actorId, String bodyMarkdown) {
+		Site site = authorizer.requireMember(siteCode, actorId);
+		String html = renderer.render(bodyMarkdown == null ? "" : bodyMarkdown).html();
+		return mediaUrls.resolveBody(site, html, null).html();
 	}
 }

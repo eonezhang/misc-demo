@@ -21,6 +21,9 @@ final class MarkdownRenderer {
 	private static final Pattern BULLET = Pattern.compile("^[-*+]\\s+(.*)$");
 	private static final Pattern ORDERED = Pattern.compile("^(\\d+)[.)]\\s+(.*)$");
 	private static final Pattern HORIZONTAL_RULE = Pattern.compile("^(?:-{3,}|\\*{3,}|_{3,})$");
+	private static final Pattern CODE_LANGUAGE = Pattern.compile("[a-z0-9+#-]{1,20}");
+	private static final Pattern TABLE_SEPARATOR = Pattern.compile(
+			"^\\|?\\s*:?-+:?\\s*(?:\\|\\s*:?-+:?\\s*)*\\|?$");
 
 	String render(String markdown) {
 		String normalized = markdown.replace("\r\n", "\n").replace('\r', '\n');
@@ -69,6 +72,10 @@ final class MarkdownRenderer {
 				index = list(lines, index, out);
 				continue;
 			}
+			if (tableStartsAt(lines, index)) {
+				index = table(lines, index, out);
+				continue;
+			}
 			index = paragraph(lines, index, out);
 		}
 		return out.toString();
@@ -77,7 +84,8 @@ final class MarkdownRenderer {
 	private int paragraph(String[] lines, int start, StringBuilder out) {
 		StringBuilder paragraph = new StringBuilder();
 		int index = start;
-		while (index < lines.length && !lines[index].isBlank() && !startsBlock(lines[index])) {
+		while (index < lines.length && !lines[index].isBlank() && !startsBlock(lines[index])
+				&& (index == start || !tableStartsAt(lines, index))) {
 			if (!paragraph.isEmpty()) {
 				paragraph.append('\n');
 			}
@@ -86,6 +94,77 @@ final class MarkdownRenderer {
 		}
 		out.append("<p>").append(inline(paragraph.toString())).append("</p>");
 		return index;
+	}
+
+	/** 表头行后紧跟分隔行（如 {@code |---|:--:|}），且两行列数相同，才算表格。 */
+	private boolean tableStartsAt(String[] lines, int index) {
+		if (index + 1 >= lines.length || !lines[index].contains("|")) {
+			return false;
+		}
+		String separator = lines[index + 1].strip();
+		return separator.contains("|") && TABLE_SEPARATOR.matcher(separator).matches()
+				&& cells(lines[index]).size() == cells(separator).size();
+	}
+
+	private int table(String[] lines, int start, StringBuilder out) {
+		List<String> aligns = new ArrayList<>();
+		for (String cell : cells(lines[start + 1])) {
+			boolean left = cell.startsWith(":");
+			boolean right = cell.endsWith(":");
+			aligns.add(left && right ? "center" : right ? "right" : left ? "left" : null);
+		}
+		out.append("<table><thead><tr>");
+		tableRow(out, "th", cells(lines[start]), aligns);
+		out.append("</tr></thead><tbody>");
+		int index = start + 2;
+		while (index < lines.length && !lines[index].isBlank() && lines[index].contains("|")
+				&& !startsBlock(lines[index])) {
+			out.append("<tr>");
+			tableRow(out, "td", cells(lines[index]), aligns);
+			out.append("</tr>");
+			index++;
+		}
+		out.append("</tbody></table>");
+		return index;
+	}
+
+	// 列数以分隔行为准：多出的单元格丢弃，缺少的补空（同 GFM）。
+	private void tableRow(StringBuilder out, String tag, List<String> cells, List<String> aligns) {
+		for (int column = 0; column < aligns.size(); column++) {
+			String align = aligns.get(column);
+			out.append('<').append(tag);
+			if (align != null) {
+				out.append(" align=\"").append(align).append('"');
+			}
+			out.append('>').append(column < cells.size() ? inline(cells.get(column)) : "")
+					.append("</").append(tag).append('>');
+		}
+	}
+
+	/** 按未转义的 {@code |} 切分；{@code \|} 原样留给 inline 处理成字面竖线。 */
+	private List<String> cells(String line) {
+		String row = line.strip();
+		if (row.startsWith("|")) {
+			row = row.substring(1);
+		}
+		if (row.endsWith("|") && !row.endsWith("\\|")) {
+			row = row.substring(0, row.length() - 1);
+		}
+		List<String> cells = new ArrayList<>();
+		StringBuilder cell = new StringBuilder();
+		for (int index = 0; index < row.length(); index++) {
+			char current = row.charAt(index);
+			if (current == '\\' && index + 1 < row.length()) {
+				cell.append(current).append(row.charAt(++index));
+			} else if (current == '|') {
+				cells.add(cell.toString().strip());
+				cell.setLength(0);
+			} else {
+				cell.append(current);
+			}
+		}
+		cells.add(cell.toString().strip());
+		return cells;
 	}
 
 	private int fencedCode(String[] lines, int start, StringBuilder out) {
@@ -98,7 +177,12 @@ final class MarkdownRenderer {
 		if (index < lines.length) {
 			index++;
 		}
-		out.append("<pre><code>").append(escape(code.toString())).append("</code></pre>");
+		String info = lines[start].stripLeading().substring(3).strip();
+		String language = info.isEmpty() ? "" : info.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+		out.append(CODE_LANGUAGE.matcher(language).matches()
+				? "<pre><code class=\"language-" + language + "\">"
+				: "<pre><code>");
+		out.append(escape(code.toString())).append("</code></pre>");
 		return index;
 	}
 

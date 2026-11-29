@@ -1,6 +1,13 @@
-import React, { memo, useDeferredValue, useEffect, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArticleDiffPanel, StatusBadge, type AdminArticle, type ArticleDiff } from '../../../entities/article';
+import {
+  ArticleBodyHtml,
+  ArticleDiffPanel,
+  StatusBadge,
+  usePreviewArticleBodyMutation,
+  type AdminArticle,
+  type ArticleDiff,
+} from '../../../entities/article';
 import type { ColumnItem } from '../../../entities/column';
 import type { MediaItem } from '../../../entities/media';
 import type { TagItem } from '../../../entities/tag';
@@ -13,7 +20,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   ChevronDown,
-  Columns2,
   GitCompare,
   Image as ImageIcon,
   Plus,
@@ -23,22 +29,11 @@ import {
 } from 'lucide-react';
 
 interface ArticlePreviewProps {
+  siteCode: string;
   title: string;
   summary: string;
   bodyMarkdown: string;
 }
-
-interface MarkdownRuntime {
-  parse: (markdown: string) => string;
-  sanitize: (html: string) => string;
-}
-
-let markdownRuntimePromise: Promise<MarkdownRuntime> | undefined;
-const loadMarkdownRuntime = () =>
-  (markdownRuntimePromise ??= Promise.all([import('marked'), import('dompurify')]).then(([markedModule, purifyModule]) => ({
-    parse: markdown => markedModule.marked.parse(markdown, { async: false }),
-    sanitize: html => purifyModule.default.sanitize(html),
-  })));
 
 const REVIEW_STATE_LABELS: Record<string, string> = {
   DRAFT: '草稿',
@@ -53,33 +48,38 @@ const PUBLICATION_STATE_LABELS: Record<string, string> = {
   NOT_PUBLISHED: '未上线',
 };
 
-const ArticlePreview = memo(function ArticlePreview({ title, summary, bodyMarkdown }: ArticlePreviewProps) {
-  const [bodyHtml, setBodyHtml] = useState('');
+const ArticlePreview = memo(function ArticlePreview({ siteCode, title, summary, bodyMarkdown }: ArticlePreviewProps) {
+  const [previewBody, { data, isLoading, isError }] = usePreviewArticleBodyMutation();
 
   useEffect(() => {
     if (!bodyMarkdown.trim()) return;
-    let ignore = false;
-    loadMarkdownRuntime().then(({ parse, sanitize }) => {
-      if (!ignore) setBodyHtml(sanitize(parse(bodyMarkdown)));
-    });
-    return () => {
-      ignore = true;
-    };
-  }, [bodyMarkdown]);
+    const request = previewBody({ siteCode, bodyMarkdown });
+    return () => request.abort();
+  }, [bodyMarkdown, previewBody, siteCode]);
 
   return (
     <div className={ui.card}>
-      <div className={ui.cardHeader}>
-        <h2 className={ui.cardTitle}>实时预览</h2>
-      </div>
+      {isError && (
+        <div className="px-[var(--spacing-20)] pt-[var(--spacing-8)] text-sm text-danger" role="alert">
+          预览失败。
+          <button
+            type="button"
+            onClick={() => void previewBody({ siteCode, bodyMarkdown })}
+            className={`${ui.btnSecondary} ${ui.sm}`}
+          >
+            重试
+          </button>
+        </div>
+      )}
+      {isLoading && <div className="px-[var(--spacing-20)] pt-[var(--spacing-8)] text-sm text-fg-3" role="status">渲染中…</div>}
 
       <div className="max-h-[600px] overflow-y-auto px-[var(--spacing-20)] py-[var(--spacing-16)]">
         <h1 className="mb-[var(--spacing-12)] font-serif text-xl font-semibold text-fg">{title || '文章标题预览'}</h1>
         {summary && <div className="mb-[var(--spacing-16)] rounded-lg bg-raised px-[var(--spacing-12)] py-[var(--spacing-8)] text-sm text-fg-2">{summary}</div>}
         {bodyMarkdown.trim() ? (
-          <div
+          <ArticleBodyHtml
             className="admin-markdown-preview text-sm leading-relaxed font-sans text-fg"
-            dangerouslySetInnerHTML={{ __html: bodyHtml }}
+            sanitizedHtml={data?.html ?? ''}
           />
         ) : (
           <div className="text-sm text-fg-3">正文暂无内容</div>
@@ -173,11 +173,9 @@ export const ArticleEditorView: React.FC<ArticleEditorViewProps> = ({
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [mediaPickerTarget, setMediaPickerTarget] = useState<MediaPickerTarget>('body');
 
-  // 视图与全屏
-  const [previewOpen, setPreviewOpen] = useState(true);
-  const deferredTitle = useDeferredValue(title);
-  const deferredSummary = useDeferredValue(summary);
-  const deferredBody = useDeferredValue(bodyMarkdown);
+  // 预览弹窗
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const previewDialogRef = useRef<HTMLDialogElement>(null);
 
   if (loading) {
     return <div className={ui.empty}>正在加载草稿</div>;
@@ -216,13 +214,15 @@ export const ArticleEditorView: React.FC<ArticleEditorViewProps> = ({
             <>
               <button
                 type="button"
-                onClick={() => setPreviewOpen(!previewOpen)}
-                className={`${ui.btnGhost} hidden md:inline-flex`}
+                className={ui.btnSecondary}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  previewDialogRef.current?.showModal();
+                  setPreviewModalOpen(true);
+                }}
               >
-                <Columns2 className="w-[var(--spacing-16)] h-[var(--spacing-16)]" strokeWidth={1.5} />
-                <span>{previewOpen ? '隐藏预览' : '分栏预览'}</span>
+                预览
               </button>
-
               {article && !isNew && (
                 <button type="button" onClick={onOpenDiff} className={ui.btnSecondary}>
                   <GitCompare className="w-[var(--spacing-16)] h-[var(--spacing-16)]" strokeWidth={1.5} />
@@ -327,10 +327,9 @@ export const ArticleEditorView: React.FC<ArticleEditorViewProps> = ({
         </div>
       )}
 
-      {/* 主编辑表单与分栏编辑器 */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-[var(--spacing-24)]">
-        {/* 左侧主要内容区 */}
-        <div className={`${previewOpen ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-[var(--spacing-24)]`}>
+      {/* 主编辑表单 */}
+      <div className="grid gap-[var(--spacing-24)]">
+        <div className="space-y-[var(--spacing-24)]">
           {/* 标题 */}
           <div>
             <label className={ui.label}>
@@ -583,54 +582,63 @@ export const ArticleEditorView: React.FC<ArticleEditorViewProps> = ({
           </div>
         </div>
 
-        {/* 右侧实时预览区 */}
-        {previewOpen && (
-          <div className="lg:col-span-5 space-y-[var(--spacing-16)]">
-            {/* 封面图卡片 */}
-            <div className={ui.card}>
-              <div className={ui.cardHeader}>
-                <h2 className={ui.cardTitle}>封面图</h2>
+        {/* 封面图卡片 */}
+        <div className={ui.card}>
+          <div className={ui.cardHeader}>
+            <h2 className={ui.cardTitle}>封面图</h2>
+            {isEditable && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMediaPickerTarget('cover');
+                  setMediaPickerOpen(true);
+                }}
+                className={`${ui.btnGhost} ${ui.sm}`}
+              >
+                {coverMediaId ? '更换封面' : '选择封面'}
+              </button>
+            )}
+          </div>
+
+          <div className="px-[var(--spacing-20)] py-[var(--spacing-16)]">
+            {coverMediaUrl ? (
+              <div className="relative aspect-[16/10] rounded-lg overflow-hidden bg-raised">
+                <img src={coverMediaUrl} alt="封面图" className="w-full h-full object-cover" />
                 {isEditable && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setMediaPickerTarget('cover');
-                      setMediaPickerOpen(true);
-                    }}
-                    className={`${ui.btnGhost} ${ui.sm}`}
+                    onClick={form.clearCover}
+                    className="absolute top-[var(--spacing-8)] right-[var(--spacing-8)] inline-flex items-center h-[var(--spacing-24)] px-[var(--spacing-8)] rounded-md bg-fg/70 text-xs text-surface transition-colors duration-150 hover:bg-fg/85"
                   >
-                    {coverMediaId ? '更换封面' : '选择封面'}
+                    移除封面
                   </button>
                 )}
               </div>
-
-              <div className="px-[var(--spacing-20)] py-[var(--spacing-16)]">
-                {coverMediaUrl ? (
-                  <div className="relative aspect-[16/10] rounded-lg overflow-hidden bg-raised">
-                    <img src={coverMediaUrl} alt="封面图" className="w-full h-full object-cover" />
-                    {isEditable && (
-                      <button
-                        type="button"
-                        onClick={form.clearCover}
-                        className="absolute top-[var(--spacing-8)] right-[var(--spacing-8)] inline-flex items-center h-[var(--spacing-24)] px-[var(--spacing-8)] rounded-md bg-fg/70 text-xs text-surface transition-colors duration-150 hover:bg-fg/85"
-                      >
-                        移除封面
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="rounded-lg bg-raised px-[var(--spacing-16)] py-[var(--spacing-24)] text-center text-meta text-fg-3">
-                    未设置封面，列表页将以无图样式展示
-                  </div>
-                )}
+            ) : (
+              <div className="rounded-lg bg-raised px-[var(--spacing-16)] py-[var(--spacing-24)] text-center text-meta text-fg-3">
+                未设置封面，列表页将以无图样式展示
               </div>
-            </div>
-
-            {/* Markdown 渲染预览 */}
-            <ArticlePreview title={deferredTitle} summary={deferredSummary} bodyMarkdown={deferredBody} />
+            )}
           </div>
-        )}
+        </div>
       </div>
+
+      <dialog
+        ref={previewDialogRef}
+        onClose={() => setPreviewModalOpen(false)}
+        aria-labelledby="article-preview-title"
+        className={`${ui.dialog} m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto backdrop:bg-black/50`}
+      >
+        <div className={ui.cardHeader}>
+          <h2 id="article-preview-title" className={ui.cardTitle}>文章预览</h2>
+          <form method="dialog">
+            <button type="submit" className={`${ui.btnSecondary} ${ui.sm}`}>关闭</button>
+          </form>
+        </div>
+        {previewModalOpen && (
+          <ArticlePreview siteCode={siteCode} title={title} summary={summary} bodyMarkdown={bodyMarkdown} />
+        )}
+      </dialog>
 
       {/* 差异查看弹窗 */}
       {diffOpen && (

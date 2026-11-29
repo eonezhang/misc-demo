@@ -113,6 +113,72 @@ class ArticleApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void fencedCodeKeepsOnlyASafeLanguageClass() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		login(EDITOR);
+		long articleId = createArticle(NEWS, "Code");
+		String markdown = """
+				```Java
+				int a = 1 < 2 ? 1 : 0;
+				```
+
+				```bad"lang
+				x
+				```
+
+				<code class="evil">raw</code> <code class="language-js">ok</code>
+				""";
+		HttpResponse<String> saved = putJson(articlePath(NEWS, articleId),
+				updateJson(1, "Code", "code-post", "", markdown, null, "FREE", null, null));
+		assertThat(saved.statusCode()).isEqualTo(200);
+		String html = (String) jsonOf(saved).get("bodyHtml");
+
+		assertThat(html).contains("<pre><code class=\"language-java\">int a = 1 &lt; 2")
+				.contains("<pre><code>x")
+				.contains("<code class=\"language-js\">ok</code>")
+				.contains("<code>raw</code>");
+		assertThat(html).doesNotContain("evil").doesNotContain("bad");
+	}
+
+	@Test
+	void tablesRenderWithAlignmentAndRaggedRows() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		login(EDITOR);
+		long articleId = createArticle(NEWS, "Table");
+		String markdown = """
+				Intro line
+				| Name | Qty | Note |
+				|:-----|:---:|----:|
+				| **a** | 1 | x \\| y |
+				| b | 2 |
+				| c | 3 | z | extra |
+
+				not | a table
+				still a paragraph
+
+				<table><tr><th align="justify">h</th></tr></table>
+				""";
+		HttpResponse<String> saved = putJson(articlePath(NEWS, articleId),
+				updateJson(1, "Table", "table-post", "", markdown, null, "FREE", null, null));
+		assertThat(saved.statusCode()).isEqualTo(200);
+		String html = (String) jsonOf(saved).get("bodyHtml");
+
+		assertThat(html).contains("<p>Intro line</p><table><thead><tr>"
+				+ "<th align=\"left\">Name</th><th align=\"center\">Qty</th><th align=\"right\">Note</th>"
+				+ "</tr></thead><tbody>"
+				+ "<tr><td align=\"left\"><strong>a</strong></td><td align=\"center\">1</td>"
+				+ "<td align=\"right\">x | y</td></tr>"
+				+ "<tr><td align=\"left\">b</td><td align=\"center\">2</td><td align=\"right\"></td></tr>"
+				+ "<tr><td align=\"left\">c</td><td align=\"center\">3</td><td align=\"right\">z</td></tr>"
+				+ "</tbody></table>")
+				.contains("<p>not | a table\nstill a paragraph</p>")
+				.contains("<th>h</th>");
+		assertThat(html).doesNotContain("extra").doesNotContain("justify");
+	}
+
+	@Test
 	void aDraftIsSavedWithAWarningWhenTheBodyReferencesAMissingMediaAndDuplicatesAreFine()
 			throws Exception {
 		createSite(NEWS, "News Site");

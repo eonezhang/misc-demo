@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ArticleBodyHtml,
   ArticleDiffPanel,
   StatusDot,
   type AccessPolicy,
@@ -314,9 +315,9 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                       <span className={ui.mono}>v{selectedArticle.publishedVersion.version}</span>
                     )}
                   </div>
-                  <div
+                  <ArticleBodyHtml
                     className={`${proseBox} bg-raised`}
-                    dangerouslySetInnerHTML={{ __html: selectedArticle.publishedVersion?.bodyHtml || '<p class="text-fg-3">暂无线上正文</p>' }}
+                    sanitizedHtml={selectedArticle.publishedVersion?.bodyHtml || '<p class="text-fg-3">暂无线上正文</p>'}
                   />
                 </section>
                 <section className="space-y-[var(--spacing-12)]">
@@ -324,9 +325,9 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                     <h4 className={sectionTitle}>待审修订正文</h4>
                     <span className={ui.mono}>{revisionVersion}</span>
                   </div>
-                  <div
+                  <ArticleBodyHtml
                     className={`${proseBox} bg-surface`}
-                    dangerouslySetInnerHTML={{ __html: selectedArticle.activeRevision?.bodyHtml || selectedArticle.bodyHtml || '<p class="text-fg-3">正文无内容</p>' }}
+                    sanitizedHtml={selectedArticle.activeRevision?.bodyHtml || selectedArticle.bodyHtml || '<p class="text-fg-3">正文无内容</p>'}
                   />
                 </section>
               </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Lock, Share2 } from 'lucide-react';
+import { ArticleBodyHtml } from '@cms/ui';
 import {
   ArticleCard,
   applyImageFallback,
@@ -131,7 +132,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           {isSubscribedOnly && !article.bodyHtml ? (
             <Paywall preview={article.preview || article.summary} />
           ) : article.bodyHtml ? (
-            <div className="article-prose" dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />
+            <ArticleBodyHtml className="article-prose" sanitizedHtml={article.bodyHtml} />
           ) : (
             <StatePanel
               tone="neutral"
