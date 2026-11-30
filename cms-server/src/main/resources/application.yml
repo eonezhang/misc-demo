@@ -112,6 +112,27 @@ cms:
     initial-retry-delay: ${CMS_SEARCH_SUBMISSION_INITIAL_RETRY_DELAY:5s}
     maximum-retry-delay: ${CMS_SEARCH_SUBMISSION_MAXIMUM_RETRY_DELAY:10m}
     engines: {}
+  wechat:
+    # 公众号同步默认关闭；生产需显式打开轮询并在 accounts 下按 siteCode 注入凭证。
+    enabled: ${CMS_WECHAT_ENABLED:false}
+    polling-enabled: ${CMS_WECHAT_POLLING_ENABLED:false}
+    poll-interval-ms: ${CMS_WECHAT_POLL_INTERVAL_MS:10000}
+    api-base-url: ${CMS_WECHAT_API_BASE_URL:https://api.weixin.qq.com}
+    request-timeout: ${CMS_WECHAT_REQUEST_TIMEOUT:10s}
+    token-ttl: ${CMS_WECHAT_TOKEN_TTL:7000s}
+    default-publish-limit: ${CMS_WECHAT_DEFAULT_PUBLISH_LIMIT:4}
+    job-batch-size: ${CMS_WECHAT_JOB_BATCH_SIZE:5}
+    max-image-uploads: ${CMS_WECHAT_MAX_IMAGE_UPLOADS:20}
+    job-lease-duration: ${CMS_WECHAT_JOB_LEASE_DURATION:60s}
+    # 发布结果是异步的：按此间隔回查 freepublish/get，批量与并发都有上限。
+    publish-status-poll-interval-ms: ${CMS_WECHAT_PUBLISH_STATUS_POLL_INTERVAL_MS:30000}
+    publish-status-batch-size: ${CMS_WECHAT_PUBLISH_STATUS_BATCH_SIZE:20}
+    publish-status-concurrency: ${CMS_WECHAT_PUBLISH_STATUS_CONCURRENCY:4}
+    # 凭证只从环境变量注入，例如：
+    # news-site:
+    #   app-id: ${WECHAT_NEWS_APP_ID}
+    #   app-secret: ${WECHAT_NEWS_APP_SECRET}
+    accounts: {}
 
 # 对外暴露面收敛到只有健康检查：指标、环境与配置属性端点一律不能被公网访问。
 # 健康详情（组件名、连接串等）不对公网展示，只回 status。

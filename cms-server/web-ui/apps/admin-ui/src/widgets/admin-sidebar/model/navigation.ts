@@ -9,6 +9,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LayoutTemplate,
+  MessageCircle,
   ShieldCheck,
   Sliders,
   Tags,
@@ -56,6 +57,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/homepage-layout', label: '首页版式编排', icon: LayoutTemplate, requires: { anyPermission: ['siteConfig:manage'] } },
       { to: '/site-config', label: '站点参数配置', icon: Sliders, requires: { anyPermission: ['siteConfig:manage'] } },
       { to: '/site-members', label: '本站成员权限', icon: Users, requires: { anyPermission: ['staffAccount:manage'] } },
+      { to: '/wechat-account', label: '公众号管理', icon: MessageCircle, requires: { anyPermission: ['wechat:read'] } },
     ],
   },
   {

@@ -62,6 +62,11 @@ export const baseApi = createApi({
     'PlatformSite',
     'Role',
     'AuditLog',
+    'WechatAccount',
+    'WechatRemoteArticle',
+    'WechatRemoteDetail',
+    'WechatJob',
+    'WechatArticleStatus',
   ],
   endpoints: () => ({}),
 });

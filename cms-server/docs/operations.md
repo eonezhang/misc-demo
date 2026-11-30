@@ -93,6 +93,42 @@ cms:
 HTTP `2xx/202` 只表示平台接收，不保证内容最终被收录。后台行为由
 `CMS_SEARCH_SUBMISSION_POLLING_ENABLED`、批量大小、并发数、超时和重试环境变量控制。
 
+## 公众号同步
+
+公众号凭证属于部署机密，与搜索引擎密钥一样只从环境变量注入，**不会**写入站点配置、数据库或任何 HTTP 响应：
+
+```yaml
+cms:
+  wechat:
+    polling-enabled: ${CMS_WECHAT_POLLING_ENABLED:false}
+    api-base-url: ${CMS_WECHAT_API_BASE_URL:https://api.weixin.qq.com}
+    request-timeout: ${CMS_WECHAT_REQUEST_TIMEOUT:10s}
+    token-ttl: ${CMS_WECHAT_TOKEN_TTL:7000s}
+    default-publish-limit: ${CMS_WECHAT_DEFAULT_PUBLISH_LIMIT:4}
+    job-batch-size: ${CMS_WECHAT_JOB_BATCH_SIZE:5}
+    max-image-uploads: ${CMS_WECHAT_MAX_IMAGE_UPLOADS:20}
+    job-lease-duration: ${CMS_WECHAT_JOB_LEASE_DURATION:60s}
+    publish-status-poll-interval-ms: ${CMS_WECHAT_PUBLISH_STATUS_POLL_INTERVAL_MS:30000}
+    publish-status-batch-size: ${CMS_WECHAT_PUBLISH_STATUS_BATCH_SIZE:20}
+    publish-status-concurrency: ${CMS_WECHAT_PUBLISH_STATUS_CONCURRENCY:4}
+    accounts:
+      news-site:
+        app-id: ${WECHAT_NEWS_APP_ID}
+        app-secret: ${WECHAT_NEWS_APP_SECRET}
+```
+
+- 生产环境必须显式设置 `CMS_WECHAT_POLLING_ENABLED=true`，否则任务只入队不执行。
+- 运行服务的出口 IP 必须加入公众号后台的 **IP 白名单**，否则凭证验证返回 `WECHAT_ACCOUNT_NOT_CONFIGURED`（底层 40164）。
+- `access_token` 存在 Redis（`cms:wechat:token:{appId}`）并单飞刷新；日志和任务表只保存错误码，不保存 token、密钥或正文。
+- 草稿同步先在本地适配正文（图片上传微信图床、去掉不支持的标签），再创建数据库任务；HTTP 调用在事务外完成。
+- `draft/add` 与 `freepublish/submit` 超时会进入 `UNKNOWN` 状态且不会自动重试——微信侧没有幂等键，必须由运营在公众号后台核对后手动重试。
+- 发布次数按站点、按自然日在本地记账（`default-publish-limit`）；微信不提供剩余配额查询。发布成功后不能修改或撤回，接口层也不提供撤回端点。
+- `freepublish/submit` 只返回异步任务 ID：本地把 `publish_id` 落到文章链接表并标记 `PUBLISHING`，后台按 `publish-status-poll-interval-ms` 回查 `freepublish/get`，回填最终状态与文章链接；回查失败只推进 `publish_checked_at`，不会重复提交发布。发布处理中禁止同步或删除草稿（`WECHAT_PUBLICATION_PENDING`）。
+- 草稿同步前会按 `media_id` 从 `draft/batchget` 读取 `update_time`，与本地记录的 `remote_updated_at` 比对；公众号后台的修改晚于上次同步时任务以 `WECHAT_REMOTE_DRAFT_MODIFIED` 失败且不改动远端内容。运营确认覆盖后重新发起同步（或重试该失败任务）并带 `confirmOverwriteRemote=true`，该确认固化在任务上。
+- 从公众号导入只覆盖本账号的草稿箱与发布列表（`draft/batchget`、`draft/get`、`freepublish/batchget`），读不到其他公众号的内容。导入统一建成 CMS 草稿，仍需正常提审。
+- 导入时微信图床图片会被下载并写入本站媒体库，正文里的外链图片地址替换成 `media://<id>`；这一步消耗媒体存储与缩略图解码开销，图片数量上限由 `max-image-uploads` 控制。
+- 导入去重键是 `(site, source, sourceId)`；已导入的文章不能重复导入，超时任务在人工重试前也会检查是否已经生成草稿，避免重复建稿。
+
 ## dev 演示数据
 
 ```bash

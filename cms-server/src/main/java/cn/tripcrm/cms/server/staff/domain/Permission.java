@@ -38,6 +38,11 @@ public enum Permission {
 	MEDIA_DELETE("media:delete"),
 	MEDIA_READ_ANY("media:readAny"),
 	REVIEW_RECORD_READ("reviewRecord:read"),
+	WECHAT_READ("wechat:read"),
+	WECHAT_SYNC("wechat:sync"),
+	WECHAT_PUBLISH("wechat:publish"),
+	WECHAT_IMPORT("wechat:import"),
+	WECHAT_ACCOUNT_MANAGE("wechat:accountManage"),
 
 	SITE_CREATE("site:create", true),
 	SITE_DISABLE("site:disable", true),

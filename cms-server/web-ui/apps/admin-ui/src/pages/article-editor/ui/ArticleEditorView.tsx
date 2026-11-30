@@ -12,6 +12,7 @@ import type { ColumnItem } from '../../../entities/column';
 import type { MediaItem } from '../../../entities/media';
 import type { TagItem } from '../../../entities/tag';
 import { MediaPickerModal } from '../../../features/pick-media';
+import { WechatArticlePanel } from '../../../features/wechat-article';
 import { formatDateTime } from '../../../shared/lib';
 import { PageHeader, ToastContainer, ui, type ToastMessage } from '../../../shared/ui';
 import type { ArticleEditorPermissions, MediaPickerTarget } from '../model/types';
@@ -622,6 +623,10 @@ export const ArticleEditorView: React.FC<ArticleEditorViewProps> = ({
           </div>
         </div>
       </div>
+
+      {article && !isNew && (
+        <WechatArticlePanel articleId={article.id} version={expectedVersion} />
+      )}
 
       <dialog
         ref={previewDialogRef}

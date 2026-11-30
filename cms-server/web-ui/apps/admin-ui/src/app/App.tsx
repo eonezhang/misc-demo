@@ -13,6 +13,7 @@ const TagsPage = lazy(() => import('../pages/tags').then(m => ({ default: m.Tags
 const HomepageLayoutPage = lazy(() => import('../pages/homepage-layout').then(m => ({ default: m.HomepageLayoutPage })));
 const SiteConfigPage = lazy(() => import('../pages/site-config').then(m => ({ default: m.SiteConfigPage })));
 const SiteMembersPage = lazy(() => import('../pages/site-members').then(m => ({ default: m.SiteMembersPage })));
+const WechatPage = lazy(() => import('../pages/wechat').then(m => ({ default: m.WechatPage })));
 const PlatformSitesPage = lazy(() => import('../pages/platform-sites').then(m => ({ default: m.PlatformSitesPage })));
 const PlatformStaffPage = lazy(() => import('../pages/platform-staff').then(m => ({ default: m.PlatformStaffPage })));
 const PlatformRolesPage = lazy(() => import('../pages/platform-roles').then(m => ({ default: m.PlatformRolesPage })));
@@ -41,6 +42,7 @@ export const App: React.FC = () => {
           <Route path="homepage-layout" element={<HomepageLayoutPage />} />
           <Route path="site-config" element={<SiteConfigPage />} />
           <Route path="site-members" element={<SiteMembersPage />} />
+          <Route path="wechat-account" element={<WechatPage />} />
 
           {/* Platform Level Governance */}
           <Route path="platform/sites" element={<PlatformSitesPage />} />

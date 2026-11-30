@@ -1,8 +1,8 @@
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { ArticleBodyHtml } from '@cms/ui';
 
-it('highlights only supported fenced code and keeps escaped markup as text', () => {
+it('highlights only supported fenced code and keeps escaped markup as text', async () => {
   const { container } = render(
     <ArticleBodyHtml
       className="article-prose"
@@ -16,7 +16,8 @@ it('highlights only supported fenced code and keeps escaped markup as text', () 
   );
   const [java, unknown, unmarked, inline] = container.querySelectorAll('code');
 
-  expect(java.querySelector('.hljs-type')?.textContent).toBe('int');
+  // 语言包按需动态加载，高亮结果在 effect 的微任务里写入 DOM。
+  await waitFor(() => expect(java.querySelector('.hljs-type')?.textContent).toBe('int'));
   expect(java.textContent).toBe('int n = 1; // <img src=x>');
   expect(java.querySelector('img')).toBeNull();
   expect(unknown.childElementCount).toBe(0);

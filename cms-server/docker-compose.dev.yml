@@ -1,15 +1,15 @@
 # 本仓库自有的开发基础设施（工单 14 / ADR-0005 / spec §运行时）。
 # 一条命令： docker compose -f docker-compose.dev.yml up -d
 #
-# 端口刻意不用默认值：相邻的 TripCRM 脚手架容器已占用宿主机 5432（postgres）与
-# 6379（redis）。这里映射到 5432 / 6379 / 8081，因此与相邻项目的容器互不冲突。
+# 端口刻意避开相邻项目占用的宿主机 5432（postgres）与 6379（redis）。
+# 这里映射到 5433 / 6380 / 8081，因此与相邻项目的容器互不冲突。
 #
 # 应用本身跑在宿主机（./gradlew bootRun --args='--spring.profiles.active=dev'），
 # 通过映射端口连 postgres/redis，并与 nginx 共享同一个上传目录：
 #   - 应用写 ./var/uploads（cms.media.storage-root）
 #   - nginx 把同一目录以只读挂到 /uploads，按 mediaAccessPrefix + 相对地址直出
 # application-dev.yml 的连接默认值是 5432/6379，连这里需设
-# POSTGRES_URL=jdbc:postgresql://localhost:5432/cms_dev REDIS_PORT=6379。
+# POSTGRES_URL=jdbc:postgresql://localhost:5433/cms_dev REDIS_PORT=6380。
 #
 # mediaAccessPrefix 必须是 https URL（见 SiteConfigKey），真实部署指向前置在 nginx 之前的
 # TLS 终止代理 / CDN；本地冒烟测试可直接访问 http://localhost:8081/<相对地址> 验证图片与视频拖动。
@@ -23,8 +23,8 @@ services:
       POSTGRES_USER: cms
       POSTGRES_PASSWORD: cms
     ports:
-      # 宿主机 5432，避开相邻项目占用的 5432。
-      - "5432:5432"
+      # 宿主机 5433，避开相邻项目占用的 5432。
+      - "5433:5432"
     volumes:
       - cms-dev-pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -37,8 +37,8 @@ services:
     image: redis:7-alpine
     container_name: cms-dev-redis
     ports:
-      # 宿主机 6379，避开相邻项目占用的 6379；dev 无密码。
-      - "6379:6379"
+      # 宿主机 6380，避开相邻项目占用的 6379；dev 无密码。
+      - "6380:6379"
 
   cms-dev-nginx:
     image: nginx:1.27-alpine

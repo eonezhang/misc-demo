@@ -26,15 +26,17 @@ class RolePermissionApiTest extends HttpApiSeamTest {
 	private static final List<String> EDITOR_SEED = List.of(
 			"article:create", "article:update", "article:submit", "article:withdrawSubmission",
 			"article:readAny", "tag:attach", "media:upload", "media:readAny",
-			"revision:readHistory", "reviewRecord:read");
+			"revision:readHistory", "reviewRecord:read",
+			"wechat:read", "wechat:sync", "wechat:import");
 	private static final List<String> AUDITOR_SEED = List.of(
 			"article:readAny", "article:approve", "article:reject", "article:withdraw",
 			"article:cancelScheduledPublication", "media:readAny", "revision:readHistory",
-			"reviewRecord:read");
+			"reviewRecord:read", "wechat:read", "wechat:publish");
 	private static final List<String> ADMIN_SEED = List.of(
 			"article:withdraw", "article:delete", "article:readAny", "column:manage",
 			"siteConfig:manage", "staffAccount:manage", "tag:rename", "tag:merge",
-			"tag:deactivate", "tag:delete", "media:delete", "media:upload", "reviewRecord:read");
+			"tag:deactivate", "tag:delete", "media:delete", "media:upload", "reviewRecord:read",
+			"wechat:read", "wechat:sync", "wechat:publish", "wechat:import", "wechat:accountManage");
 
 	@Autowired
 	private PasswordHasher passwordHasher;
