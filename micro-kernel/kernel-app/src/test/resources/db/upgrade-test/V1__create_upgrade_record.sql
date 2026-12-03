@@ -1,0 +1,1 @@
+CREATE TABLE upgrade_record (id BIGINT PRIMARY KEY);
