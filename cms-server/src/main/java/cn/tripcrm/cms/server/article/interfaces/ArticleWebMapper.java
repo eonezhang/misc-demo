@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.article.interfaces;
 
-import cn.tripcrm.cms.server.article.application.ArticleCommand;
-import cn.tripcrm.cms.server.article.application.ArticleDiffView;
-import cn.tripcrm.cms.server.article.application.ArticleSnapshot;
-import cn.tripcrm.cms.server.article.application.PublicArticleListItem;
-import cn.tripcrm.cms.server.article.application.PublicArticleView;
-import cn.tripcrm.cms.server.article.application.ReviewRecordView;
+import cn.tripcrm.cms.server.article.application.dto.ArticleCommand;
+import cn.tripcrm.cms.server.article.application.dto.ArticleDiffView;
+import cn.tripcrm.cms.server.article.application.dto.ArticleSnapshot;
+import cn.tripcrm.cms.server.article.application.dto.PublicArticleListItem;
+import cn.tripcrm.cms.server.article.application.dto.PublicArticleView;
+import cn.tripcrm.cms.server.article.application.dto.ReviewRecordView;
 import cn.tripcrm.cms.server.article.domain.ArticleRevisionDiff;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleDiffResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleResponse;

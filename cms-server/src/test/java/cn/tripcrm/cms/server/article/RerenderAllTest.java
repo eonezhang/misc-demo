@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article;
 
-import cn.tripcrm.cms.server.article.application.ArticleBodyRerender;
+import cn.tripcrm.cms.server.article.application.write.ArticleBodyRerender;
 import cn.tripcrm.cms.server.article.infrastructure.startup.RerenderAllRunner;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.Test;

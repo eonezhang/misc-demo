@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.domain.SeoMetadata;
+import cn.tripcrm.cms.server.article.domain.value.SeoMetadata;
 import cn.tripcrm.cms.server.article.interfaces.validation.ValidSeoKeywords;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;

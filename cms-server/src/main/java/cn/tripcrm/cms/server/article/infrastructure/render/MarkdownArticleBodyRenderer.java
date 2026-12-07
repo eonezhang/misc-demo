@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server.article.infrastructure.render;
 
-import cn.tripcrm.cms.server.article.domain.ArticleBodyRenderer;
-import cn.tripcrm.cms.server.article.domain.RenderedBody;
+import cn.tripcrm.cms.server.article.domain.port.ArticleBodyRenderer;
+import cn.tripcrm.cms.server.article.domain.value.RenderedBody;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashSet;

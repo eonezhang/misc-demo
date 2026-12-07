@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.common.seed;
 
-import cn.tripcrm.cms.server.article.application.ArticleAdministration;
-import cn.tripcrm.cms.server.article.application.ArticleCommand;
-import cn.tripcrm.cms.server.article.application.ArticlePublicationService;
-import cn.tripcrm.cms.server.article.application.ArticleReviewService;
-import cn.tripcrm.cms.server.article.application.ArticleSnapshot;
-import cn.tripcrm.cms.server.article.application.ArticleSubmissionService;
+import cn.tripcrm.cms.server.article.application.write.ArticleAdministration;
+import cn.tripcrm.cms.server.article.application.dto.ArticleCommand;
+import cn.tripcrm.cms.server.article.application.write.ArticlePublicationService;
+import cn.tripcrm.cms.server.article.application.write.ArticleReviewService;
+import cn.tripcrm.cms.server.article.application.dto.ArticleSnapshot;
+import cn.tripcrm.cms.server.article.application.write.ArticleSubmissionService;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
 import cn.tripcrm.cms.server.homepage.application.HomepageLayoutAdministration;

@@ -140,8 +140,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@Override
 	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		BusinessException business = findBusinessException(ex);
+		if (business != null) {
+			return problems.objectResponse(problems.from(business, resolveLocale(request)));
+		}
 		return problems.objectResponse(
 				problems.problem(CommonErrorCode.MALFORMED_REQUEST_BODY, resolveLocale(request)));
+	}
+
+	private static BusinessException findBusinessException(Throwable failure) {
+		Throwable current = failure;
+		while (current != null) {
+			if (current instanceof BusinessException business) return business;
+			current = current.getCause();
+		}
+		return null;
 	}
 
 	@Override

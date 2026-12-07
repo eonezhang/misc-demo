@@ -2,7 +2,7 @@ package cn.tripcrm.cms.server.wechat.domain.value;
 
 import cn.tripcrm.cms.server.wechat.domain.error.WechatErrorCode;
 
-import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
+import cn.tripcrm.cms.server.article.domain.error.ArticleErrorCode;
 import cn.tripcrm.cms.server.common.error.BusinessException;
 
 import java.util.Objects;

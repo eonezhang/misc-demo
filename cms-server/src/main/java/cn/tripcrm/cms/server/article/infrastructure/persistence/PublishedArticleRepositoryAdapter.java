@@ -1,15 +1,15 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.article.domain.AccessPolicy;
-import cn.tripcrm.cms.server.article.domain.PublicationState;
+import cn.tripcrm.cms.server.article.domain.value.AccessPolicy;
+import cn.tripcrm.cms.server.article.domain.value.PublicationState;
 import cn.tripcrm.cms.server.article.domain.PublishedArticle;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleFilter;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleList;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleSort;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleSummary;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleFilter;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleList;
+import cn.tripcrm.cms.server.article.domain.repository.PublishedArticleRepository;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleSort;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleSummary;
 import cn.tripcrm.cms.server.article.domain.PublishedVersion;
-import cn.tripcrm.cms.server.article.domain.PublishedVersionSnapshot;
+import cn.tripcrm.cms.server.article.domain.value.PublishedVersionSnapshot;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;

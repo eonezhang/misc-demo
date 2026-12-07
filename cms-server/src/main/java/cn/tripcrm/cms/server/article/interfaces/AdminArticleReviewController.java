@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.article.interfaces;
 
-import cn.tripcrm.cms.server.article.application.ArticleReviewService;
-import cn.tripcrm.cms.server.article.application.ArticleSnapshot;
-import cn.tripcrm.cms.server.article.application.ArticleSubmissionService;
-import cn.tripcrm.cms.server.article.application.ReviewQueueQuery;
-import cn.tripcrm.cms.server.article.application.ReviewQueueView;
-import cn.tripcrm.cms.server.article.application.ReviewRecordQuery;
+import cn.tripcrm.cms.server.article.application.write.ArticleReviewService;
+import cn.tripcrm.cms.server.article.application.dto.ArticleSnapshot;
+import cn.tripcrm.cms.server.article.application.write.ArticleSubmissionService;
+import cn.tripcrm.cms.server.article.application.query.ReviewQueueQuery;
+import cn.tripcrm.cms.server.article.application.dto.ReviewQueueView;
+import cn.tripcrm.cms.server.article.application.query.ReviewRecordQuery;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.ReviewDecisionRequest;
 import cn.tripcrm.cms.server.article.interfaces.dto.ReviewQueueQueryParams;

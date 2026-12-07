@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.homepage.application;
 
-import cn.tripcrm.cms.server.article.application.PublicArticleListItem;
-import cn.tripcrm.cms.server.article.application.PublicArticleSummaryAssembler;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleFilter;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleSort;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleSummary;
+import cn.tripcrm.cms.server.article.application.dto.PublicArticleListItem;
+import cn.tripcrm.cms.server.article.application.assembler.PublicArticleSummaryAssembler;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleFilter;
+import cn.tripcrm.cms.server.article.domain.repository.PublishedArticleRepository;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleSort;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleSummary;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
 import cn.tripcrm.cms.server.homepage.domain.HomepageModule;

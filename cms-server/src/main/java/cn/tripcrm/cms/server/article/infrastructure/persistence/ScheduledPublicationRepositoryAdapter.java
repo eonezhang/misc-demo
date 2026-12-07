@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.article.domain.DueScheduledPublication;
-import cn.tripcrm.cms.server.article.domain.ScheduledPublicationRepository;
+import cn.tripcrm.cms.server.article.domain.value.DueScheduledPublication;
+import cn.tripcrm.cms.server.article.domain.repository.ScheduledPublicationRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 

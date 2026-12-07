@@ -6,9 +6,9 @@ import cn.tripcrm.cms.server.wechat.application.port.WechatSitePort;
 import cn.tripcrm.cms.server.wechat.application.config.WechatProperties;
 import cn.tripcrm.cms.server.wechat.application.WechatTokenService;
 
-import cn.tripcrm.cms.server.article.application.ArticleAdministration;
-import cn.tripcrm.cms.server.article.application.ArticleCommand;
-import cn.tripcrm.cms.server.article.application.ArticleSnapshot;
+import cn.tripcrm.cms.server.article.application.write.ArticleAdministration;
+import cn.tripcrm.cms.server.article.application.dto.ArticleCommand;
+import cn.tripcrm.cms.server.article.application.dto.ArticleSnapshot;
 import cn.tripcrm.cms.server.media.application.MediaAssetView;
 import cn.tripcrm.cms.server.media.application.MediaUploadService;
 import cn.tripcrm.cms.server.media.application.UploadedFile;

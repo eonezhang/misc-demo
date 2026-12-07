@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article;
 
-import cn.tripcrm.cms.server.article.application.ScheduledPublicationPublisher;
+import cn.tripcrm.cms.server.article.application.write.ScheduledPublicationPublisher;
 import cn.tripcrm.cms.server.staff.domain.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import cn.tripcrm.cms.server.support.MutableClock;

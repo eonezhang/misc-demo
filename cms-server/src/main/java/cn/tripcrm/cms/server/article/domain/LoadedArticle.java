@@ -1,5 +1,12 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.article.domain.PublishedVersion;
+import cn.tripcrm.cms.server.article.domain.value.ScheduledPublication;
+import cn.tripcrm.cms.server.article.domain.value.ReviewConclusion;
+import cn.tripcrm.cms.server.article.domain.value.ReviewReason;
+import cn.tripcrm.cms.server.article.domain.ReviewRecord;
+import cn.tripcrm.cms.server.article.domain.value.ArticleContent;
+import cn.tripcrm.cms.server.article.domain.value.ReviewState;
 import java.time.Instant;
 import java.util.Objects;
 

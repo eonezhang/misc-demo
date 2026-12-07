@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.wechat.infrastructure;
 
 import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleContent;
-import cn.tripcrm.cms.server.article.domain.ArticleRepository;
-import cn.tripcrm.cms.server.article.domain.PublicationState;
+import cn.tripcrm.cms.server.article.domain.value.ArticleContent;
+import cn.tripcrm.cms.server.article.domain.repository.ArticleRepository;
+import cn.tripcrm.cms.server.article.domain.value.PublicationState;
 import cn.tripcrm.cms.server.article.domain.PublishedArticle;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleRepository;
+import cn.tripcrm.cms.server.article.domain.repository.PublishedArticleRepository;
 import cn.tripcrm.cms.server.wechat.application.port.WechatArticleSourcePort;
 import cn.tripcrm.cms.server.wechat.application.support.WechatPublicUrlProvider;
 import cn.tripcrm.cms.server.wechat.domain.value.WechatArticleSource;

@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.homepage.application;
 
-import cn.tripcrm.cms.server.article.domain.ArticleRepository;
+import cn.tripcrm.cms.server.article.domain.repository.ArticleRepository;
 import cn.tripcrm.cms.server.column.domain.Column;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
 import cn.tripcrm.cms.server.common.error.BusinessException;

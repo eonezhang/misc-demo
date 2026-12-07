@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.homepage.application;
 
-import cn.tripcrm.cms.server.article.application.PublicArticleListItem;
+import cn.tripcrm.cms.server.article.application.dto.PublicArticleListItem;
 
 import java.util.List;
 

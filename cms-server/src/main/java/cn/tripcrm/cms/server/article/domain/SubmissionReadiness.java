@@ -1,5 +1,8 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.article.domain.Article;
+import cn.tripcrm.cms.server.article.domain.value.SubmissionProblem;
+import cn.tripcrm.cms.server.article.domain.value.TagLimit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

@@ -1,9 +1,9 @@
 package cn.tripcrm.cms.server.article.interfaces;
 
-import cn.tripcrm.cms.server.article.application.PublicArticleListQuery;
-import cn.tripcrm.cms.server.article.application.PublicArticlePage;
-import cn.tripcrm.cms.server.article.application.PublicArticleQuery;
-import cn.tripcrm.cms.server.article.domain.PublishedArticleSort;
+import cn.tripcrm.cms.server.article.application.query.PublicArticleListQuery;
+import cn.tripcrm.cms.server.article.application.dto.PublicArticlePage;
+import cn.tripcrm.cms.server.article.application.query.PublicArticleQuery;
+import cn.tripcrm.cms.server.article.domain.query.PublishedArticleSort;
 import cn.tripcrm.cms.server.article.interfaces.dto.PublicArticleQueryParams;
 import cn.tripcrm.cms.server.article.interfaces.dto.PublicArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.PublicArticleSummaryResponse;

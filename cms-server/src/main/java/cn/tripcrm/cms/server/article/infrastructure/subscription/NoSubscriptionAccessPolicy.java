@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.infrastructure.subscription;
 
-import cn.tripcrm.cms.server.article.domain.SubscriptionPolicy;
+import cn.tripcrm.cms.server.article.domain.port.SubscriptionPolicy;
 import org.springframework.stereotype.Component;
 
 /**

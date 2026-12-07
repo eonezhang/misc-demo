@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.article.domain.value.ArticleContent;
+import cn.tripcrm.cms.server.article.domain.value.SeoMetadata;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

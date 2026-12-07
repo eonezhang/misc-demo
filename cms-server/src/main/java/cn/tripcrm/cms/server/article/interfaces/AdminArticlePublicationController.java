@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.interfaces;
 
-import cn.tripcrm.cms.server.article.application.ArticlePublicationService;
+import cn.tripcrm.cms.server.article.application.write.ArticlePublicationService;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.VoidScheduledPublicationRequest;
 import cn.tripcrm.cms.server.article.interfaces.dto.WithdrawArticleRequest;

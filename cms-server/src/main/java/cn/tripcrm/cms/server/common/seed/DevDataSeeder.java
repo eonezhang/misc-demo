@@ -1,10 +1,10 @@
 package cn.tripcrm.cms.server.common.seed;
 
-import cn.tripcrm.cms.server.article.application.ArticleAdministration;
-import cn.tripcrm.cms.server.article.application.ArticleCommand;
-import cn.tripcrm.cms.server.article.application.ArticleReviewService;
-import cn.tripcrm.cms.server.article.application.ArticleSnapshot;
-import cn.tripcrm.cms.server.article.application.ArticleSubmissionService;
+import cn.tripcrm.cms.server.article.application.write.ArticleAdministration;
+import cn.tripcrm.cms.server.article.application.dto.ArticleCommand;
+import cn.tripcrm.cms.server.article.application.write.ArticleReviewService;
+import cn.tripcrm.cms.server.article.application.dto.ArticleSnapshot;
+import cn.tripcrm.cms.server.article.application.write.ArticleSubmissionService;
 import cn.tripcrm.cms.server.media.application.MediaAddressFactory;
 import cn.tripcrm.cms.server.media.application.MediaProperties;
 import cn.tripcrm.cms.server.tag.application.TagAdministration;

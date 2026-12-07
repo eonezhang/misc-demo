@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.infrastructure.startup;
 
-import cn.tripcrm.cms.server.article.application.ArticleBodyRerender;
+import cn.tripcrm.cms.server.article.application.write.ArticleBodyRerender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;

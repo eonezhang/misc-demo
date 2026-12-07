@@ -5,8 +5,8 @@ import cn.tripcrm.cms.server.wechat.application.port.WechatArticleSourcePort;
 import cn.tripcrm.cms.server.wechat.application.port.WechatCredentialPort;
 import cn.tripcrm.cms.server.wechat.application.support.WechatViewAssembler;
 
-import cn.tripcrm.cms.server.article.application.ArticleAdministration;
-import cn.tripcrm.cms.server.article.application.ArticleSnapshot;
+import cn.tripcrm.cms.server.article.application.write.ArticleAdministration;
+import cn.tripcrm.cms.server.article.application.dto.ArticleSnapshot;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.wechat.domain.WechatAccount;

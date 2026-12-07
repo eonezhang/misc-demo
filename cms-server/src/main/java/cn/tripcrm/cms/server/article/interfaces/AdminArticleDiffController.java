@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.interfaces;
 
-import cn.tripcrm.cms.server.article.application.ArticleDiffQuery;
+import cn.tripcrm.cms.server.article.application.query.ArticleDiffQuery;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleDiffResponse;
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
 import io.swagger.v3.oas.annotations.Operation;

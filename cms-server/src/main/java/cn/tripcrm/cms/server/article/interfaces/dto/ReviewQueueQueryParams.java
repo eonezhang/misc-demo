@@ -1,8 +1,8 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.domain.ReviewQueueCriteria;
-import cn.tripcrm.cms.server.article.domain.ReviewQueueSort;
-import cn.tripcrm.cms.server.article.domain.ReviewState;
+import cn.tripcrm.cms.server.article.domain.query.ReviewQueueCriteria;
+import cn.tripcrm.cms.server.article.domain.query.ReviewQueueSort;
+import cn.tripcrm.cms.server.article.domain.value.ReviewState;
 import cn.tripcrm.cms.server.common.interfaces.validation.OneOf;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;

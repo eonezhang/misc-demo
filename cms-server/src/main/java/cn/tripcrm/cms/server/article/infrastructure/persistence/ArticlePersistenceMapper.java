@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleContent;
+import cn.tripcrm.cms.server.article.domain.value.ArticleContent;
 import cn.tripcrm.cms.server.article.domain.PublishedVersion;
 import cn.tripcrm.cms.server.article.domain.ReviewRecord;
 import cn.tripcrm.cms.server.article.domain.Revision;
-import cn.tripcrm.cms.server.article.domain.SeoMetadata;
+import cn.tripcrm.cms.server.article.domain.value.SeoMetadata;
 import cn.tripcrm.cms.server.common.interfaces.mapping.CmsMapperConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

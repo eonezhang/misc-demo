@@ -1,5 +1,6 @@
 package cn.tripcrm.cms.server.article.domain;
 
+import cn.tripcrm.cms.server.article.domain.value.ArticleContent;
 import java.time.Instant;
 import java.util.Objects;
 

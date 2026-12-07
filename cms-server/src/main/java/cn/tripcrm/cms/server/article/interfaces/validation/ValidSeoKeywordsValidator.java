@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.interfaces.validation;
 
-import cn.tripcrm.cms.server.article.domain.SeoMetadata;
+import cn.tripcrm.cms.server.article.domain.value.SeoMetadata;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 

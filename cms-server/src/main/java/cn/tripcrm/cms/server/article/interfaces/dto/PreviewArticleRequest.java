@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.domain.ArticleContent;
+import cn.tripcrm.cms.server.article.domain.value.ArticleContent;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 

@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.interfaces;
 
-import cn.tripcrm.cms.server.article.application.ArticleAdministration;
+import cn.tripcrm.cms.server.article.application.write.ArticleAdministration;
 import cn.tripcrm.cms.server.article.interfaces.dto.ArticleResponse;
 import cn.tripcrm.cms.server.article.interfaces.dto.CreateArticleRequest;
 import cn.tripcrm.cms.server.article.interfaces.dto.PreviewArticleRequest;

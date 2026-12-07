@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.article.domain.ReviewRecord;
-import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
+import cn.tripcrm.cms.server.article.domain.repository.ReviewRecordRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

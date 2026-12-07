@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.infrastructure.startup;
 
-import cn.tripcrm.cms.server.article.application.ScheduledPublicationPublisher;
+import cn.tripcrm.cms.server.article.application.write.ScheduledPublicationPublisher;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;

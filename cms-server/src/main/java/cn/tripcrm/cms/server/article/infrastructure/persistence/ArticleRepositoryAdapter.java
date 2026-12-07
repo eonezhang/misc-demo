@@ -1,11 +1,11 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
 import cn.tripcrm.cms.server.article.domain.Article;
-import cn.tripcrm.cms.server.article.domain.ArticleErrorCode;
-import cn.tripcrm.cms.server.article.domain.ArticleRepository;
+import cn.tripcrm.cms.server.article.domain.error.ArticleErrorCode;
+import cn.tripcrm.cms.server.article.domain.repository.ArticleRepository;
 import cn.tripcrm.cms.server.article.domain.LoadedArticle;
-import cn.tripcrm.cms.server.article.domain.ReviewQueueCriteria;
-import cn.tripcrm.cms.server.article.domain.ReviewQueuePage;
+import cn.tripcrm.cms.server.article.domain.query.ReviewQueueCriteria;
+import cn.tripcrm.cms.server.article.domain.query.ReviewQueuePage;
 import cn.tripcrm.cms.server.article.domain.Revision;
 import cn.tripcrm.cms.server.common.error.BusinessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -43,6 +43,15 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
 				.flatMap(article -> currentRevision(siteId, articleId)
 						.map(revision -> new LoadedArticle(mapper.toDomain(article), mapper.toDomain(revision))));
+	}
+
+	@Override
+	public List<Long> findExistingIds(Long siteId, List<Long> articleIds) {
+		if (articleIds == null || articleIds.isEmpty()) {
+			return List.of();
+		}
+		return articles.findBySiteIdAndIdInAndDeletedAtIsNull(siteId, articleIds).stream()
+				.map(ArticleEntity::getId).toList();
 	}
 
 	/** 活动 Revision 优先；线上版本生效后没有活动 Revision 时回退到最近一份，避免已上线文章凭空 404。 */

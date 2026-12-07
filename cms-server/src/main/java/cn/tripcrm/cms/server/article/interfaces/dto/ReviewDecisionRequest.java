@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server.article.interfaces.dto;
 
-import cn.tripcrm.cms.server.article.domain.ReviewDecision;
-import cn.tripcrm.cms.server.article.domain.ReviewReason;
+import cn.tripcrm.cms.server.article.domain.value.ReviewDecision;
+import cn.tripcrm.cms.server.article.domain.value.ReviewReason;
 import cn.tripcrm.cms.server.article.interfaces.validation.ValidReviewDecision;
 import cn.tripcrm.cms.server.common.interfaces.validation.IsoInstant;
 import cn.tripcrm.cms.server.common.interfaces.validation.OneOf;

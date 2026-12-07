@@ -1,6 +1,6 @@
 package cn.tripcrm.cms.server.article.infrastructure.persistence;
 
-import cn.tripcrm.cms.server.article.domain.ArticleBodyRewriteRepository;
+import cn.tripcrm.cms.server.article.domain.repository.ArticleBodyRewriteRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
