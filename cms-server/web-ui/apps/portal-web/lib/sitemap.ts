@@ -5,7 +5,7 @@
  * URL 拼接、XML 转义与分页决策，因此可以脱离 Next 运行时用 node:test 覆盖。
  */
 
-import { articlePath } from "@/lib/format";
+import { articlePath, topicPath } from "@/lib/format";
 import { withoutTrailingSlashes } from "@/lib/url";
 
 export type SitemapArticle = {
@@ -13,6 +13,9 @@ export type SitemapArticle = {
   /** ISO-8601 时间串（后端 Instant），直接作为 lastmod。 */
   publishedAt: string;
 };
+
+/** 公开摘要只暴露 slug 和发布时间；专题草稿与审核状态不会进入 sitemap。 */
+export type SitemapTopic = SitemapArticle;
 
 const SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9";
 
@@ -38,28 +41,28 @@ export function hasNextPage(
   return nextPage < totalPages && nextPage < maxPages;
 }
 
-/** 一页公开文章列表；PageResponse 结构上满足它，测试可以用普通对象替身。 */
-export type SitemapPage = {
-  items: readonly SitemapArticle[];
+/** 一页公开内容列表；PageResponse 结构上满足它，测试可以用普通对象替身。 */
+export type SitemapPage<T extends SitemapArticle = SitemapArticle> = {
+  items: readonly T[];
   totalPages: number;
 };
 
 /**
- * 抓取 sitemap 需要的全部文章。
+ * 抓取 sitemap 需要的全部公开内容。
  *
  * 通过注入的 listPage 读取数据，本函数只决定翻页顺序与停止条件，
- * 因此分页上限可以完全不连网络地验证。
+ * 因此文章和专题共用分页上限，也可以完全不连网络地验证。
  */
-export async function collectSitemapArticles(
-  listPage: (page: number, size: number) => Promise<SitemapPage>,
+export async function collectSitemapArticles<T extends SitemapArticle>(
+  listPage: (page: number, size: number) => Promise<SitemapPage<T>>,
   maxPages: number = MAX_PAGES,
   concurrency: number = SITEMAP_FETCH_CONCURRENCY,
-): Promise<SitemapArticle[]> {
+): Promise<T[]> {
   const firstPage = await listPage(0, SITEMAP_PAGE_SIZE);
   let pageCount = hasNextPage(0, firstPage.totalPages, maxPages)
     ? Math.min(firstPage.totalPages, maxPages)
     : 1;
-  const pages: SitemapPage[] = new Array(pageCount);
+  const pages: SitemapPage<T>[] = new Array(pageCount);
   pages[0] = firstPage;
   let nextPage = 1;
   let stopped = false;
@@ -147,10 +150,14 @@ export function buildRobotsTxt(baseUrl: string): string {
  * baseUrl 为空（站点未配置 sitePublicBaseUrl）时返回空 urlset：
  * 没有可用的公开基址就无法拼出正确的绝对地址，宁可不输出条目。
  *
- * 首页条目不带 lastmod：构建时间不是内容新鲜度；文章条目的 lastmod 只取
- * publishedAt。文章路径与 canonical、卡片链接共用 articlePath，slug 编码一致。
+ * 首页条目不带 lastmod：构建时间不是内容新鲜度；文章与专题条目的 lastmod
+ * 只取 publishedAt。路径与 canonical、卡片链接共用 articlePath/topicPath。
  */
-export function buildSitemap(baseUrl: string, articles: readonly SitemapArticle[]): string {
+export function buildSitemap(
+  baseUrl: string,
+  articles: readonly SitemapArticle[],
+  topics: readonly SitemapTopic[] = [],
+): string {
   const base = withoutTrailingSlashes(baseUrl);
   const entries: string[] = [];
 
@@ -158,6 +165,9 @@ export function buildSitemap(baseUrl: string, articles: readonly SitemapArticle[
     entries.push(urlEntry(base));
     for (const article of articles) {
       entries.push(urlEntry(joinUrl(base, articlePath(article.slug)), article.publishedAt));
+    }
+    for (const topic of topics) {
+      entries.push(urlEntry(joinUrl(base, topicPath(topic.slug)), topic.publishedAt));
     }
   }
 

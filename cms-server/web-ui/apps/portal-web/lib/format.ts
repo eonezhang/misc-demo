@@ -24,3 +24,8 @@ export function formatPublishedAt(
 export function articlePath(slug: string): string {
   return `/articles/${encodeURIComponent(slug)}`;
 }
+
+/** 专题详情与 sitemap、canonical 共用的站内路径。 */
+export function topicPath(slug: string): string {
+  return `/topics/${encodeURIComponent(slug)}`;
+}

@@ -71,6 +71,34 @@ _Avoid_: paywall, premium, visibility
 贴在文章上的主题标记，用于站点前台的归类与检索。
 _Avoid_: label, category
 
+**Topic**:
+站点内一个拥有独立永久链接的页面；其线上状态与编辑审核状态分离，公开内容来自当前 PublishedTopicVersion。
+_Avoid_: tag, column, article collection, homepage layout
+
+**TopicRevision**:
+专题某一轮编辑与审核的完整页面记录；同一时间至多一份活动 TopicRevision，待审时不可编辑，修改不会自动改变线上页面。
+_Avoid_: live page, draft status
+
+**PublishedTopicVersion**:
+一次审核通过时冻结并在发布时生效的专题线上页面；后续编辑不影响它。
+_Avoid_: revision pointer, live draft
+
+**ContentBlock**:
+专题中具有稳定定位标识的一类受约束内容块，可为主视觉、富文本、媒体、文章列表、推广卡或行动按钮组。
+_Avoid_: widget, arbitrary HTML, nested layout
+
+**Section**:
+专题中按单栏或双栏容纳至多两个 ContentBlock 的有序布局单元；Section 不可嵌套。
+_Avoid_: column, free canvas, container tree
+
+**TopicLink**:
+专题内经允许规则校验的站内文章、站内专题、外部网页或页内锚点跳转。
+_Avoid_: action script, arbitrary URL
+
+**PromotionCard**:
+专题内由运营维护的标题、图片、说明、可选展示价格文案与跳转，不代表实时商品信息。
+_Avoid_: product, price quote, inventory
+
 **Column**:
 站点结构中的一个栏目/频道，是文章在站点信息架构中的归属位置；每篇文章恰好归属一个栏目，栏目树最多两层。
 _Avoid_: section, channel, category
@@ -132,6 +160,8 @@ _Avoid_: inbox, worklist, pending list
 **ReviewRecord**:
 一次审核或发布流程动作的留痕：关联哪一份 Revision、谁在何时操作、结论（认可、打回、撤回、发布、预约作废）、理由、发布场景，以及被审那次提交的说明快照。只增不改；不保证永久保存当时的差异展示。
 _Avoid_: comment, note, log
+
+专题相关流程沿用 Article 的 PublicationState、ReviewState、ScheduledPublication、Withdraw、Review Queue 与 ReviewRecord 含义；TopicRevision 与 PublishedTopicVersion 区分专题的编辑记录和线上页面。
 
 **SiteConfigChange**:
 一次站点配置变更的留痕：哪个键、旧值、新值、谁改的、何时。只增不改。

@@ -45,6 +45,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/articles', label: '文章管理', icon: FileText, requires: { anyPermission: ['article:create', 'article:readAny'] } },
       { to: '/reviews', label: '文章审核', icon: CheckSquare, requires: { anyPermission: ['article:approve', 'article:reject'] } },
+      { to: '/topics', label: '专题管理', icon: LayoutTemplate, requires: { anyPermission: ['topic:create', 'topic:readAny'] } },
+      { to: '/topic-reviews', label: '专题审核', icon: CheckSquare, requires: { anyPermission: ['topic:approve', 'topic:reject'] } },
       { to: '/media', label: '媒体库', icon: Image, requires: { anyPermission: ['media:upload', 'media:readAny'] } },
       { to: '/columns', label: '栏目管理', icon: FolderTree, requires: { anyPermission: ['column:manage'] } },
       { to: '/tags', label: '分类与标签', icon: Tags, requires: { anyPermission: ['tag:attach', 'tag:rename'] } },

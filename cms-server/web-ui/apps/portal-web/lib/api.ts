@@ -13,6 +13,8 @@ import type {
   PublicArticleSummary,
   PublicHomepageResponse,
   PublicSiteConfigResponse,
+  PublicTopicSummary,
+  PublicTopicView,
 } from "@/lib/types";
 import { withoutTrailingSlashes } from "@/lib/url";
 
@@ -139,6 +141,25 @@ export function createPublicApi(options: PublicApiOptions) {
         ["site:" + siteCode],
       );
     },
+    getTopic(siteCode: string, slug: string): Promise<PublicTopicView> {
+      return readJson<PublicTopicView>(
+        sitePath(siteCode) + "/topics/" + encodeURIComponent(slug),
+        PAGE_REVALIDATE_SECONDS,
+        ["site:" + siteCode, "topic:" + siteCode + ":" + slug],
+      );
+    },
+
+    listTopics(
+      siteCode: string,
+      { page = 0, size = 20 }: { page?: number; size?: number } = {},
+    ): Promise<PageResponse<PublicTopicSummary>> {
+      const query = new URLSearchParams({ page: String(page), size: String(size) });
+      return readJson<PageResponse<PublicTopicSummary>>(
+        sitePath(siteCode) + "/topics?" + query.toString(),
+        SITEMAP_REVALIDATE_SECONDS,
+        ["site:" + siteCode],
+      );
+    },
   };
 }
 
@@ -180,4 +201,15 @@ export function listArticles(
   options?: { page?: number; size?: number },
 ): Promise<PageResponse<PublicArticleSummary>> {
   return applicationClient().listArticles(siteCode, options);
+}
+
+export function getTopic(siteCode: string, slug: string): Promise<PublicTopicView> {
+  return applicationClient().getTopic(siteCode, slug);
+}
+
+export function listTopics(
+  siteCode: string,
+  options?: { page?: number; size?: number },
+): Promise<PageResponse<PublicTopicSummary>> {
+  return applicationClient().listTopics(siteCode, options);
 }

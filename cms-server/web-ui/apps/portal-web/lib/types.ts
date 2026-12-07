@@ -92,6 +92,11 @@ export type PublicHomepageResponse = {
   modules: HomepageModule[];
 };
 
+export type { PublicTopicSummary, PublicTopicView } from '@cms/components';
+import type { PublicTopicView } from '@cms/components';
+
+export type TopicSeoView = PublicTopicView['seo'];
+
 export type PageResponse<T> = {
   items: T[];
   total: number;

@@ -47,16 +47,21 @@ class RolePermissionApiTest extends HttpApiSeamTest {
 			"article:create", "article:update", "article:submit", "article:withdrawSubmission",
 			"article:readAny", "tag:attach", "media:upload", "media:readAny",
 			"revision:readHistory", "reviewRecord:read",
-			"wechat:read", "wechat:sync", "wechat:import");
+			"wechat:read", "wechat:sync", "wechat:import",
+			"topic:create", "topic:update", "topic:submit", "topic:withdrawSubmission",
+			"topic:readAny", "topic:readHistory");
 	private static final List<String> AUDITOR_SEED = List.of(
 			"article:readAny", "article:approve", "article:reject", "article:withdraw",
 			"article:cancelScheduledPublication", "media:readAny", "revision:readHistory",
-			"reviewRecord:read", "wechat:read", "wechat:publish");
+			"reviewRecord:read", "wechat:read", "wechat:publish",
+			"topic:readAny", "topic:approve", "topic:reject", "topic:withdraw",
+			"topic:cancelScheduledPublication", "topic:readHistory");
 	private static final List<String> ADMIN_SEED = List.of(
 			"article:withdraw", "article:delete", "article:readAny", "column:manage",
 			"siteConfig:manage", "staffAccount:manage", "tag:rename", "tag:merge",
 			"tag:deactivate", "tag:delete", "media:delete", "media:upload", "reviewRecord:read",
-			"wechat:read", "wechat:sync", "wechat:publish", "wechat:import", "wechat:accountManage");
+			"wechat:read", "wechat:sync", "wechat:publish", "wechat:import", "wechat:accountManage",
+			"topic:readAny", "topic:delete", "topic:withdraw");
 
 	@Autowired
 	private PasswordHasher passwordHasher;

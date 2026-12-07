@@ -40,6 +40,15 @@ CMS_SUPER_ADMIN_PASSWORD='...' java --enable-preview -jar build/libs/cms-server-
 - 默认档与生产档都不记录请求正文、密码、密码散列或签名类机密。
   SQL 与参数绑定日志只允许出现在 `application-dev.yml`。
 
+## 专题公开读取与缓存
+
+- 公开数据从 `GET /api/public/sites/{siteCode}/topics/{slug}` 读取；`GET .../topics?page=&size=` 仅供 sitemap 等分页摘要使用。`portal-web` 的读者地址是站点域名下的 `/topics/{slug}`，`siteCode` 由部署时的 Host 路由识别，不出现在公开永久链接中。
+- 只有当前已上线、未软删专题的冻结版本可被公开读取；保存草稿、预览、提审和打回均不改变线上内容。公开详情找不到时返回 404，数据库、媒体或正文组装失败按系统错误处理，不能当成空专题。
+- 管理端两种 `.../preview` 都要求 Staff Session 和本站权限，并返回 `Cache-Control: no-store`、`X-Robots-Tag: noindex, nofollow`。预览不会写入 Revision、进入 sitemap 或增加文章 ViewCount，不能将预览响应或后台 URL 当作读者公开链接。
+- 后端按 `siteId + slug` 缓存冻结版本，发布、撤回与软删在本进程事务提交后失效；`configurationTtl` 仍是该缓存的兜底有效期。多实例部署没有跨节点主动失效，节点缓存窗口是首版接受的限制。
+- `portal-web` 专题详情使用 `revalidate=300`，请求标签为 `site:{siteCode}` 与 `topic:{siteCode}:{slug}`；sitemap 使用 `revalidate=600`，分页收录已上线专题。首版没有主动 ISR 回调，发布、再发布或撤回后，前端页面与 sitemap 可分别保留旧结果至相应缓存窗口，排障时不要把这段延迟误判成发布失败。
+- 专题的 canonical、Open Graph 与 JSON-LD 依赖站点的 `sitePublicBaseUrl`；未配置公开基址时 sitemap 输出空 `urlset`，不会猜测生产域名。专题上线后不可修改 slug，复制专题必须重新分配 slug 并走独立审核发布流程。
+
 ## 搜索引擎提交
 
 文章立即发布、预约到点和撤回都会在原数据库事务中写入

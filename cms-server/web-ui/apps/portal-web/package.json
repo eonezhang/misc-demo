@@ -8,10 +8,12 @@
     "build": "next build",
     "start": "next start -p 3000",
     "test": "node --import ../../scripts/ts-test-loader.mjs --test tests/*.test.ts",
+    "test:react": "vitest run tests/topic.test.tsx",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --ignore-pattern .next ."
   },
   "dependencies": {
+    "@cms/components": "workspace:*",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "lucide-react": "catalog:",
@@ -25,6 +27,8 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "vitest": "catalog:",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:"

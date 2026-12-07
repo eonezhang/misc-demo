@@ -65,6 +65,18 @@ public interface MediaAssetJpaRepository
 			             or p.body_html ~ :srcPattern
 			             or p.body_html ~ :posterPattern )
 			   )
+			   and not exists (
+			       select 1 from topic_media_reference r
+			         join topic_revision tr on r.owner_type = 'REVISION' and tr.id = r.owner_id
+			         join topic t on t.id = tr.topic_id and t.deleted_at is null
+			        where r.site_id = :siteId and r.media_id = :mediaId
+			   )
+			   and not exists (
+			       select 1 from topic_media_reference r
+			         join published_topic_version pv on r.owner_type = 'PUBLISHED_VERSION' and pv.id = r.owner_id
+			         join topic t on t.id = pv.topic_id and t.deleted_at is null
+			        where r.site_id = :siteId and r.media_id = :mediaId
+			   )
 			""", nativeQuery = true)
 	int softDeleteIfUnreferenced(@Param("siteId") Long siteId, @Param("mediaId") Long mediaId,
 			@Param("deletedAt") Instant deletedAt, @Param("srcPattern") String srcPattern,

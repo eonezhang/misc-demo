@@ -7,6 +7,9 @@ const DashboardPage = lazy(() => import('../pages/dashboard').then(m => ({ defau
 const ArticlesPage = lazy(() => import('../pages/articles').then(m => ({ default: m.ArticlesPage })));
 const ArticleEditorPage = lazy(() => import('../pages/article-editor').then(m => ({ default: m.ArticleEditorPage })));
 const ReviewQueuePage = lazy(() => import('../pages/review-queue').then(m => ({ default: m.ReviewQueuePage })));
+const TopicsPage = lazy(() => import('../pages/topics').then(m => ({ default: m.TopicsPage })));
+const TopicEditorPage = lazy(() => import('../pages/topic-editor').then(m => ({ default: m.TopicEditorPage })));
+const TopicReviewsPage = lazy(() => import('../pages/topic-reviews').then(m => ({ default: m.TopicReviewsPage })));
 const MediaLibraryPage = lazy(() => import('../pages/media-library').then(m => ({ default: m.MediaLibraryPage })));
 const ColumnsPage = lazy(() => import('../pages/columns').then(m => ({ default: m.ColumnsPage })));
 const TagsPage = lazy(() => import('../pages/tags').then(m => ({ default: m.TagsPage })));
@@ -36,6 +39,10 @@ export const App: React.FC = () => {
           <Route path="articles/new" element={<ArticleEditorPage />} />
           <Route path="articles/:id/edit" element={<ArticleEditorPage />} />
           <Route path="reviews" element={<ReviewQueuePage />} />
+          <Route path="topics" element={<TopicsPage />} />
+          <Route path="topics/new" element={<TopicEditorPage />} />
+          <Route path="topics/:id/edit" element={<TopicEditorPage />} />
+          <Route path="topic-reviews" element={<TopicReviewsPage />} />
           <Route path="media" element={<MediaLibraryPage />} />
           <Route path="columns" element={<ColumnsPage />} />
           <Route path="tags" element={<TagsPage />} />

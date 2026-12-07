@@ -1,4 +1,4 @@
-import { listArticles } from "@/lib/api";
+import { listArticles, listTopics } from "@/lib/api";
 import {
   configuredBaseUrl,
   isKnownSite,
@@ -39,11 +39,12 @@ export async function GET(_request: Request, { params }: SitemapRouteContext): P
     });
   }
 
-  const articles = await collectSitemapArticles((page, size) =>
-    listArticles(siteCode, { page, size }),
-  );
+  const [articles, topics] = await Promise.all([
+    collectSitemapArticles((page, size) => listArticles(siteCode, { page, size })),
+    collectSitemapArticles((page, size) => listTopics(siteCode, { page, size })),
+  ]);
 
-  return new Response(buildSitemap(baseUrl, articles), {
+  return new Response(buildSitemap(baseUrl, articles, topics), {
     headers: { "content-type": XML_CONTENT_TYPE },
   });
 }

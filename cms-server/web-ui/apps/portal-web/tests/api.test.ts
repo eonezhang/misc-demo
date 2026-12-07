@@ -79,6 +79,31 @@ test("listArticles pages with the sitemap cache window", async () => {
   assert.deepEqual(calls[0]?.init.next?.tags, ["site:huatian"]);
 });
 
+test("getTopic encodes the slug and tags the request by site and topic", async () => {
+  const { calls, fetchImpl } = recordingFetch({ slug: "spring launch" });
+
+  await createPublicApi({ baseUrl: BASE_URL, fetchImpl }).getTopic("huatian", "spring launch");
+
+  assert.equal(calls[0]?.url, "http://api.test/api/public/sites/huatian/topics/spring%20launch");
+  assert.equal(calls[0]?.init.next?.revalidate, 300);
+  assert.deepEqual(calls[0]?.init.next?.tags, ["site:huatian", "topic:huatian:spring launch"]);
+});
+
+test("listTopics pages with the sitemap cache window", async () => {
+  const page = { items: [], total: 120, page: 2, size: 50, totalPages: 3 };
+  const { calls, fetchImpl } = recordingFetch(page);
+
+  const result = await createPublicApi({ baseUrl: BASE_URL, fetchImpl }).listTopics("huatian", {
+    page: 2,
+    size: 50,
+  });
+
+  assert.deepEqual(result, page);
+  assert.equal(calls[0]?.url, "http://api.test/api/public/sites/huatian/topics?page=2&size=50");
+  assert.equal(calls[0]?.init.next?.revalidate, 600);
+  assert.deepEqual(calls[0]?.init.next?.tags, ["site:huatian"]);
+});
+
 test("a 404 response becomes a PublicApiError reported as not found", async () => {
   const { calls, fetchImpl } = recordingFetch({ message: "missing" }, 404);
 

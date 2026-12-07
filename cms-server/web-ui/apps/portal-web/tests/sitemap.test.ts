@@ -9,12 +9,15 @@ import {
   hasNextPage,
   MAX_PAGES,
   type SitemapArticle,
+  type SitemapTopic,
 } from "@/lib/sitemap";
 
 const ARTICLE_PUBLISHED_AT = "2026-01-02T03:04:05Z";
 
 test("an empty base URL yields a urlset with no URLs", () => {
-  const xml = buildSitemap("", [{ slug: "spring", publishedAt: ARTICLE_PUBLISHED_AT }]);
+  const xml = buildSitemap("", [{ slug: "spring", publishedAt: ARTICLE_PUBLISHED_AT }], [
+    { slug: "campaign", publishedAt: "2026-02-03T04:05:06Z" },
+  ]);
 
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
@@ -44,6 +47,52 @@ test("a configured base URL yields the homepage first, then one encoded URL per 
     "<loc>https://huatian.example.test/articles/spring%20launch</loc>",
   );
   assert.ok(homepage >= 0 && firstArticle > homepage);
+});
+
+test("published topics follow articles with encoded URLs and publishedAt as lastmod", () => {
+  const topics: SitemapTopic[] = [
+    { slug: "spring launch", publishedAt: "2026-02-03T04:05:06Z" },
+    { slug: "a/b&c", publishedAt: "2026-03-04T05:06:07Z" },
+  ];
+  const xml = buildSitemap("https://huatian.example.test/", [
+    { slug: "story", publishedAt: ARTICLE_PUBLISHED_AT },
+  ], topics);
+
+  assert.ok(xml.includes("<loc>https://huatian.example.test/topics/spring%20launch</loc><lastmod>2026-02-03T04:05:06Z</lastmod>"));
+  assert.ok(xml.includes("<loc>https://huatian.example.test/topics/a%2Fb%26c</loc><lastmod>2026-03-04T05:06:07Z</lastmod>"));
+  const lastArticle = xml.indexOf("<loc>https://huatian.example.test/articles/story</loc>");
+  const firstTopic = xml.indexOf("<loc>https://huatian.example.test/topics/spring%20launch</loc>");
+  assert.ok(lastArticle >= 0 && firstTopic > lastArticle);
+});
+
+test("the shared sitemap collector preserves topic page order and concurrency bounds", async () => {
+  let active = 0;
+  let maxActive = 0;
+  const topics = await collectSitemapArticles<SitemapTopic>(
+    async (page) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise<void>((resolve) => setTimeout(resolve, page === 0 ? 0 : 5));
+      active -= 1;
+      return { items: [{ slug: `topic-${page}`, publishedAt: ARTICLE_PUBLISHED_AT }], totalPages: 3 };
+    },
+    10,
+    2,
+  );
+
+  assert.equal(maxActive, 2);
+  assert.deepEqual(topics.map((topic) => topic.slug), ["topic-0", "topic-1", "topic-2"]);
+});
+
+test("a failed topic page is not converted into an empty sitemap", async () => {
+  const failure = new Error("topic list unavailable");
+  await assert.rejects(
+    collectSitemapArticles<SitemapTopic>(async (page) => {
+      if (page === 1) throw failure;
+      return { items: [{ slug: `topic-${page}`, publishedAt: ARTICLE_PUBLISHED_AT }], totalPages: 2 };
+    }),
+    failure,
+  );
 });
 
 test("the homepage carries no lastmod so build time never claims freshness", () => {

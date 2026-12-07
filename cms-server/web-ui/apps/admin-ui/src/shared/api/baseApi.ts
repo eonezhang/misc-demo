@@ -51,6 +51,8 @@ export const baseApi = createApi({
   tagTypes: [
     'Identity',
     'Article',
+    'Topic',
+    'TopicReview',
     'ReviewRecord',
     'Media',
     'Column',

@@ -31,6 +31,6 @@ const publicBaseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = asyn
 export const baseApi = createApi({
   reducerPath: 'publicApi',
   baseQuery: publicBaseQuery,
-  tagTypes: ['PublicSite', 'PublicArticle', 'PublicHomepage'],
+  tagTypes: ['PublicSite', 'PublicArticle', 'PublicHomepage', 'PublicTopic'],
   endpoints: () => ({}),
 });

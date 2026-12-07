@@ -14,6 +14,7 @@ const ArchivePage = lazy(() => import('../pages/archive').then(m => ({ default: 
 const SearchPage = lazy(() => import('../pages/search').then(m => ({ default: m.SearchPage })));
 const AuthorPage = lazy(() => import('../pages/author').then(m => ({ default: m.AuthorPage })));
 const ArticleDetailPage = lazy(() => import('../pages/article-detail').then(m => ({ default: m.ArticleDetailPage })));
+const TopicDetailPage = lazy(() => import('../pages/topic-detail').then(m => ({ default: m.TopicDetailPage })));
 const ArticlesPage = lazy(() => import('../pages/articles').then(m => ({ default: m.ArticlesPage })));
 const AboutPage = lazy(() => import('../pages/about').then(m => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('../pages/contact').then(m => ({ default: m.ContactPage })));
@@ -44,6 +45,7 @@ export const App: React.FC = () => {
               <Route path="author/:id" element={<AuthorPage />} />
               <Route path="articles" element={<ArticlesPage />} />
               <Route path="articles/:slug" element={<ArticleDetailPage />} />
+              <Route path="topics/:slug" element={<TopicDetailPage />} />
               <Route path="about" element={<AboutPage />} />
               <Route path="contact" element={<ContactPage />} />
               <Route path="subscribe" element={<SubscribePage />} />

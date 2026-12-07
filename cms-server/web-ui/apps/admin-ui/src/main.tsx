@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { App } from './app/App';
 import { store } from './app/store';
 import { ErrorBoundary } from './shared/ui';
+import '@cms/components/topic.css';
 import './styles/index.css';
 
 async function bootstrap() {

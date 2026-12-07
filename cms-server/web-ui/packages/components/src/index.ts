@@ -1,3 +1,8 @@
+import './vite-env.d.ts';
+
+export { TopicRenderer } from './topic/TopicRenderer';
+export { topicBlockLabels } from './topic/topicBlockLabels';
+export type { PublicArticleCard, PublicTopicBlock, PublicTopicLink, PublicTopicMedia, PublicTopicSection, PublicTopicSummary, PublicTopicView, TopicBlockType, TopicLinkComponent } from './topic/model/types';
 export { cn } from './lib/cn';
 
 export {
