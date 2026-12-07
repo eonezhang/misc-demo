@@ -1,10 +1,10 @@
 package cn.tripcrm.cms.server.staff;
 
 import cn.tripcrm.cms.server.common.error.BusinessException;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import cn.tripcrm.cms.server.staff.domain.PlatformRole;
-import cn.tripcrm.cms.server.staff.domain.SiteRolePermissions;
-import cn.tripcrm.cms.server.staff.domain.StaffErrorCode;
+import cn.tripcrm.cms.server.rbac.domain.SiteRolePermissions;
+import cn.tripcrm.cms.server.rbac.domain.error.RbacErrorCode;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -25,7 +25,7 @@ class SiteRolePermissionConstraintTest {
 			assertThatThrownBy(() -> SiteRolePermissions.of(Set.of(permission)))
 					.as(permission.code())
 					.isInstanceOfSatisfying(BusinessException.class, ex -> {
-						assertThat(ex.is(StaffErrorCode.INVALID_ROLE_PERMISSIONS)).isTrue();
+						assertThat(ex.is(RbacErrorCode.INVALID_ROLE_PERMISSIONS)).isTrue();
 						assertThat(ex.fieldViolations().getFirst().ruleCode())
 								.isEqualTo("PLATFORM_PERMISSION_NOT_GRANTABLE");
 					});
@@ -45,5 +45,13 @@ class SiteRolePermissionConstraintTest {
 	@Test
 	void anEmptyPermissionSetIsAValidSiteRolePermissionSet() {
 		assertThat(SiteRolePermissions.of(Set.of()).permissions()).isEmpty();
+	}
+
+	@Test
+	void roleManagementIsGrantableToSiteRoles() {
+		assertThat(Permission.byCode("role:manage")).contains(Permission.ROLE_MANAGE);
+		assertThat(SiteRolePermissions.of(Set.of(Permission.ROLE_MANAGE)).permissions())
+				.containsExactly(Permission.ROLE_MANAGE);
+		assertThat(Permission.platformExclusivePermissions()).doesNotContain(Permission.ROLE_MANAGE);
 	}
 }

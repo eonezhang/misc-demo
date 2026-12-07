@@ -1,8 +1,8 @@
-# 公众号 stub 只在测试档出现：本地 HttpServer 固定在 38081，避免在 @DynamicPropertySource
-# 里引入第二个 Spring 测试上下文（并行套件下上下文越多越容易触发隔离扩展的竞态）。
+# 公众号 stub 只在测试档出现：本地 HttpServer 固定在 28081（临时端口范围之外），
+# 避免在 @DynamicPropertySource 里引入第二个 Spring 测试上下文（并行套件下上下文越多越容易触发隔离扩展的竞态）。
 cms:
   wechat:
-    api-base-url: http://127.0.0.1:38081
+    api-base-url: http://127.0.0.1:28081
     polling-enabled: false
     accounts:
       wx-import-site:

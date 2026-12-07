@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.staff.domain;
 
+import cn.tripcrm.cms.server.rbac.domain.Permission;
+
 import java.util.Set;
 
 /** 站点之外的平台级角色（ADR-0004）。它不参与站点内 Role 体系。 */

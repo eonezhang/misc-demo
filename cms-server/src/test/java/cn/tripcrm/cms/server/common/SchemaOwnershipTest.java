@@ -9,6 +9,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -21,8 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SchemaOwnershipTest extends HttpApiSeamTest {
 
-	private static final Pattern CREATE_TABLE =
-			Pattern.compile("create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?([a-z_][a-z0-9_]*)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern TABLE_DDL = Pattern.compile(
+			"(create|drop)\\s+table\\s+(?:if\\s+(?:not\\s+)?exists\\s+)?([a-z_][a-z0-9_]*)",
+			Pattern.CASE_INSENSITIVE);
 
 	@Autowired
 	private Environment environment;
@@ -61,12 +64,20 @@ class SchemaOwnershipTest extends HttpApiSeamTest {
 	private Set<String> tablesDeclaredByMigrations() throws IOException {
 		Resource[] migrations = new PathMatchingResourcePatternResolver()
 				.getResources("classpath*:db/migration/*.sql");
+		Arrays.sort(migrations, Comparator.comparingInt(migration -> {
+			String filename = migration.getFilename();
+			return Integer.parseInt(filename.substring(1, filename.indexOf("__")));
+		}));
 		Set<String> tables = new LinkedHashSet<>();
 		for (Resource migration : migrations) {
 			String sql = new String(migration.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-			Matcher matcher = CREATE_TABLE.matcher(sql);
+			Matcher matcher = TABLE_DDL.matcher(sql);
 			while (matcher.find()) {
-				tables.add(matcher.group(1));
+				if (matcher.group(1).equalsIgnoreCase("create")) {
+					tables.add(matcher.group(2));
+				} else {
+					tables.remove(matcher.group(2));
+				}
 			}
 		}
 		return tables;

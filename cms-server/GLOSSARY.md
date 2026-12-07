@@ -15,19 +15,19 @@ _Avoid_: user, site manager, site admin, 管理员账号
 _Avoid_: tenant, blog, portal, organization
 
 **SiteMembership**:
-一个后台账号与一个站点之间的关系，携带该账号在这个站点上的角色；同一个人可以在不同站点是编辑、也可以是审核。
+一个后台账号与一个站点之间的关系；该账号可以在这个站点拥有零个或多个角色，也可以在不同站点拥有不同角色。
 _Avoid_: member, assignment, grant
 
 **SuperAdmin**:
-不属于任何站点的平台级账号，负责创建站点、创建账号并把账号纳入站点、以及编辑全局的角色到权限映射。
+不属于任何站点的平台级账号，负责创建站点、创建账号并把账号纳入站点，也可管理站点角色和恢复站点权限。
 _Avoid_: root, sysadmin, owner
 
 **Role**:
-在某个站点内生效的一组权限命名，站点内角色内置三种：EDITOR、AUDITOR、ADMIN。
+在某个站点内生效的一组权限的命名；每个站点拥有内置角色 EDITOR、AUDITOR、ADMIN，也可以拥有自定义角色。
 _Avoid_: permission, authority, group
 
 **Permission**:
-系统中可被授予的最小操作单位（如提审、审核、撤回、维护配置）；Role 是 Permission 的集合，判定只看 Permission。
+系统中可被授予的最小操作单位（如提审、审核、撤回、维护配置）；账号在站点内的有效权限是其本站角色权限的并集。
 _Avoid_: privilege, right, action
 
 **Visitor**:

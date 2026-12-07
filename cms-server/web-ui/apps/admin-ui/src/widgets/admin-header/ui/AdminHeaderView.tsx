@@ -28,6 +28,7 @@ const PAGE_LABELS: Record<string, string> = {
   '/homepage-layout': '首页编排',
   '/site-config': '系统设置',
   '/site-members': '用户管理',
+  '/site-roles': '站点角色',
   '/platform/sites': '站点管理',
   '/platform/staff': '用户管理',
   '/platform/roles': '角色与权限',

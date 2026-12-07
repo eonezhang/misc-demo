@@ -10,7 +10,7 @@ import cn.tripcrm.cms.server.wechat.application.support.WechatArticleGuard;
 import cn.tripcrm.cms.server.wechat.application.support.WechatViewAssembler;
 
 import cn.tripcrm.cms.server.common.error.BusinessException;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import cn.tripcrm.cms.server.wechat.domain.error.WechatErrorCode;
 import cn.tripcrm.cms.server.wechat.domain.WechatImport;
 import cn.tripcrm.cms.server.wechat.domain.repository.WechatImportRepository;

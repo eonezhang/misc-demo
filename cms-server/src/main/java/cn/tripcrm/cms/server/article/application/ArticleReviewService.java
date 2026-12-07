@@ -7,7 +7,7 @@ import cn.tripcrm.cms.server.article.domain.ReviewReason;
 import cn.tripcrm.cms.server.article.domain.ReviewRecordRepository;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import cn.tripcrm.cms.server.tag.domain.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

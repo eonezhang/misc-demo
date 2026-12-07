@@ -19,7 +19,6 @@ public interface SitePersistenceMapper {
 
 	SiteMembershipEntity toEntity(SiteMembership membership);
 
-	@Mapping(target = "withRole", ignore = true)
 	SiteMembership toDomain(SiteMembershipEntity entity);
 
 	@Mapping(target = "id", ignore = true)

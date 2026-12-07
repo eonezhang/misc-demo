@@ -7,7 +7,7 @@ import cn.tripcrm.cms.server.media.domain.MediaAssetRepository;
 import cn.tripcrm.cms.server.media.domain.MediaErrorCode;
 import cn.tripcrm.cms.server.media.domain.MediaStorage;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;

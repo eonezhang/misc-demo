@@ -22,7 +22,7 @@ export interface NavItem {
   icon: LucideIcon;
   // 仅当路径完全相等时高亮（默认按前缀匹配）
   exact?: boolean;
-  requires?: { anyPermission?: string[]; superAdmin?: boolean };
+  requires?: { anyPermission?: string[]; superAdmin?: boolean; allowSuperAdmin?: boolean };
 }
 
 export interface NavSection {
@@ -56,7 +56,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/homepage-layout', label: '首页版式编排', icon: LayoutTemplate, requires: { anyPermission: ['siteConfig:manage'] } },
       { to: '/site-config', label: '站点参数配置', icon: Sliders, requires: { anyPermission: ['siteConfig:manage'] } },
-      { to: '/site-members', label: '本站成员权限', icon: Users, requires: { anyPermission: ['staffAccount:manage'] } },
+      { to: '/site-members', label: '本站成员权限', icon: Users, requires: { anyPermission: ['staffAccount:manage'], allowSuperAdmin: true } },
+      { to: '/site-roles', label: '站点角色', icon: KeyRound, requires: { anyPermission: ['role:manage'], allowSuperAdmin: true } },
       { to: '/wechat-account', label: '公众号管理', icon: MessageCircle, requires: { anyPermission: ['wechat:read'] } },
     ],
   },
@@ -66,7 +67,6 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { to: '/platform/sites', label: '站点管理', icon: Globe2, requires: { superAdmin: true } },
       { to: '/platform/staff', label: '全局员工账号', icon: ShieldCheck, requires: { superAdmin: true } },
-      { to: '/platform/roles', label: '角色权限矩阵', icon: KeyRound, requires: { superAdmin: true } },
       { to: '/platform/audit-logs', label: '安全审计日志', icon: FileClock, requires: { superAdmin: true } },
     ],
   },

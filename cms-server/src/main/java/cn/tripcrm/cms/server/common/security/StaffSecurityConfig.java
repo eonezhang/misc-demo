@@ -1,7 +1,7 @@
 package cn.tripcrm.cms.server.common.security;
 
 import cn.tripcrm.cms.server.common.interfaces.ProblemResponseWriter;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import cn.tripcrm.cms.server.common.config.CorsProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -92,9 +92,9 @@ public class StaffSecurityConfig {
 						.requestMatchers(HttpMethod.POST, "/api/admin/sites").hasAuthority(Permission.SITE_CREATE.code())
 						.requestMatchers(HttpMethod.PATCH, "/api/admin/sites/*")
 								.hasAuthority(Permission.SITE_DISABLE.code())
-						// 全局角色到权限映射、平台账号治理与平台审计只属于站点之外的 SUPER_ADMIN；
+						// 平台账号治理与平台审计只属于站点之外的 SUPER_ADMIN；
 						// 站点 ADMIN 没有这个平台独占权限。
-						.requestMatchers("/api/admin/roles/**", "/api/admin/staff-accounts/**",
+						.requestMatchers("/api/admin/staff-accounts/**",
 								"/api/admin/audit-logs")
 								.hasAuthority(Permission.SITE_MEMBERSHIP_MANAGE.code())
 						// 站点成员端点只要求登录：SUPER_ADMIN 与本站 ADMIN 的区分在应用层，

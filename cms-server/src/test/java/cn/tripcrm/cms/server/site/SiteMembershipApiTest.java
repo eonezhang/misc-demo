@@ -36,6 +36,13 @@ class SiteMembershipApiTest extends HttpApiSeamTest {
 		assertThat(assignedBody)
 				.containsEntry("username", EDITOR)
 				.containsEntry("role", "EDITOR");
+		assertThat(assignedBody.get("joinedAt")).isNotNull();
+		assertThat(jdbc.queryForObject("""
+				select count(*) from rbac_membership_role assignment
+				join rbac_role role on role.id = assignment.role_id
+				join site_membership membership on membership.id = assignment.membership_id
+				where membership.staff_account_id = ? and role.code = 'EDITOR'
+				""", Integer.class, accountId)).isEqualTo(1);
 
 		login(EDITOR);
 		assertThat(siteRoleOf(jsonOf(get("/api/admin/me")), NEWS)).containsEntry("role", "EDITOR");
@@ -44,6 +51,16 @@ class SiteMembershipApiTest extends HttpApiSeamTest {
 		assertThat(assign(NEWS, accountId, "AUDITOR").statusCode()).isEqualTo(200);
 		login(EDITOR);
 		assertThat(siteRoleOf(jsonOf(get("/api/admin/me")), NEWS)).containsEntry("role", "AUDITOR");
+	}
+
+	@Test
+	void platformSuperAdminCannotBeAddedAsASiteMember() throws IOException, InterruptedException {
+		createSite(NEWS);
+		long superAdminId = jdbc.queryForObject("select id from staff_account where username = ?", Long.class,
+				BOOTSTRAP_USERNAME);
+		assertThat(assign(NEWS, superAdminId, "ADMIN").statusCode()).isEqualTo(403);
+		assertThat(jdbc.queryForObject("select count(*) from site_membership where staff_account_id = ?",
+				Integer.class, superAdminId)).isZero();
 	}
 
 	@Test
@@ -79,7 +96,9 @@ class SiteMembershipApiTest extends HttpApiSeamTest {
 		assertThat(members).extracting(member -> member.get("username"))
 				.containsExactlyInAnyOrder(NEWS_ADMIN, EDITOR);
 
-		assertThat(assign(NEWS, editorId, "AUDITOR").statusCode()).isEqualTo(200);
+		assertThat(assign(NEWS, editorId, "AUDITOR").statusCode())
+				.as("站点 ADMIN 不能授予自身没有的审核权限")
+				.isEqualTo(403);
 		assertThat(assign(NEWS, travelEditorId, "EDITOR").statusCode())
 				.as("站点 ADMIN 只能调整本站已有成员，不能把别人拉进站点")
 				.isEqualTo(403);

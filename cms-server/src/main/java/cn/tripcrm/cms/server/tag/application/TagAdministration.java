@@ -7,7 +7,7 @@ import cn.tripcrm.cms.server.staff.application.StaffUsernameResolver;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import cn.tripcrm.cms.server.tag.domain.Tag;
 import cn.tripcrm.cms.server.tag.domain.TagErrorCode;
 import cn.tripcrm.cms.server.tag.domain.TagName;

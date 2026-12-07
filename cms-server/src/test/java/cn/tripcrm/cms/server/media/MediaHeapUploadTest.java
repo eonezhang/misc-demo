@@ -75,8 +75,9 @@ class MediaHeapUploadTest extends HttpApiSeamTest {
 		Long siteId = jdbc.queryForObject("select id from site where site_code = ?", Long.class, NEWS);
 		Long accountId = jdbc.queryForObject("select id from staff_account where username = ?", Long.class,
 				EDITOR);
-		jdbc.update("insert into site_membership (site_id, staff_account_id, role, created_at)"
-				+ " values (?, ?, 'EDITOR', now())", siteId, accountId);
+		jdbc.update("insert into site_membership (site_id, staff_account_id, created_at)"
+				+ " values (?, ?, now())", siteId, accountId);
+		seedMembershipRole(siteId, accountId, "EDITOR");
 		assertThat(postJson("/api/admin/login", loginBody(EDITOR, MEMBER_PASSWORD)).statusCode())
 				.isEqualTo(200);
 	}

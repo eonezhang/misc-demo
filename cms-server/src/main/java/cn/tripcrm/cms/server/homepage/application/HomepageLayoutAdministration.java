@@ -11,7 +11,7 @@ import cn.tripcrm.cms.server.homepage.domain.HomepageLayout;
 import cn.tripcrm.cms.server.homepage.domain.HomepageLayoutRepository;
 import cn.tripcrm.cms.server.homepage.domain.HomepageModule;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

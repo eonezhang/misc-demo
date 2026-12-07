@@ -11,7 +11,7 @@ import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigRepository;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
 import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

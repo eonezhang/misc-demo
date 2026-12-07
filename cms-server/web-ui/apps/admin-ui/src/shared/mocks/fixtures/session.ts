@@ -6,6 +6,7 @@ export function createMockStaffIdentity(overrides: Partial<StaffIdentity> = {}):
       siteCode: 'huatian',
       siteName: '花田',
       role: 'EDITOR',
+      roles: ['EDITOR'],
       permissions: ['article:create', 'article:update', 'article:submit'],
     },
   ];

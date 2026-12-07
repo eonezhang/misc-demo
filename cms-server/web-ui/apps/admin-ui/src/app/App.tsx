@@ -16,7 +16,7 @@ const SiteMembersPage = lazy(() => import('../pages/site-members').then(m => ({ 
 const WechatPage = lazy(() => import('../pages/wechat').then(m => ({ default: m.WechatPage })));
 const PlatformSitesPage = lazy(() => import('../pages/platform-sites').then(m => ({ default: m.PlatformSitesPage })));
 const PlatformStaffPage = lazy(() => import('../pages/platform-staff').then(m => ({ default: m.PlatformStaffPage })));
-const PlatformRolesPage = lazy(() => import('../pages/platform-roles').then(m => ({ default: m.PlatformRolesPage })));
+const SiteRolesPage = lazy(() => import('../pages/site-roles').then(m => ({ default: m.SiteRolesPage })));
 const PlatformAuditLogsPage = lazy(() =>
   import('../pages/platform-audit-logs').then(m => ({ default: m.PlatformAuditLogsPage }))
 );
@@ -42,12 +42,13 @@ export const App: React.FC = () => {
           <Route path="homepage-layout" element={<HomepageLayoutPage />} />
           <Route path="site-config" element={<SiteConfigPage />} />
           <Route path="site-members" element={<SiteMembersPage />} />
+          <Route path="site-roles" element={<SiteRolesPage />} />
           <Route path="wechat-account" element={<WechatPage />} />
 
           {/* Platform Level Governance */}
           <Route path="platform/sites" element={<PlatformSitesPage />} />
           <Route path="platform/staff" element={<PlatformStaffPage />} />
-          <Route path="platform/roles" element={<PlatformRolesPage />} />
+          <Route path="platform/roles" element={<Navigate to="/site-roles" replace />} />
           <Route path="platform/audit-logs" element={<PlatformAuditLogsPage />} />
         </Route>
 

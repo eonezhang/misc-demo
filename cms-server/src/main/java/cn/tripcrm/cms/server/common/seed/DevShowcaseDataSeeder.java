@@ -17,6 +17,8 @@ import cn.tripcrm.cms.server.media.domain.MediaAssetRepository;
 import cn.tripcrm.cms.server.media.domain.MediaStorage;
 import cn.tripcrm.cms.server.media.domain.MediaType;
 import cn.tripcrm.cms.server.media.domain.ThumbnailGenerator;
+import cn.tripcrm.cms.server.rbac.application.DefaultRoleInitialization;
+import cn.tripcrm.cms.server.site.application.SiteAdministration;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteConfigItem;
 import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
@@ -70,6 +72,8 @@ public class DevShowcaseDataSeeder {
 	public static final String SITE_NAME = "花田日和";
 
 	private final SiteRepository sites;
+	private final SiteAdministration siteAdministration;
+	private final DefaultRoleInitialization defaultRoles;
 	private final SiteConfigRepository configs;
 	private final ColumnRepository columns;
 	private final TagAdministration tagAdministration;
@@ -88,7 +92,8 @@ public class DevShowcaseDataSeeder {
 	private final HomepageLayoutAdministration homepageLayouts;
 	private final Clock clock;
 
-	public DevShowcaseDataSeeder(SiteRepository sites, SiteConfigRepository configs, ColumnRepository columns,
+	public DevShowcaseDataSeeder(SiteRepository sites, SiteAdministration siteAdministration, DefaultRoleInitialization defaultRoles,
+			SiteConfigRepository configs, ColumnRepository columns,
 			TagAdministration tagAdministration, MediaAssetRepository media, MediaStorage storage,
 			ThumbnailGenerator thumbnails, MediaAddressFactory addresses, MediaProperties mediaProperties,
 			StaffAccountRepository accounts, SiteMembershipRepository memberships,
@@ -97,6 +102,8 @@ public class DevShowcaseDataSeeder {
 			ArticlePublicationService articlePublication,
 			HomepageLayoutAdministration homepageLayouts, Clock clock) {
 		this.sites = sites;
+		this.siteAdministration = siteAdministration;
+		this.defaultRoles = defaultRoles;
 		this.configs = configs;
 		this.columns = columns;
 		this.tagAdministration = tagAdministration;
@@ -132,7 +139,7 @@ public class DevShowcaseDataSeeder {
 			return;
 		}
 
-		Site site = sites.save(Site.create(SITE_CODE, SITE_NAME, now));
+		Site site = siteAdministration.create(SITE_CODE, SITE_NAME);
 		writeConfigs(site, admin.id(), now);
 
 		ensureMember(site, admin, SiteRole.ADMIN, now);
@@ -154,8 +161,11 @@ public class DevShowcaseDataSeeder {
 	}
 
 	private void ensureMember(Site site, StaffAccount account, SiteRole role, Instant now) {
-		memberships.findBySiteAndStaffAccount(site.id(), account.id()).orElseGet(
-				() -> memberships.save(SiteMembership.create(site.id(), account.id(), role, now)));
+		memberships.findBySiteAndStaffAccount(site.id(), account.id()).orElseGet(() -> {
+			SiteMembership member = memberships.save(SiteMembership.create(site.id(), account.id(), now));
+			defaultRoles.initializeMember(site.id(), member.id(), role.name());
+			return member;
+		});
 	}
 
 	private void writeConfigs(Site site, Long actorId, Instant now) {

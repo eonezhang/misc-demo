@@ -1,0 +1,1 @@
+alter table staff_audit_log alter column detail type text;

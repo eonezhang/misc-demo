@@ -1,13 +1,12 @@
 package cn.tripcrm.cms.server.staff.application;
 
 import cn.tripcrm.cms.server.common.security.CurrentStaffAccount;
-import cn.tripcrm.cms.server.site.domain.RolePermissionRepository;
+import cn.tripcrm.cms.server.rbac.application.SitePermissionQuery;
+import cn.tripcrm.cms.server.rbac.application.SitePermissionQuery.SitePermissions;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteMembership;
 import cn.tripcrm.cms.server.site.domain.SiteMembershipRepository;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
-import cn.tripcrm.cms.server.site.domain.SiteRole;
-import cn.tripcrm.cms.server.staff.domain.Permission;
 import cn.tripcrm.cms.server.staff.domain.StaffAccount;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -16,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -27,10 +25,10 @@ public class StaffIdentityQuery {
 	private final CurrentStaffAccount currentStaffAccount;
 	private final SiteMembershipRepository memberships;
 	private final SiteRepository sites;
-	private final RolePermissionRepository rolePermissions;
+	private final SitePermissionQuery rolePermissions;
 
 	public StaffIdentityQuery(CurrentStaffAccount currentStaffAccount, SiteMembershipRepository memberships,
-			SiteRepository sites, RolePermissionRepository rolePermissions) {
+			SiteRepository sites, SitePermissionQuery rolePermissions) {
 		this.currentStaffAccount = currentStaffAccount;
 		this.memberships = memberships;
 		this.sites = sites;
@@ -43,15 +41,17 @@ public class StaffIdentityQuery {
 		List<SiteMembership> mine = memberships.findAllByStaffAccount(account.id());
 		Map<Long, Site> siteById = sites.findAllByIds(mine.stream().map(SiteMembership::siteId).distinct().toList())
 				.stream().collect(Collectors.toMap(Site::id, Function.identity()));
-		Map<SiteRole, Set<Permission>> permissionsByRole = rolePermissions.findAll();
 		List<StaffIdentity.SiteRoleIdentity> siteRoles = mine.stream()
 				.filter(membership -> siteById.containsKey(membership.siteId()))
-				.map(membership -> new StaffIdentity.SiteRoleIdentity(
-						siteById.get(membership.siteId()).siteCode(),
-						membership.role().name(),
-						permissionsByRole.getOrDefault(membership.role(), Set.of())))
+				.map(membership -> identityOf(siteById.get(membership.siteId()), account.id()))
 				.sorted(Comparator.comparing(StaffIdentity.SiteRoleIdentity::siteCode))
 				.toList();
 		return new StaffIdentity(account, siteRoles);
+	}
+
+	private StaffIdentity.SiteRoleIdentity identityOf(Site site, long accountId) {
+		SitePermissions permissions = rolePermissions.of(site.id(), accountId);
+		String role = permissions.roles().size() == 1 ? permissions.roles().getFirst() : null;
+		return new StaffIdentity.SiteRoleIdentity(site.siteCode(), role, permissions.roles(), permissions.permissions());
 	}
 }

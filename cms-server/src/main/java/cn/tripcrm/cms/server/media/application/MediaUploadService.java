@@ -12,7 +12,7 @@ import cn.tripcrm.cms.server.media.domain.MediaUploadLimits;
 import cn.tripcrm.cms.server.media.domain.OriginalFilename;
 import cn.tripcrm.cms.server.media.domain.ThumbnailGenerator;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;

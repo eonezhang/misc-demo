@@ -1,6 +1,7 @@
 export interface SiteRoleIdentity {
   siteCode: string;
-  role: string;
+  role: string | null;
+  roles: string[];
   permissions: string[];
   siteName?: string;
 }

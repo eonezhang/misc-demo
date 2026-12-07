@@ -60,3 +60,7 @@ build/
 .nx/
 coverage/
 var/
+
+# Scratch workspace: local E2E artifacts, session cookies, decompiled sources.
+# Never commit anything under here.
+.scratch/

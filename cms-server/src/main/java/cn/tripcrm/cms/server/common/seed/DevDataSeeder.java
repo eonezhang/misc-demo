@@ -15,6 +15,8 @@ import cn.tripcrm.cms.server.media.domain.MediaAssetRepository;
 import cn.tripcrm.cms.server.media.domain.MediaStorage;
 import cn.tripcrm.cms.server.media.domain.MediaType;
 import cn.tripcrm.cms.server.media.domain.ThumbnailGenerator;
+import cn.tripcrm.cms.server.rbac.application.DefaultRoleInitialization;
+import cn.tripcrm.cms.server.site.application.SiteAdministration;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteConfigItem;
 import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
@@ -65,6 +67,8 @@ public class DevDataSeeder {
 	private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
 
 	private final SiteRepository sites;
+	private final SiteAdministration siteAdministration;
+	private final DefaultRoleInitialization defaultRoles;
 	private final SiteConfigRepository configs;
 	private final ColumnRepository columns;
 	private final TagAdministration tagAdministration;
@@ -81,13 +85,16 @@ public class DevDataSeeder {
 	private final ArticleReviewService articleReview;
 	private final Clock clock;
 
-	public DevDataSeeder(SiteRepository sites, SiteConfigRepository configs, ColumnRepository columns,
+	public DevDataSeeder(SiteRepository sites, SiteAdministration siteAdministration, DefaultRoleInitialization defaultRoles,
+			SiteConfigRepository configs, ColumnRepository columns,
 			TagAdministration tagAdministration, MediaAssetRepository media, MediaStorage storage,
 			ThumbnailGenerator thumbnails, MediaAddressFactory addresses, MediaProperties mediaProperties,
 			StaffAccountRepository accounts, SiteMembershipRepository memberships,
 			PasswordHasher passwordHasher, ArticleAdministration articleAdministration,
 			ArticleSubmissionService articleSubmission, ArticleReviewService articleReview, Clock clock) {
 		this.sites = sites;
+		this.siteAdministration = siteAdministration;
+		this.defaultRoles = defaultRoles;
 		this.configs = configs;
 		this.columns = columns;
 		this.tagAdministration = tagAdministration;
@@ -121,7 +128,7 @@ public class DevDataSeeder {
 		int articleCount = 0;
 		int tagCount = 0;
 		for (DevDemoCatalog.SiteDefinition definition : definitions) {
-			Site site = sites.save(Site.create(definition.code(), definition.name(), now));
+			Site site = siteAdministration.create(definition.code(), definition.name());
 			writeConfig(site, definition, editor.id(), now);
 			ensureMember(site, editor, SiteRole.EDITOR, now);
 			ensureMember(site, auditor, SiteRole.AUDITOR, now);
@@ -147,8 +154,11 @@ public class DevDataSeeder {
 	}
 
 	private void ensureMember(Site site, StaffAccount account, SiteRole role, Instant now) {
-		memberships.findBySiteAndStaffAccount(site.id(), account.id()).orElseGet(
-				() -> memberships.save(SiteMembership.create(site.id(), account.id(), role, now)));
+		memberships.findBySiteAndStaffAccount(site.id(), account.id()).orElseGet(() -> {
+			SiteMembership member = memberships.save(SiteMembership.create(site.id(), account.id(), now));
+			defaultRoles.initializeMember(site.id(), member.id(), role.name());
+			return member;
+		});
 	}
 
 	private void writeConfig(Site site, DevDemoCatalog.SiteDefinition definition, Long actorId, Instant now) {

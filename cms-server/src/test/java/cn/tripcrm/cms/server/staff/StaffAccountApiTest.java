@@ -261,8 +261,9 @@ class StaffAccountApiTest extends HttpApiSeamTest {
 				.encode(MEMBER_PASSWORD));
 		Long siteId = jdbc.queryForObject("select id from site where site_code = ?", Long.class, SITE_CODE);
 		Long accountId = jdbc.queryForObject("select id from staff_account where username = ?", Long.class, username);
-		jdbc.update("insert into site_membership (site_id, staff_account_id, role, created_at)"
-				+ " values (?, ?, ?, now())", siteId, accountId, role);
+		jdbc.update("insert into site_membership (site_id, staff_account_id, created_at)"
+				+ " values (?, ?, now())", siteId, accountId);
+		seedMembershipRole(siteId, accountId, role);
 	}
 
 	private void loginAsSuperAdmin() throws IOException, InterruptedException {

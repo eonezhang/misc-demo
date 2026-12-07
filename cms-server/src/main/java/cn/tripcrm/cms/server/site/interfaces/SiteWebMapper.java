@@ -9,16 +9,14 @@ import cn.tripcrm.cms.server.site.domain.SiteConfigKey;
 import cn.tripcrm.cms.server.site.domain.SiteConfigValue;
 import cn.tripcrm.cms.server.site.interfaces.dto.PublicSiteConfigResponse;
 import cn.tripcrm.cms.server.site.interfaces.dto.PublicSiteResponse;
-import cn.tripcrm.cms.server.site.interfaces.dto.RolePermissionResponse;
 import cn.tripcrm.cms.server.site.interfaces.dto.SiteConfigChangeResponse;
 import cn.tripcrm.cms.server.site.interfaces.dto.SiteConfigItemResponse;
 import cn.tripcrm.cms.server.site.interfaces.dto.SiteConfigResponse;
 import cn.tripcrm.cms.server.site.interfaces.dto.SiteMemberResponse;
 import cn.tripcrm.cms.server.site.interfaces.dto.SiteResponse;
 import cn.tripcrm.cms.server.site.interfaces.dto.SiteRoleIdentityResponse;
-import cn.tripcrm.cms.server.staff.application.RolePermissionView;
 import cn.tripcrm.cms.server.staff.application.StaffIdentity;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -38,8 +36,6 @@ public interface SiteWebMapper {
 	PublicSiteResponse toPublicResponse(Site site);
 
 	SiteMemberResponse toMemberResponse(SiteMemberView view);
-
-	RolePermissionResponse toRoleResponse(RolePermissionView view);
 
 	SiteRoleIdentityResponse toRoleIdentityResponse(StaffIdentity.SiteRoleIdentity identity);
 

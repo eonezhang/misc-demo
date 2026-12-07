@@ -35,7 +35,9 @@ class WechatApiTest extends HttpApiSeamTest {
 	private static final String MEMBER_PASSWORD = "MemberPassword123";
 	private static final String IMPORT_SITE = "wx-import-site";
 	private static final String MEDIA_ID = "MEDIA-00000001";
-	private static final int STUB_PORT = 38081;
+	// 必须落在系统临时端口范围（/proc/sys/net/ipv4/ip_local_port_range）之外，
+	// 否则并行测试的出站连接可能瞬时占用该端口，导致 stub 绑定随机失败。
+	private static final int STUB_PORT = 28081;
 	private static final HttpServer SERVER;
 	private static final byte[] PNG;
 	/** 公众号草稿列表里的 update_time；测试可推进它来模拟公众号后台被修改。 */
@@ -478,8 +480,9 @@ class WechatApiTest extends HttpApiSeamTest {
 		Long siteId = jdbc.queryForObject("select id from site where site_code = ?", Long.class, siteCode);
 		Long accountId = jdbc.queryForObject("select id from staff_account where username = ?", Long.class,
 				username);
-		jdbc.update("insert into site_membership (site_id, staff_account_id, role, created_at)"
-				+ " values (?, ?, ?, now())", siteId, accountId, role);
+		jdbc.update("insert into site_membership (site_id, staff_account_id, created_at)"
+				+ " values (?, ?, now())", siteId, accountId);
+		seedMembershipRole(siteId, accountId, role);
 	}
 
 	private void login(String username) throws IOException, InterruptedException {

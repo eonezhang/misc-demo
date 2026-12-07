@@ -18,7 +18,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, collapsed, onR
   const sections = useMemo(() => {
     const canSee = ({ requires }: NavItem) =>
       (!requires?.superAdmin || isSuperAdmin) &&
-      (!requires?.anyPermission || requires.anyPermission.some(hasPermission));
+      (!requires?.anyPermission || (requires.allowSuperAdmin && isSuperAdmin) || requires.anyPermission.some(hasPermission));
     return NAV_SECTIONS.map(section => ({ ...section, items: section.items.filter(canSee) })).filter(
       section => section.items.length > 0
     );

@@ -2,13 +2,13 @@ package cn.tripcrm.cms.server.common.security;
 
 import cn.tripcrm.cms.server.common.error.BusinessException;
 import cn.tripcrm.cms.server.common.error.CommonErrorCode;
-import cn.tripcrm.cms.server.site.domain.RolePermissionRepository;
+import cn.tripcrm.cms.server.rbac.application.SitePermissionQuery;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.site.domain.SiteMembership;
 import cn.tripcrm.cms.server.site.domain.SiteMembershipRepository;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
@@ -23,10 +23,10 @@ public class SiteContextAuthorizer {
 
 	private final SiteRepository sites;
 	private final SiteMembershipRepository memberships;
-	private final RolePermissionRepository rolePermissions;
+	private final SitePermissionQuery rolePermissions;
 
 	public SiteContextAuthorizer(SiteRepository sites, SiteMembershipRepository memberships,
-			RolePermissionRepository rolePermissions) {
+			SitePermissionQuery rolePermissions) {
 		this.sites = sites;
 		this.memberships = memberships;
 		this.rolePermissions = rolePermissions;
@@ -42,8 +42,8 @@ public class SiteContextAuthorizer {
 	/** 要求本站成员且具备指定权限；非成员 404，缺权限 403。 */
 	public Site requirePermission(String siteCode, long actorId, Permission required) {
 		Site site = sites.findByCode(siteCode).orElseThrow(() -> new BusinessException(SiteErrorCode.SITE_NOT_FOUND));
-		SiteMembership membership = membershipOrNotFound(site, actorId);
-		if (!rolePermissions.permissionsOf(membership.role()).contains(required)) {
+		membershipOrNotFound(site, actorId);
+		if (!rolePermissions.permissionsOf(site.id(), actorId).contains(required)) {
 			throw new BusinessException(CommonErrorCode.FORBIDDEN);
 		}
 		return site;
@@ -52,7 +52,7 @@ public class SiteContextAuthorizer {
 	/** 具备权限判定。 */
 	public boolean hasPermission(Site site, long actorId, Permission permission) {
 		return memberships.findBySiteAndStaffAccount(site.id(), actorId)
-				.map(membership -> rolePermissions.permissionsOf(membership.role()).contains(permission))
+				.map(membership -> rolePermissions.permissionsOf(site.id(), actorId).contains(permission))
 				.orElse(false);
 	}
 

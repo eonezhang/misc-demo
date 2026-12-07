@@ -1,6 +1,7 @@
 package cn.tripcrm.cms.server.site.application;
 
 import cn.tripcrm.cms.server.common.error.BusinessException;
+import cn.tripcrm.cms.server.rbac.application.DefaultRoleInitialization;
 import cn.tripcrm.cms.server.site.domain.Site;
 import cn.tripcrm.cms.server.site.domain.SiteErrorCode;
 import cn.tripcrm.cms.server.site.domain.SiteRepository;
@@ -19,10 +20,12 @@ import java.util.List;
 public class SiteAdministration {
 
 	private final SiteRepository sites;
+	private final DefaultRoleInitialization defaultRoles;
 	private final Clock clock;
 
-	public SiteAdministration(SiteRepository sites, Clock clock) {
+	public SiteAdministration(SiteRepository sites, DefaultRoleInitialization defaultRoles, Clock clock) {
 		this.sites = sites;
+		this.defaultRoles = defaultRoles;
 		this.clock = clock;
 	}
 
@@ -33,7 +36,9 @@ public class SiteAdministration {
 	 */
 	@Transactional
 	public Site create(String siteCode, String name) {
-		return sites.save(Site.create(siteCode, name, Instant.now(clock)));
+		Site site = sites.save(Site.create(siteCode, name, Instant.now(clock)));
+		defaultRoles.initialize(site.id());
+		return site;
 	}
 
 	@Transactional(readOnly = true)

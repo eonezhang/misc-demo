@@ -9,7 +9,7 @@ import cn.tripcrm.cms.server.column.domain.ColumnErrorCode;
 import cn.tripcrm.cms.server.column.domain.ColumnRepository;
 import cn.tripcrm.cms.server.column.domain.ColumnTree;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

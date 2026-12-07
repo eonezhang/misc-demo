@@ -1,5 +1,7 @@
 package cn.tripcrm.cms.server.staff.domain;
 
+import cn.tripcrm.cms.server.rbac.domain.Permission;
+
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;

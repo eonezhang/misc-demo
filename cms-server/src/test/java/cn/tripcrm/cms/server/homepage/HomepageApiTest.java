@@ -290,8 +290,9 @@ class HomepageApiTest extends HttpApiSeamTest {
 		Long siteId = jdbc.queryForObject("select id from site where site_code = ?", Long.class, siteCode);
 		Long accountId = jdbc.queryForObject("select id from staff_account where username = ?", Long.class,
 				username);
-		jdbc.update("insert into site_membership (site_id, staff_account_id, role, created_at)"
-				+ " values (?, ?, ?, now())", siteId, accountId, role);
+		jdbc.update("insert into site_membership (site_id, staff_account_id, created_at)"
+				+ " values (?, ?, now())", siteId, accountId);
+		seedMembershipRole(siteId, accountId, role);
 	}
 
 	private void login(String siteCode, String username) throws IOException, InterruptedException {

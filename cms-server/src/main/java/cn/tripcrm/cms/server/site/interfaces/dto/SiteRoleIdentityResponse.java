@@ -9,8 +9,10 @@ import java.util.List;
 public record SiteRoleIdentityResponse(
 		@Schema(description = "站点标识码", example = "tech-blog")
 		String siteCode,
-		@Schema(description = "站点角色（ADMIN、EDITOR、AUTHOR）", example = "ADMIN")
+		@Schema(description = "单角色兼容字段；零个或多个角色时为 null", example = "ADMIN")
 		String role,
+		@Schema(description = "本站角色编码列表")
+		List<String> roles,
 		@Schema(description = "在本站拥有的权限码列表", example = "[\"article:publish\", \"siteConfig:manage\"]")
 		List<String> permissions) {
 }

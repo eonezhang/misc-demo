@@ -1,32 +1,39 @@
 import React, { useState } from 'react';
+import type { SiteRole } from '@/entities/rbac';
 import { roleLabel } from '@/entities/session';
 import type { StaffAccountItem } from '@/entities/staff';
 import { formatDateTime } from '@/shared/lib';
 import { PageHeader, ToastContainer, ui, type ToastMessage } from '@/shared/ui';
 import type { AddSiteMemberPayload, SiteMemberItem, SiteMemberRole } from '../model/types';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, UserRoundCog } from 'lucide-react';
 
 interface SiteMembersViewProps {
   members: SiteMemberItem[];
+  roles: SiteRole[];
   allStaff: StaffAccountItem[];
   loading: boolean;
   isSuperAdmin: boolean;
+  canManage: boolean;
   toasts: ToastMessage[];
   onDismissToast: (id: string) => void;
   // 成功返回 true，弹窗据此关闭
   onAddMember: (payload: AddSiteMemberPayload) => Promise<boolean>;
   onRemoveMember: (member: SiteMemberItem) => void;
+  onEditRoles: (member: SiteMemberItem) => void;
 }
 
 export const SiteMembersView: React.FC<SiteMembersViewProps> = ({
   members,
+  roles,
   allStaff,
   loading,
   isSuperAdmin,
+  canManage,
   toasts,
   onDismissToast,
   onAddMember,
   onRemoveMember,
+  onEditRoles,
 }) => {
   // 添加成员弹窗
   const [addModal, setAddModal] = useState(false);
@@ -91,14 +98,18 @@ export const SiteMembersView: React.FC<SiteMembersViewProps> = ({
                   <tr key={m.staffAccountId} className={ui.tr}>
                     <td className={`${ui.td} font-mono font-medium text-fg`}>{m.username}</td>
                     <td className={ui.td}>
-                      <span className="inline-flex items-center gap-[var(--spacing-8)]">
-                        <span className={ui.tag}>{roleLabel(m.role)}</span>
-                        <span className="font-mono text-xs text-fg-3">{m.role}</span>
+                      <span className="inline-flex flex-wrap items-center gap-[var(--spacing-8)]">
+                        {m.roles.length === 0 ? <span className="text-fg-3">无角色</span> : m.roles.map(role =>
+                          <span key={role} className={ui.tag}>{roles.find(item => item.code === role)?.name || roleLabel(role)}</span>)}
                       </span>
                     </td>
                     <td className={`${ui.td} tabular-nums text-fg-3`}>{formatDateTime(m.joinedAt)}</td>
                     <td className={`${ui.td} text-right`}>
-                      {isSuperAdmin && (
+                      {canManage && <button type="button" onClick={() => onEditRoles(m)}
+                        className={`${ui.btnGhost} ${ui.sm}`} title="管理角色" aria-label={`管理 ${m.username} 的角色`}>
+                        <UserRoundCog size={16} aria-hidden="true" />
+                      </button>}
+                      {canManage && (
                         <button
                           type="button"
                           onClick={() => onRemoveMember(m)}

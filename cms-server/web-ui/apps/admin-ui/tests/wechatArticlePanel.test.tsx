@@ -2,6 +2,8 @@ import { http, HttpResponse } from '@cms/test-utils/msw-node';
 import { renderWithProviders, screen, server, waitFor } from './test-utils';
 import { createMockStaffIdentity } from '../src/shared/mocks';
 import { WechatArticlePanel } from '../src/features/wechat-article';
+import type { WechatJob } from '../src/entities/wechat';
+import type { PageResponse } from '../src/shared/api';
 
 const status = (overrides: Record<string, unknown> = {}) => ({
   articleId: 101,
@@ -31,7 +33,7 @@ const status = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const emptyJobPage = {
+const emptyJobPage: PageResponse<WechatJob> = {
   items: [],
   total: 0,
   page: 0,
@@ -46,6 +48,7 @@ const identity = () =>
         siteCode: 'huatian',
         siteName: '花田',
         role: 'ADMIN',
+        roles: ['ADMIN'],
         permissions: ['wechat:read', 'wechat:sync', 'wechat:publish'],
       },
     ],
@@ -61,7 +64,7 @@ function useStatusHandlers(panelStatus: ReturnType<typeof status>, jobs = emptyJ
   );
 }
 
-function jobResponse(jobId: number, state: string) {
+function jobResponse(jobId: number, state: string): WechatJob {
   return {
     jobId,
     articleId: 101,

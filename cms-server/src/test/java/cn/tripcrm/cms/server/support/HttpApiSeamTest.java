@@ -106,6 +106,16 @@ public abstract class HttpApiSeamTest {
 	@Autowired
 	protected JdbcTemplate jdbc;
 
+	protected void seedMembershipRole(long siteId, long accountId, String roleCode) {
+		jdbc.update("""
+				insert into rbac_membership_role (site_id, membership_id, role_id)
+				select membership.site_id, membership.id, role.id
+				from site_membership membership
+				join rbac_role role on role.site_id = membership.site_id and role.code = ?
+				where membership.site_id = ? and membership.staff_account_id = ?
+				""", roleCode, siteId, accountId);
+	}
+
 	@Autowired 
 	private PostgreSQLContainer postgreSQLContainer;
 

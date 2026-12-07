@@ -102,9 +102,8 @@ public class MethodLevelIsolationExtension implements
                 ));
             }
 
-            // 种子数据（V5 写入的 role_permission）只在模板中，LIKE 不复制数据行
-            stmt.execute(String.format(
-                    "INSERT INTO \"%s\".\"role_permission\" (role, permission) SELECT role, permission FROM \"%s\".\"role_permission\"",
+                stmt.execute(String.format(
+                    "INSERT INTO \"%s\".\"rbac_role_template_permission\" (role_code, permission) SELECT role_code, permission FROM \"%s\".\"rbac_role_template_permission\"",
                     methodSchema, templateSchema));
 
             // 复制 Flyway 迁移历史，以便嵌套启动的应用连接时识别已迁移状态

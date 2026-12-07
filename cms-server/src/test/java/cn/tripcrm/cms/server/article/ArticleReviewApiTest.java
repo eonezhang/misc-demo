@@ -301,7 +301,10 @@ class ArticleReviewApiTest extends HttpApiSeamTest {
 		assertThat(reviewResponse(ADMIN, editorOwn, 2, "REJECT", "not mine").statusCode()).isEqualTo(403);
 
 		loginAsSuperAdmin();
-		assertThat(putJson("/api/admin/roles/EDITOR/permissions", json(Map.of("permissions",
+		long editorRoleId = jdbc.queryForObject("select role.id from rbac_role role join site on site.id = role.site_id "
+				+ "where site.site_code = ? and role.code = 'EDITOR'", Long.class, NEWS);
+		assertThat(putJson("/api/admin/sites/" + NEWS + "/roles/" + editorRoleId, json(Map.of(
+				"expectedVersion", 0, "name", "EDITOR", "permissions",
 				List.of("article:create", "article:update", "article:submit", "article:withdrawSubmission",
 						"article:readAny", "article:approve", "article:reject", "tag:attach",
 						"media:upload", "media:readAny", "revision:readHistory", "reviewRecord:read"))))
@@ -417,8 +420,9 @@ class ArticleReviewApiTest extends HttpApiSeamTest {
 		Long siteId = jdbc.queryForObject("select id from site where site_code = ?", Long.class, siteCode);
 		Long accountId = jdbc.queryForObject("select id from staff_account where username = ?", Long.class,
 				username);
-		jdbc.update("insert into site_membership (site_id, staff_account_id, role, created_at)"
-				+ " values (?, ?, ?, now())", siteId, accountId, role);
+		jdbc.update("insert into site_membership (site_id, staff_account_id, created_at)"
+				+ " values (?, ?, now())", siteId, accountId);
+		seedMembershipRole(siteId, accountId, role);
 	}
 
 	private void login(String username) throws IOException, InterruptedException {

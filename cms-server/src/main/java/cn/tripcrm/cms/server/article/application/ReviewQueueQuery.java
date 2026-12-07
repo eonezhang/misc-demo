@@ -5,7 +5,7 @@ import cn.tripcrm.cms.server.article.domain.ReviewQueueCriteria;
 import cn.tripcrm.cms.server.article.domain.ReviewQueuePage;
 import cn.tripcrm.cms.server.common.security.SiteContextAuthorizer;
 import cn.tripcrm.cms.server.site.domain.Site;
-import cn.tripcrm.cms.server.staff.domain.Permission;
+import cn.tripcrm.cms.server.rbac.domain.Permission;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

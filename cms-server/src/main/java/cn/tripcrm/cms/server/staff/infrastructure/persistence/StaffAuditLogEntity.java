@@ -47,7 +47,7 @@ public class StaffAuditLogEntity {
 	@Column(name = "client_ip", length = 64)
 	private String clientIp;
 
-	@Column(length = 500)
+	@Column(columnDefinition = "text")
 	private String detail;
 
 	@Column(name = "occurred_at", nullable = false)

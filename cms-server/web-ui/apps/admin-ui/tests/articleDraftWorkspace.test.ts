@@ -19,7 +19,7 @@ const authorIdentity: StaffIdentity = {
   username: 'demo-editor',
   platformRole: null,
   permissions: [],
-  sites: [{ siteCode: 'huatian', role: 'EDITOR', permissions: ['article:create', 'article:update', 'article:submit'] }],
+  sites: [{ siteCode: 'huatian', role: 'EDITOR', roles: ['EDITOR'], permissions: ['article:create', 'article:update', 'article:submit'] }],
 };
 
 function sampleResponse(overrides: Partial<RawArticleResponse> = {}): RawArticleResponse {

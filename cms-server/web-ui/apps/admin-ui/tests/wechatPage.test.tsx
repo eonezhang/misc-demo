@@ -26,6 +26,7 @@ const identity = () =>
         siteCode: 'huatian',
         siteName: '花田',
         role: 'ADMIN',
+        roles: ['ADMIN'],
         permissions: [
           'wechat:read',
           'wechat:sync',

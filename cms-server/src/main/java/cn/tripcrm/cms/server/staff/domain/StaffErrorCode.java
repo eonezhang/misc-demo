@@ -7,7 +7,6 @@ import java.util.List;
 /** 员工账号、角色权限与审计查询模块错误码。 */
 public enum StaffErrorCode implements ErrorCode {
 
-	INVALID_ROLE_PERMISSIONS(400),
 	ROLE_NOT_FOUND(404),
 	INVALID_STAFF_ACCOUNT(400),
 	STAFF_USERNAME_CONFLICT(409),

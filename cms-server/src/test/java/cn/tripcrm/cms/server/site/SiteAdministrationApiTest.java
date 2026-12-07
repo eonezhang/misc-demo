@@ -41,6 +41,16 @@ class SiteAdministrationApiTest extends HttpApiSeamTest {
 				.containsEntry("siteCode", "news")
 				.containsEntry("name", "News Site")
 				.containsEntry("enabled", true);
+		assertThat(jdbc.queryForList("""
+				select role.code from rbac_role role join site on site.id = role.site_id
+				where site.site_code = 'news'
+				""", String.class)).containsExactlyInAnyOrder("EDITOR", "AUDITOR", "ADMIN");
+		assertThat(jdbc.queryForList("""
+				select permission.permission from rbac_role_permission permission
+				join rbac_role role on role.id = permission.role_id
+				join site on site.id = role.site_id
+				where site.site_code = 'news' and role.code = 'ADMIN'
+				""", String.class)).contains("role:manage", "staffAccount:manage");
 	}
 
 	@Test
