@@ -12,7 +12,7 @@ import java.nio.file.Path;
  */
 @ConfigurationProperties(prefix = "cms.media")
 public record MediaProperties(Path storageRoot, DataSize maxImageSize, DataSize maxAudioVideoSize,
-		int thumbnailLongEdge) {
+		int thumbnailLongEdge, long maxImagePixels) {
 
 	public MediaProperties {
 		if (storageRoot == null) {
@@ -24,6 +24,9 @@ public record MediaProperties(Path storageRoot, DataSize maxImageSize, DataSize 
 		}
 		if (thumbnailLongEdge <= 0) {
 			throw new IllegalStateException("cms.media.thumbnail-long-edge must be positive");
+		}
+		if (maxImagePixels <= 0) {
+			throw new IllegalStateException("cms.media.max-image-pixels must be positive");
 		}
 	}
 

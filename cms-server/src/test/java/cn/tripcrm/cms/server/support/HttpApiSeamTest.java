@@ -204,9 +204,15 @@ public abstract class HttpApiSeamTest {
 	 */
 	protected HttpResponse<String> postMultipart(String path, HttpRequest.BodyPublisher body)
 			throws IOException, InterruptedException {
-		return send(withCsrf(HttpRequest.newBuilder(URI.create(origin() + path))
+		return postMultipartAt(origin(), path, body);
+	}
+
+	/** 与 postMultipart 同构，但可指向嵌套启动的部署。 */
+	protected HttpResponse<String> postMultipartAt(String base, String path, HttpRequest.BodyPublisher body)
+			throws IOException, InterruptedException {
+		return send(withCsrf(HttpRequest.newBuilder(URI.create(base + path))
 				.header("Content-Type", "multipart/form-data; boundary=" + MULTIPART_BOUNDARY)
-				.header("Origin", origin())
+				.header("Origin", base)
 				.POST(body)));
 	}
 

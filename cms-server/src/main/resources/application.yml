@@ -97,6 +97,8 @@ cms:
     max-image-size: 10MB
     max-audio-video-size: 200MB
     thumbnail-long-edge: 480
+    # 像素总量闸门：小体积的"解压炸弹"图片解码成位图会吃 GB 级堆，字节数上限拦不住它。
+    max-image-pixels: ${CMS_MEDIA_MAX_IMAGE_PIXELS:40000000}
   search-submission:
     polling-enabled: ${CMS_SEARCH_SUBMISSION_POLLING_ENABLED:true}
     poll-interval-ms: ${CMS_SEARCH_SUBMISSION_POLL_INTERVAL_MS:1000}

@@ -4,6 +4,7 @@ import cn.tripcrm.cms.server.staff.domain.PasswordHasher;
 import cn.tripcrm.cms.server.support.HttpApiSeamTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -141,6 +142,42 @@ class MediaApiTest extends HttpApiSeamTest {
 		assertThat(jsonOf(response)).containsEntry("code", "MEDIA_DECODE_FAILED");
 		assertThat(storedFileCount()).as("解码失败即拒绝，已写入的原文件被回滚")
 				.isZero();
+	}
+
+	@Test
+	void anImageOverThePixelLimitIsRejectedBeforeFullDecodeAndNoFileSurvives() throws Exception {
+		try (ConfigurableApplicationContext strict = startAnotherApplication(
+				"cms.media.storage-root=" + MEDIA_STORAGE_ROOT,
+				"cms.media.max-image-pixels=100000")) {
+			String base = originOf(strict);
+			assertThat(postJsonAt(base, "/api/admin/login", loginBody(BOOTSTRAP_USERNAME, BOOTSTRAP_PASSWORD))
+					.statusCode()).isEqualTo(200);
+			assertThat(postJsonAt(base, "/api/admin/sites",
+					"{\"siteCode\":\"" + NEWS + "\",\"name\":\"News Site\"}").statusCode()).isEqualTo(201);
+			addMember(NEWS, EDITOR, "EDITOR");
+			assertThat(postJsonAt(base, "/api/admin/login", loginBody(EDITOR, MEMBER_PASSWORD))
+					.statusCode()).isEqualTo(200);
+
+			// 1000×800 = 800k 像素，远超该部署的 10 万上限；字节数却完全合法。
+			HttpResponse<String> response = postMultipartAt(base, mediaPath(NEWS),
+					HttpRequest.BodyPublishers.ofByteArray(multipartBody("huge.png", imageBytes("png"))));
+			assertThat(response.statusCode()).isEqualTo(400);
+			assertThat(jsonOf(response)).containsEntry("code", "MEDIA_DECODE_FAILED");
+			assertThat(storedFileCount()).as("像素超限即拒绝，已写入的原文件被回滚").isZero();
+		}
+	}
+
+	@Test
+	void anMp4WithAFreeBoxBeforeFtypIsAccepted() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		login(EDITOR);
+		byte[] clip = new byte[4096];
+		byte[] header = ascii("\0\0\0\u0008free\0\0\0\u0018ftypisom");
+		System.arraycopy(header, 0, clip, 0, header.length);
+
+		HttpResponse<String> response = postFile(mediaPath(NEWS), "padded.mp4", clip);
+		assertThat(response.statusCode()).as("ftyp 前有 free 填充 box 仍是合法 MP4").isEqualTo(201);
 	}
 
 	@Test
