@@ -28,7 +28,7 @@ public class MarkdownArticleBodyRenderer implements ArticleBodyRenderer {
 	public RenderedBody render(String markdownText) {
 		String source = markdownText == null ? "" : markdownText;
 		String html = sanitizer.sanitize(markdown.render(source));
-		return new RenderedBody(html, mediaIdsIn(html));
+		return new RenderedBody(html);
 	}
 
 	@Override
