@@ -336,7 +336,8 @@ final class MarkdownRenderer {
 				}
 			}
 			if (current == '<' && looksLikeTag(text, index)) {
-				int end = text.indexOf('>', index + 1);
+				// 与净化器同一套边界规则：引号内的 > 不结束标签，否则标签会被拦腰截断。
+				int end = HtmlSanitizer.tagEnd(text, index + 1);
 				if (end > index) {
 					out.append(text, index, end + 1);
 					index = end + 1;

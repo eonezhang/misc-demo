@@ -57,6 +57,8 @@ final class HtmlSanitizer {
 
 	String sanitize(String html) {
 		StringBuilder out = new StringBuilder(html.length());
+		// 大小写不敏感的丢弃定位共用这一份 lowercase 副本，不在循环里反复复制全文。
+		String lowercase = html.toLowerCase(Locale.ROOT);
 		int index = 0;
 		while (index < html.length()) {
 			int opening = html.indexOf('<', index);
@@ -75,7 +77,7 @@ final class HtmlSanitizer {
 				index = end < 0 ? html.length() : end + 1;
 				continue;
 			}
-			int closing = html.indexOf('>', opening + 1);
+			int closing = tagEnd(html, opening + 1);
 			if (closing < 0) {
 				out.append("&lt;");
 				index = opening + 1;
@@ -92,7 +94,7 @@ final class HtmlSanitizer {
 			}
 			String name = nameMatcher.group().toLowerCase(Locale.ROOT);
 			if (!ALLOWED_ATTRIBUTES.containsKey(name)) {
-				index = skipUnwanted(html, name, closingTag, closing);
+				index = skipUnwanted(html, lowercase, name, closingTag, closing);
 				continue;
 			}
 			if (closingTag) {
@@ -110,17 +112,42 @@ final class HtmlSanitizer {
 	}
 
 	/** 不在白名单：script/style/iframe 这类整段丢弃内容，其余只丢标签本身。 */
-	private int skipUnwanted(String html, String name, boolean closingTag, int closing) {
+	private int skipUnwanted(String html, String lowercase, String name, boolean closingTag, int closing) {
 		if (closingTag || !CONTENT_DROPPED_TAGS.contains(name)) {
 			return closing + 1;
 		}
 		String terminator = "</" + name;
-		int end = indexOfIgnoreCase(html, terminator, closing + 1);
+		int end = lowercase.indexOf(terminator, closing + 1);
 		if (end < 0) {
 			return html.length();
 		}
 		int endOfTag = html.indexOf('>', end);
 		return endOfTag < 0 ? html.length() : endOfTag + 1;
+	}
+
+	/** 浏览器规则：引号内的 '>' 不结束标签；引号只在属性值位置（前面有 '='）才生效，
+	 * 否则文本里的撇号会把后续标签当属性值吞掉。两种误判都会把活标签原样放行。 */
+	static int tagEnd(String html, int from) {
+		char quote = 0;
+		boolean afterEquals = false;
+		for (int i = from; i < html.length(); i++) {
+			char c = html.charAt(i);
+			if (quote != 0) {
+				if (c == quote) {
+					quote = 0;
+					afterEquals = false;
+				}
+			} else if ((c == '"' || c == '\'') && afterEquals) {
+				quote = c;
+			} else if (c == '>') {
+				return i;
+			} else if (c == '=') {
+				afterEquals = true;
+			} else if (!Character.isWhitespace(c)) {
+				afterEquals = false;
+			}
+		}
+		return -1;
 	}
 
 	private void appendAttributes(StringBuilder out, String tag, String source) {
@@ -172,10 +199,6 @@ final class HtmlSanitizer {
 				&& !compact.startsWith("vbscript:")
 				&& !compact.startsWith("data:")
 				&& !compact.startsWith("file:");
-	}
-
-	private static int indexOfIgnoreCase(String haystack, String needle, int from) {
-		return haystack.toLowerCase(Locale.ROOT).indexOf(needle.toLowerCase(Locale.ROOT), from);
 	}
 
 	static String escapeAttribute(String value) {

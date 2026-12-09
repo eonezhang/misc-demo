@@ -113,6 +113,29 @@ class ArticleApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
+	void aQuotedGreaterThanInsideAnAttributeCannotSmuggleRawHtml() throws Exception {
+		createSite(NEWS, "News Site");
+		addMember(NEWS, EDITOR, "EDITOR");
+		login(EDITOR);
+		long articleId = createArticle(NEWS, "Quoted GT");
+		// 第一行畸形 HTML 会把后面的良性行吞进属性值（与浏览器一致），故良性用例单独一篇。
+		String markdown = "<img alt=\"a><img src=x onerror=alert(1)>\">\n";
+
+		HttpResponse<String> saved = putJson(articlePath(NEWS, articleId),
+				updateJson(1, "Quoted GT", "quoted-gt", "s", markdown, null, "FREE", null, null));
+		assertThat(saved.statusCode()).isEqualTo(200);
+		String html = (String) jsonOf(saved).get("bodyHtml");
+		assertThat(html).as("引号内的 > 不得截断标签把后半段当文本放行，载荷里的 < 必须全部转义")
+				.contains("&lt;img src=x onerror=alert(1)&gt;").doesNotContain("<img src=x");
+
+		HttpResponse<String> benign = putJson(articlePath(NEWS, articleId),
+				updateJson(2, "Quoted GT", "quoted-gt", "s", "<a title=\"2 > 1\" href=\"/ok\">fine</a>\n", null, "FREE", null, null));
+		assertThat(benign.statusCode()).isEqualTo(200);
+		assertThat((String) jsonOf(benign).get("bodyHtml")).as("良性的带 > 属性值不受影响")
+				.contains("<a title=\"2 &gt; 1\" href=\"/ok\">fine</a>");
+	}
+
+	@Test
 	void fencedCodeKeepsOnlyASafeLanguageClass() throws Exception {
 		createSite(NEWS, "News Site");
 		addMember(NEWS, EDITOR, "EDITOR");
