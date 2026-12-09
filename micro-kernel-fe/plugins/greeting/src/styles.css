@@ -1,0 +1,18 @@
+/**
+ * Greeting 插件样式：Tailwind v4 独立扫描构建（Remote 不含 preflight）。
+ * 只导入 theme + utilities（跳过 preflight.css，避免重复全局 reset）；
+ * source(none) + 精确 @source 只扫描自身 src，避免扫描宿主或整个 monorepo；
+ * 自定义样式以 [data-plugin='greeting'] 限定。
+ */
+
+@import "tailwindcss/theme.css" source(none);
+@import "tailwindcss/utilities.css" source(none);
+
+@source "./pages/greeting-page.tsx";
+@source "./pages/history-page.tsx";
+@source "./pages/detail-page.tsx";
+
+/* 自定义组件样式（插件根属性限定，禁止裸元素选择器） */
+[data-plugin='greeting'] .greeting-card {
+  border-radius: var(--mkfe-radius-md, 8px);
+}

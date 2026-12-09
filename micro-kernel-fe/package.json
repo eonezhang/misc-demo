@@ -1,0 +1,38 @@
+{
+  "name": "micro-kernel-fe",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.4.2",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @micro-kernel-fe/shell dev",
+    "build": "lerna run build --scope '@micro-kernel-fe/*'",
+    "dev:all": "pnpm -r --parallel --filter './apps/*' --filter './plugins/*' dev",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "docs:check": "node tooling/scripts/check-doc-links.mjs",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "test:unit:watch": "vitest --config vitest.config.ts",
+    "test:coverage": "vitest run --config vitest.config.ts --coverage",
+    "test:e2e": "pnpm run build:all && playwright test",
+    "build:all": "pnpm -r build",
+    "build:packages": "pnpm --filter './packages/*' build",
+    "build:remotes": "pnpm --filter './plugins/*' build",
+    "build:shell": "pnpm --filter @micro-kernel-fe/shell build",
+    "clean": "pnpm -r clean",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "preview:all": "pnpm -r --parallel --filter @micro-kernel-fe/shell --filter @micro-kernel-fe/greeting --filter @micro-kernel-fe/dependent-fixture preview"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.1",
+    "@vitest/coverage-v8": "catalog:",
+    "lerna": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

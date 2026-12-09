@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: lint → typecheck → unit → build → e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: micro-kernel-fe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: micro-kernel-fe/pnpm-lock.yaml
+
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint（依赖边界）
+        run: pnpm run lint
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Unit tests（Vitest，根 projects 调度）
+        run: pnpm run test:unit
+
+      - name: Build（拓扑：packages → remotes → shell）
+        run: pnpm run build:all
+
+      - name: 检查 Compiler / MF 产物
+        run: |
+          test -f apps/shell/dist/index.html
+          test -f apps/shell/dist/config/plugins.json
+          test -f plugins/greeting/dist/mf-manifest.json
+          test -f plugins/fixtures/dependent/dist/mf-manifest.json
+          ls plugins/greeting/dist/static/js/mkfe-greeting-1.0.0.*.js
+          ls plugins/fixtures/dependent/dist/static/js/mkfe-dependent-0.1.0.*.js
+
+      - name: Install Chromium（固定版本）
+        run: npx playwright install chromium --with-deps
+
+      - name: Playwright E2E（消费当前构建产物）
+        run: npx playwright test
+        env:
+          CI: 'true'
+
+      - name: Upload test artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            micro-kernel-fe/playwright-report
+            micro-kernel-fe/test-results
+          retention-days: 7

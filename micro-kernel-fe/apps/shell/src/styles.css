@@ -1,0 +1,5 @@
+/* Shell 全局样式：Tailwind v4 入口（Shell 独占 preflight）+ 共享 tokens。 */
+@import "tailwindcss" source(".");
+@import "@micro-kernel-fe/ui/tokens.css";
+
+/* tokens.css 无需 Tailwind 扫描；preflight 仅由 Shell 生成 */

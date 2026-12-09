@@ -1,0 +1,22 @@
+{
+  "name": "@micro-kernel-fe/test-support",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo \"lint test-support via root\""
+  },
+  "dependencies": {
+    "@micro-kernel-fe/contracts": "workspace:*",
+    "@micro-kernel-fe/plugin-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

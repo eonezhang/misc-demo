@@ -1,0 +1,15 @@
+/* 共享设计 tokens（Shell 与 Remote 共用的唯一变量定义；不含 preflight）。 */
+:root {
+  --mkfe-color-bg: #ffffff;
+  --mkfe-color-bg-muted: #f5f6f8;
+  --mkfe-color-fg: #181a1f;
+  --mkfe-color-fg-muted: #5b6068;
+  --mkfe-color-border: #e2e4e9;
+  --mkfe-color-primary: #2563eb;
+  --mkfe-color-primary-fg: #ffffff;
+  --mkfe-color-danger: #dc2626;
+  --mkfe-color-danger-fg: #ffffff;
+  --mkfe-radius-md: 8px;
+  --mkfe-radius-lg: 12px;
+  --mkfe-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+}

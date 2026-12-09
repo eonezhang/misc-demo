@@ -1,0 +1,28 @@
+{
+  "name": "@micro-kernel-fe/plugin-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./federation": "./src/federation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo \"lint plugin-sdk via root\""
+  },
+  "dependencies": {
+    "@micro-kernel-fe/contracts": "workspace:*",
+    "@reduxjs/toolkit": "catalog:",
+    "react": "catalog:",
+    "react-i18next": "catalog:",
+    "react-redux": "catalog:",
+    "react-router": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "@types/react": "catalog:"
+  }
+}

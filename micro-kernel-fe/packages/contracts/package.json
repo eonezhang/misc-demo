@@ -1,0 +1,23 @@
+{
+  "name": "@micro-kernel-fe/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo \"lint contracts via root\""
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "semver": "catalog:",
+    "@types/semver": "catalog:"
+  },
+  "dependencies": {
+    "semver": "catalog:"
+  }
+}

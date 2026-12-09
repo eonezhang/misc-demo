@@ -1,0 +1,36 @@
+/** Greeting 插件中英文资源。 */
+
+export const locales: Record<string, Record<string, unknown>> = {
+  en: {
+    'nav.greeting': 'Greeting',
+    'nav.history': 'History',
+    'greeting.title': 'Hello, {{name}}!',
+    'greeting.subtitle': 'This page is rendered by the greeting plugin remote.',
+    'greeting.name.label': 'Your name',
+    'greeting.submit': 'Say hello',
+    'greeting.count': 'You have greeted {{count}} time(s).',
+    'greeting.today': 'Today is {{date}}.',
+    'greeting.history.title': 'Greeting History',
+    'greeting.history.empty': 'No greetings yet. Go say hello!',
+    'greeting.history.clear': 'Clear history',
+    'greeting.detail.title': 'Greeting for {{name}}',
+    'greeting.detail.back': 'Back to greeting',
+    'greeting.api': 'Server greeting: {{message}}',
+  },
+  'zh-CN': {
+    'nav.greeting': '问候',
+    'nav.history': '历史',
+    'greeting.title': '你好，{{name}}！',
+    'greeting.subtitle': '本页面由 greeting 插件 Remote 渲染。',
+    'greeting.name.label': '你的名字',
+    'greeting.submit': '打个招呼',
+    'greeting.count': '你已问候 {{count}} 次。',
+    'greeting.today': '今天是 {{date}}。',
+    'greeting.history.title': '问候历史',
+    'greeting.history.empty': '还没有问候记录，去打个招呼吧！',
+    'greeting.history.clear': '清空历史',
+    'greeting.detail.title': '{{name}} 的问候',
+    'greeting.detail.back': '返回问候页',
+    'greeting.api': '服务端问候：{{message}}',
+  },
+};

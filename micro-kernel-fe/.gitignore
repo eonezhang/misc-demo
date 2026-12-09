@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.turbo/
+.nx/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+pnpm-debug.log*

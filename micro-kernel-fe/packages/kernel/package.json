@@ -1,0 +1,25 @@
+{
+  "name": "@micro-kernel-fe/kernel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./module-federation": "./src/module-federation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo \"lint kernel via root\""
+  },
+  "dependencies": {
+    "@micro-kernel-fe/contracts": "workspace:*",
+    "semver": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "@types/semver": "catalog:",
+    "@micro-kernel-fe/test-support": "workspace:*"
+  }
+}

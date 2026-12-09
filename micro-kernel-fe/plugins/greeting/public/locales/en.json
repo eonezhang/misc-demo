@@ -1,0 +1,16 @@
+{
+  "nav.greeting": "Greeting",
+  "nav.history": "History",
+  "greeting.title": "Hello, {{name}}!",
+  "greeting.subtitle": "This page is rendered by the greeting plugin remote.",
+  "greeting.name.label": "Your name",
+  "greeting.submit": "Say hello",
+  "greeting.count": "You have greeted {{count}} time(s).",
+  "greeting.today": "Today is {{date}}.",
+  "greeting.history.title": "Greeting History",
+  "greeting.history.empty": "No greetings yet. Go say hello!",
+  "greeting.history.clear": "Clear history",
+  "greeting.detail.title": "Greeting for {{name}}",
+  "greeting.detail.back": "Back to greeting",
+  "greeting.api": "Server greeting: {{message}}"
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "revision": "local-dev-001",
+  "plugins": [
+    {
+      "id": "greeting",
+      "version": "1.0.0",
+      "kernelApi": "^1.0.0",
+      "entry": "http://localhost:3001/mf-manifest.json"
+    },
+    {
+      "id": "dependent",
+      "version": "0.1.0",
+      "kernelApi": "^1.0.0",
+      "entry": "http://localhost:3002/mf-manifest.json",
+      "dependencies": [
+        { "id": "greeting", "range": "^1.0.0" }
+      ]
+    }
+  ]
+}

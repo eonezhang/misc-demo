@@ -1,0 +1,12 @@
+/**
+ * Dependent 插件样式：Tailwind v4 独立扫描（不含 preflight）。
+ */
+
+@import "tailwindcss/theme.css" source(none);
+@import "tailwindcss/utilities.css" source(none);
+
+@source "./pages/dependent-page.tsx";
+
+[data-plugin='dependent'] .dependent-card {
+  border-radius: var(--mkfe-radius-md, 8px);
+}
