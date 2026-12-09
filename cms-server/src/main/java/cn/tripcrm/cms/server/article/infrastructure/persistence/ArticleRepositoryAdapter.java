@@ -9,9 +9,12 @@ import cn.tripcrm.cms.server.article.domain.query.ReviewQueuePage;
 import cn.tripcrm.cms.server.article.domain.Revision;
 import cn.tripcrm.cms.server.common.error.BusinessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -30,12 +33,14 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 	private final ArticleJpaRepository articles;
 	private final ArticleRevisionJpaRepository revisions;
 	private final ArticlePersistenceMapper mapper;
+	private final NamedParameterJdbcTemplate jdbc;
 
 	public ArticleRepositoryAdapter(ArticleJpaRepository articles, ArticleRevisionJpaRepository revisions,
-			ArticlePersistenceMapper mapper) {
+			ArticlePersistenceMapper mapper, NamedParameterJdbcTemplate jdbc) {
 		this.articles = articles;
 		this.revisions = revisions;
 		this.mapper = mapper;
+		this.jdbc = jdbc;
 	}
 
 	@Override
@@ -125,14 +130,22 @@ public class ArticleRepositoryAdapter implements ArticleRepository {
 		}
 	}
 
+	/** 纯计数器：原子自增并直接返回新值，一条 SQL，不回读、不参与乐观锁。 */
 	@Override
 	public long recordView(Long siteId, Long articleId) {
-		if (articles.incrementViewCount(siteId, articleId) == 0) {
+		try {
+			return jdbc.queryForObject("""
+					update article
+					   set view_count = view_count + 1
+					 where site_id = :siteId
+					   and id = :id
+					   and deleted_at is null
+					returning view_count
+					""", new MapSqlParameterSource().addValue("siteId", siteId).addValue("id", articleId),
+					Long.class);
+		} catch (EmptyResultDataAccessException noRow) {
 			throw new BusinessException(ArticleErrorCode.ARTICLE_NOT_FOUND);
 		}
-		return articles.findBySiteIdAndIdAndDeletedAtIsNull(siteId, articleId)
-				.map(ArticleEntity::getViewCount)
-				.orElse(0L);
 	}
 
 	@Override

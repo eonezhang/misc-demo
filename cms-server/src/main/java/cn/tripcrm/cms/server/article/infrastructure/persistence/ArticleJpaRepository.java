@@ -79,15 +79,4 @@ public interface ArticleJpaRepository extends JpaRepository<ArticleEntity, Long>
 	int softDelete(@Param("siteId") Long siteId, @Param("id") Long id, @Param("deletedAt") Instant deletedAt,
 			@Param("newVersion") long newVersion, @Param("updatedBy") long updatedBy,
 			@Param("updatedAt") Instant updatedAt, @Param("expectedVersion") long expectedVersion);
-
-	/** 纯计数器：数据库内的原子自增，不参与乐观锁，也不经任何缓存链路。 */
-	@Modifying(clearAutomatically = true, flushAutomatically = true)
-	@Query(value = """
-			update article
-			   set view_count = view_count + 1
-			 where site_id = :siteId
-			   and id = :id
-			   and deleted_at is null
-			""", nativeQuery = true)
-	int incrementViewCount(@Param("siteId") Long siteId, @Param("id") Long id);
 }
