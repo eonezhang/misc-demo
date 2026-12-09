@@ -64,7 +64,10 @@ public class MediaAssetRepositoryAdapter implements MediaAssetRepository {
 		// 末尾引号保证 id 精确，不会把 media://12 误判成 media://123。
 		String srcPattern = "src=\"media://0*" + mediaId + "\"";
 		String posterPattern = "poster=\"media://0*" + mediaId + "\"";
-		return delegate.softDeleteIfUnreferenced(siteId, mediaId, deletedAt, srcPattern, posterPattern) > 0;
+		// LIKE 粗筛只取必要条件：任意前导零个数无法用单个 LIKE 表达，命中后仍由正则精确判定。
+		String likePattern = "%media://%";
+		return delegate.softDeleteIfUnreferenced(siteId, mediaId, deletedAt, srcPattern, posterPattern,
+				likePattern) > 0;
 	}
 
 	@Override

@@ -87,8 +87,9 @@ class MediaDeletionApiTest extends HttpApiSeamTest {
 		addMember(NEWS, EDITOR, "EDITOR");
 		addMember(NEWS, ADMIN, "ADMIN");
 		Uploaded media = uploadPng(EDITOR);
-		// 写/读路径都用 Long.parseLong 解析 \d+，因此 media://0<id> 与 media://<id> 指向同一份媒体。
-		createDraft(EDITOR, draft("leading-zero", "![Map](media://0" + media.id() + ")"));
+		// 写/读路径都用 Long.parseLong 解析 \d+，因此 media://00<id> 与 media://<id> 指向同一份媒体；
+		// 两个零是回归点：LIKE 粗筛若写成 %media://0<id>"% 会漏掉它导致误删。
+		createDraft(EDITOR, draft("leading-zero", "![Map](media://00" + media.id() + ")"));
 
 		login(ADMIN);
 		HttpResponse<String> refused = deleteMedia(media.id());

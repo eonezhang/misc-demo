@@ -36,6 +36,7 @@ public interface MediaAssetJpaRepository
 	 * 计入引用，因此"文章软删后引用不再阻塞删除"成立；撤回只改 publication_state，行仍在，
 	 * 引用依旧生效。历史（superseded）线上版本同样是"内容仍在库里"，一并计入。
 	 * 检查与更新在同一条语句里，并发新增引用会让 NOT EXISTS 落败、影响 0 行。
+	 * LIKE 粗筛在前：不含 media://<id>" 子串的正文直接跳过正则，避免每次删除全表跑 ~。
 	 */
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Transactional
@@ -52,8 +53,8 @@ public interface MediaAssetJpaRepository
 			          and a.deleted_at is null
 			          and ( r.cover_media_id = :mediaId
 			             or r.seo_share_image_id = :mediaId
-			             or r.body_html ~ :srcPattern
-			             or r.body_html ~ :posterPattern )
+			             or (r.body_html like :likePattern
+			                 and (r.body_html ~ :srcPattern or r.body_html ~ :posterPattern)) )
 			   )
 			   and not exists (
 			       select 1 from published_version p
@@ -62,8 +63,8 @@ public interface MediaAssetJpaRepository
 			          and a.deleted_at is null
 			          and ( p.cover_media_id = :mediaId
 			             or p.seo_share_image_id = :mediaId
-			             or p.body_html ~ :srcPattern
-			             or p.body_html ~ :posterPattern )
+			             or (p.body_html like :likePattern
+			                 and (p.body_html ~ :srcPattern or p.body_html ~ :posterPattern)) )
 			   )
 			   and not exists (
 			       select 1 from topic_media_reference r
@@ -80,5 +81,5 @@ public interface MediaAssetJpaRepository
 			""", nativeQuery = true)
 	int softDeleteIfUnreferenced(@Param("siteId") Long siteId, @Param("mediaId") Long mediaId,
 			@Param("deletedAt") Instant deletedAt, @Param("srcPattern") String srcPattern,
-			@Param("posterPattern") String posterPattern);
+			@Param("posterPattern") String posterPattern, @Param("likePattern") String likePattern);
 }
