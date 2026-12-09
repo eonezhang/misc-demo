@@ -79,7 +79,8 @@ public enum MediaType {
 		return switch (this) {
 			case WAV -> hasAscii(header, 0, "RIFF") && hasAscii(header, 8, "WAVE");
 			case MP3 -> hasAscii(header, 0, "ID3") || frameSync(header);
-			case MP4 -> hasAscii(header, 4, "ftyp");
+			// 合法 MP4 的首个 box 可能是 free/wide 等填充，ftyp 不一定在偏移 4。
+			case MP4 -> containsAscii(header, "ftyp");
 			default -> true; // 图片以解码判定，不依赖文件头
 		};
 	}
@@ -88,6 +89,15 @@ public enum MediaType {
 		return header.length >= 2
 				&& (header[0] & 0xFF) == 0xFF
 				&& (header[1] & 0xE0) == 0xE0;
+	}
+
+	private static boolean containsAscii(byte[] header, String token) {
+		for (int offset = 0; offset + token.length() <= header.length; offset++) {
+			if (hasAscii(header, offset, token)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean hasAscii(byte[] header, int offset, String token) {

@@ -30,7 +30,8 @@ import java.time.Instant;
 @Service
 public class MediaUploadService {
 
-	private static final int SIGNATURE_HEADER_BYTES = 12;
+	// 16 字节：覆盖 RIFF/WAVE 双 token，也给 ftyp 前置 8 字节填充 box 的合法 MP4 留窗口。
+	private static final int SIGNATURE_HEADER_BYTES = 16;
 
 	private final SiteContextAuthorizer authorizer;
 	private final StaffUsernameResolver usernameResolver;
