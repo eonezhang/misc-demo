@@ -32,10 +32,8 @@ spring:
       # Hard ceiling on a physical connection's life; keep it below any server or
       # network timeout that would kill the connection first.
       max-lifetime: 1800000           # ms (30m)
-      # Hikari validates connections with JDBC4 isValid() unless a test query is set;
-      # SELECT 1 costs a round trip per check, and the PostgreSQL driver supports
-      # isValid, so this is only here until the pool is tuned for real.
-      connection-test-query: SELECT 1
+      # Hikari validates connections with JDBC4 isValid(); the PostgreSQL driver
+      # supports it, so no test-query round trip is needed.
       pool-name: ${HIKARI_POOL_NAME:cms-server-pool}
   jpa:
     hibernate:
