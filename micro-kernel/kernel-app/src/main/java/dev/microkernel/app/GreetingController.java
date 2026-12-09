@@ -7,6 +7,8 @@ import dev.microkernel.core.PluginRuntime;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
@@ -24,8 +26,12 @@ public class GreetingController {
 	@GetMapping
 	public List<String> greetings() {
 		eventBus.publish(new GreetingRequested());
-		return pluginRuntime.greetingExtensions().stream()
-				.map(GreetingExtension::greet)
-				.toList();
+		try {
+			return pluginRuntime.greetingExtensions().stream()
+					.map(extension -> pluginRuntime.invokeExtension(extension, GreetingExtension::greet))
+					.toList();
+		} catch (IllegalStateException exception) {
+			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), exception);
+		}
 	}
 }

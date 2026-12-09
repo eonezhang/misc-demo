@@ -21,19 +21,29 @@ public final class PluginJobContributionHandler implements PluginContributionHan
 	@Override
 	public PluginContribution apply(String pluginId, ConfigurableApplicationContext pluginContext) {
 		List<PluginJob> jobs = List.copyOf(pluginContext.getBeansOfType(PluginJob.class).values());
-		List<Runnable> unschedule = new ArrayList<>();
+		List<PluginJobScheduler.JobControl> registrations = new ArrayList<>();
 		return new PluginContribution() {
 			@Override
 			public void activate() {
-				jobs.forEach(job -> unschedule.add(jobScheduler.schedule(pluginId, job)));
+				jobs.forEach(job -> registrations.add(jobScheduler.schedule(pluginId, job)));
+			}
+
+			@Override
+			public void restore() {
+				registrations.forEach(PluginJobScheduler.JobControl::resume);
+			}
+
+			@Override
+			public void completeRevoke() {
+				registrations.forEach(PluginJobScheduler.JobControl::close);
 			}
 
 			@Override
 			public void revoke() {
 				RuntimeException failure = null;
-				for (int index = unschedule.size() - 1; index >= 0; index--) {
+				for (int index = registrations.size() - 1; index >= 0; index--) {
 					try {
-						unschedule.get(index).run();
+						registrations.get(index).pause();
 					} catch (RuntimeException exception) {
 						if (failure == null) {
 							failure = exception;

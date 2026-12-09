@@ -18,14 +18,16 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class PluginRequestMappingHandlerMapping extends RequestMappingHandlerMapping {
+	public static final String ROUTE_PREFIX = "/api/plugins";
+
 	private static final Pattern PLUGIN_ID_PATTERN = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]{0,63}");
 
-	public List<RequestMappingInfo> registerPluginControllers(String pluginId,
+	public List<PluginRoute> registerPluginControllers(String pluginId,
 			ConfigurableApplicationContext pluginContext, PluginRequestTracker requestTracker) {
 		if (!PLUGIN_ID_PATTERN.matcher(pluginId).matches()) {
 			throw new IllegalArgumentException("Plugin id is not a valid URL path segment: " + pluginId);
 		}
-		List<RequestMappingInfo> mappings = new ArrayList<>();
+		List<PluginRoute> mappings = new ArrayList<>();
 		try {
 			pluginContext.getBeansWithAnnotation(Controller.class).values().forEach(controller -> {
 				requestTracker.register(pluginId, controller);
@@ -34,7 +36,7 @@ public final class PluginRequestMappingHandlerMapping extends RequestMappingHand
 						method -> getMappingForMethod(method, handlerType);
 				Map<Method, RequestMappingInfo> handlerMethods =
 						MethodIntrospector.selectMethods(handlerType, metadataLookup);
-				RequestMappingInfo prefix = RequestMappingInfo.paths("/api/plugins/" + pluginId)
+				RequestMappingInfo prefix = RequestMappingInfo.paths(ROUTE_PREFIX + "/" + pluginId)
 						.options(getBuilderConfiguration()).build();
 				handlerMethods.forEach((method, mapping) -> {
 					boolean permissionProtected = AnnotatedElementUtils.findMergedAnnotation(method,
@@ -47,14 +49,17 @@ public final class PluginRequestMappingHandlerMapping extends RequestMappingHand
 					}
 					RequestMappingInfo pluginMapping = prefix.combine(mapping);
 					registerMapping(pluginMapping, controller, method);
-					mappings.add(pluginMapping);
+					mappings.add(new PluginRoute(pluginMapping, controller, method));
 				});
 			});
 		} catch (RuntimeException exception) {
-			mappings.forEach(this::unregisterMapping);
+			mappings.forEach(route -> unregisterMapping(route.mapping()));
 			requestTracker.forget(pluginId);
 			throw exception;
 		}
 		return List.copyOf(mappings);
+	}
+
+	public record PluginRoute(RequestMappingInfo mapping, Object controller, Method method) {
 	}
 }

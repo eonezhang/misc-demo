@@ -38,6 +38,11 @@ public final class PluginUiContributionHandler implements PluginContributionHand
 			}
 
 			@Override
+			public void restore() {
+				activate();
+			}
+
+			@Override
 			public void revoke() {
 				uiRegistry.unregister(pluginId);
 			}

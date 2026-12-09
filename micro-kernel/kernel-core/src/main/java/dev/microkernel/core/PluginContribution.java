@@ -9,5 +9,11 @@ public interface PluginContribution {
 		return false;
 	}
 
+	default void restore() {
+	}
+
+	default void completeRevoke() {
+	}
+
 	void revoke();
 }

@@ -69,10 +69,13 @@ public class PluginContributionsConfiguration {
 	@Bean
 	PluginContributionHandler pluginRestContributionHandler(
 			@Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlerMapping,
-			PluginRequestTracker requestTracker) {
+			PluginRequestTracker requestTracker,
+			org.springframework.core.env.Environment environment) {
 		if (!(handlerMapping instanceof PluginRequestMappingHandlerMapping pluginHandlerMapping)) {
 			throw new IllegalStateException("Boot did not install the plugin request mapping handler");
 		}
-		return new PluginRestContributionHandler(pluginHandlerMapping, requestTracker, Duration.ofSeconds(10));
+		Duration drainTimeout = environment.getProperty("platform.plugins.drain-timeout", Duration.class,
+				Duration.ofSeconds(10));
+		return new PluginRestContributionHandler(pluginHandlerMapping, requestTracker, drainTimeout);
 	}
 }

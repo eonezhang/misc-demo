@@ -8,6 +8,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration(proxyBeanMethods = false)
 public class PluginMvcConfiguration implements WebMvcConfigurer {
+	private static final String PLUGIN_ROUTE_PATTERN = PluginRequestMappingHandlerMapping.ROUTE_PREFIX + "/**";
+
 	private final PluginRequestTracker requestTracker;
 
 	public PluginMvcConfiguration(PluginRequestTracker requestTracker) {
@@ -26,6 +28,8 @@ public class PluginMvcConfiguration implements WebMvcConfigurer {
 
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(requestTracker);
+		// Plugin tracking only ever applies to plugin routes; scoping it here keeps host
+		// requests off the tracker and out of the plugin permission lookups entirely.
+		registry.addInterceptor(requestTracker).addPathPatterns(PLUGIN_ROUTE_PATTERN);
 	}
 }

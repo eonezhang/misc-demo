@@ -3,6 +3,7 @@ package dev.microkernel.app;
 import dev.microkernel.core.PluginInfo;
 import dev.microkernel.core.PluginMigrationCommittedException;
 import dev.microkernel.core.PluginRuntime;
+import dev.microkernel.core.PluginRevocationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -120,17 +121,27 @@ public final class PluginManagementService {
 			pluginMetrics.record("upgrade", pluginId, "success");
 			deleteBackup(backup);
 			return upgraded;
-		} catch (PluginMigrationCommittedException exception) {
-			auditLog.record(actor, "upgrade", pluginId, staged.version(),
-					"failed after migration committed; forward fix required");
-			pluginMetrics.record("upgrade", pluginId, "failure");
-			throw new IllegalStateException(exception.getMessage(), exception);
 		} catch (RuntimeException | IOException exception) {
 			auditLog.record(actor, "upgrade", pluginId, staged.version(), "failed: " + exception.getClass().getSimpleName());
 			pluginMetrics.record("upgrade", pluginId, "failure");
+			if (hasCause(exception, PluginMigrationCommittedException.class)) {
+				auditLog.record(actor, "upgrade", pluginId, staged.version(),
+						"failed after migration committed or commit state unknown; forward fix required");
+				PluginMigrationCommittedException committed = findCause(exception,
+						PluginMigrationCommittedException.class);
+				throw new IllegalStateException(committed.getMessage(), exception);
+			}
+			if (hasCause(exception, PluginRevocationException.class)) {
+				throw new IllegalStateException("Plugin upgrade rollback aborted; new version remains loaded/failed: "
+						+ pluginId, exception);
+			}
 			try {
-				if (pluginRuntime.plugin(pluginId).isPresent()) {
-					pluginRuntime.unloadPlugin(pluginId);
+				if (pluginRuntime.plugin(pluginId).isPresent()
+						&& (!pluginRuntime.unloadPlugin(pluginId) || pluginRuntime.plugin(pluginId).isPresent())) {
+					IllegalStateException aborted = new IllegalStateException(
+							"Plugin upgrade rollback aborted; new version remains loaded/failed: " + pluginId);
+					exception.addSuppressed(aborted);
+					throw aborted;
 				}
 				if (newMoved) {
 					Files.deleteIfExists(destination);
@@ -141,6 +152,11 @@ public final class PluginManagementService {
 				}
 			} catch (RuntimeException | IOException rollbackException) {
 				exception.addSuppressed(rollbackException);
+				if (rollbackException instanceof IllegalStateException stateException
+						&& stateException.getSuppressed().length == 1
+						&& stateException.getSuppressed()[0] == exception) {
+					throw stateException;
+				}
 			}
 			throw new IllegalStateException("Plugin upgrade failed and rollback was attempted", exception);
 		} finally {
@@ -174,6 +190,19 @@ public final class PluginManagementService {
 
 	public List<PluginAuditEntry> audit(int limit) {
 		return auditLog.recent(limit);
+	}
+
+	private boolean hasCause(Throwable failure, Class<? extends Throwable> type) {
+		return findCause(failure, type) != null;
+	}
+
+	private <T extends Throwable> T findCause(Throwable failure, Class<T> type) {
+		for (Throwable current = failure; current != null; current = current.getCause()) {
+			if (type.isInstance(current)) {
+				return type.cast(current);
+			}
+		}
+		return null;
 	}
 
 	private StagedPlugin stage(MultipartFile upload) {

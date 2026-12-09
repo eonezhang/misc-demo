@@ -19,25 +19,37 @@ import java.time.Duration;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 @Component
 public final class PluginRequestTracker implements AsyncHandlerInterceptor {
 	private static final String REQUEST_COMPLETION = PluginRequestTracker.class.getName() + ".completion";
-	private final Map<Object, String> controllerOwners = new IdentityHashMap<>();
-	private final Map<String, RequestState> requestStates = new java.util.HashMap<>();
+	// Replaced wholesale on register/forget, so hot-path lookups need no lock while keeping
+	// identity (==) semantics for controllers that override equals/hashCode.
+	private volatile Map<Object, String> controllerOwners = Map.of();
+	private final ConcurrentMap<String, RequestState> requestStates = new ConcurrentHashMap<>();
 	private final PluginPermissionRegistry permissionRegistry;
 
 	public PluginRequestTracker(PluginPermissionRegistry permissionRegistry) {
 		this.permissionRegistry = permissionRegistry;
 	}
 
-	synchronized void register(String pluginId, Object controller) {
-		controllerOwners.put(controller, pluginId);
-		requestStates.computeIfAbsent(pluginId, ignored -> new RequestState()).draining = true;
+	void register(String pluginId, Object controller) {
+		synchronized (this) {
+			IdentityHashMap<Object, String> owners = new IdentityHashMap<>(controllerOwners);
+			owners.put(controller, pluginId);
+			controllerOwners = owners;
+		}
+		stateFor(pluginId).beginDraining();
 	}
 
-	synchronized void activate(String pluginId) {
-		requestStates.computeIfAbsent(pluginId, ignored -> new RequestState()).draining = false;
+	void activate(String pluginId) {
+		stateFor(pluginId).resume();
+	}
+
+	private RequestState stateFor(String pluginId) {
+		return requestStates.computeIfAbsent(pluginId, ignored -> new RequestState());
 	}
 
 	@Override
@@ -48,25 +60,23 @@ public final class PluginRequestTracker implements AsyncHandlerInterceptor {
 		if (request.getAttribute(REQUEST_COMPLETION) != null) {
 			return true;
 		}
-		String permissionDenied = authorizationFailure(handlerMethod);
+		String pluginId = controllerOwners.get(handlerMethod.getBean());
+		if (pluginId == null) {
+			return true;
+		}
+		String permissionDenied = authorizationFailure(handlerMethod, pluginId);
 		if (permissionDenied != null) {
 			response.setStatus(HttpServletResponse.SC_FORBIDDEN);
 			return false;
 		}
-		String pluginId;
-		RequestState state;
-		synchronized (this) {
-			pluginId = controllerOwners.get(handlerMethod.getBean());
-			if (pluginId == null) {
-				return true;
-			}
-			state = requestStates.get(pluginId);
-			if (state == null || state.draining) {
-				response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-				response.setHeader("Retry-After", "1");
-				return false;
-			}
-			state.activeRequests++;
+		RequestState state = requestStates.get(pluginId);
+		if (state == null) {
+			return true;
+		}
+		if (!state.tryAcquire()) {
+			response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+			response.setHeader("Retry-After", "1");
+			return false;
 		}
 		request.setAttribute(REQUEST_COMPLETION, new RequestCompletion(state));
 		return true;
@@ -93,11 +103,7 @@ public final class PluginRequestTracker implements AsyncHandlerInterceptor {
 		});
 	}
 
-	private String authorizationFailure(HandlerMethod handlerMethod) {
-		String pluginId = ownerOf(handlerMethod.getBean());
-		if (pluginId == null) {
-			return null;
-		}
+	private String authorizationFailure(HandlerMethod handlerMethod, String pluginId) {
 		PublicEndpoint publicEndpoint = AnnotatedElementUtils.findMergedAnnotation(
 				handlerMethod.getMethod(), PublicEndpoint.class);
 		if (publicEndpoint != null) {
@@ -123,10 +129,6 @@ public final class PluginRequestTracker implements AsyncHandlerInterceptor {
 		return authorities.contains(requiredAuthority) ? null : "Permission denied";
 	}
 
-	private synchronized String ownerOf(Object controller) {
-		return controllerOwners.get(controller);
-	}
-
 	@Override
 	public void afterConcurrentHandlingStarted(HttpServletRequest request, HttpServletResponse response, Object handler) {
 		if (request.getAttribute(REQUEST_COMPLETION) instanceof RequestCompletion) {
@@ -148,40 +150,39 @@ public final class PluginRequestTracker implements AsyncHandlerInterceptor {
 			return;
 		}
 		request.removeAttribute(REQUEST_COMPLETION);
+		completion.state.release();
+	}
+
+	void beginDrain(String pluginId) {
+		stateFor(pluginId).beginDraining();
+	}
+
+	void awaitDrained(String pluginId, Duration timeout) {
+		RequestState state = stateFor(pluginId);
+		state.beginDraining();
+		state.awaitZero(pluginId, timeout);
+	}
+
+	void finishDrain(String pluginId) {
+		RequestState state = requestStates.get(pluginId);
+		if (state == null || !state.drained()) {
+			throw new IllegalStateException("Plugin requests have not drained: " + pluginId);
+		}
+		forget(pluginId);
+	}
+
+	void drain(String pluginId, Duration timeout) {
+		beginDrain(pluginId);
+		awaitDrained(pluginId, timeout);
+		finishDrain(pluginId);
+	}
+
+	void forget(String pluginId) {
 		synchronized (this) {
-			if (--completion.state.activeRequests == 0) {
-				notifyAll();
-			}
+			IdentityHashMap<Object, String> owners = new IdentityHashMap<>(controllerOwners);
+			owners.entrySet().removeIf(entry -> entry.getValue().equals(pluginId));
+			controllerOwners = owners;
 		}
-	}
-
-	synchronized void beginDrain(String pluginId) {
-		requestStates.computeIfAbsent(pluginId, ignored -> new RequestState()).draining = true;
-	}
-
-	synchronized void drain(String pluginId, Duration timeout) {
-		RequestState state = requestStates.computeIfAbsent(pluginId, ignored -> new RequestState());
-		state.draining = true;
-		long deadline = System.nanoTime() + timeout.toNanos();
-		while (state.activeRequests > 0) {
-			long remaining = deadline - System.nanoTime();
-			if (remaining <= 0) {
-				throw new IllegalStateException("Timed out waiting for requests to drain for plugin " + pluginId);
-			}
-			try {
-				long millis = Math.max(1, java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(remaining));
-				wait(millis);
-			} catch (InterruptedException exception) {
-				Thread.currentThread().interrupt();
-				throw new IllegalStateException("Interrupted while draining plugin " + pluginId, exception);
-			}
-		}
-		controllerOwners.entrySet().removeIf(entry -> entry.getValue().equals(pluginId));
-		requestStates.remove(pluginId);
-	}
-
-	synchronized void forget(String pluginId) {
-		controllerOwners.entrySet().removeIf(entry -> entry.getValue().equals(pluginId));
 		requestStates.remove(pluginId);
 	}
 
@@ -196,5 +197,47 @@ public final class PluginRequestTracker implements AsyncHandlerInterceptor {
 	private static final class RequestState {
 		private int activeRequests;
 		private boolean draining;
+
+		private synchronized boolean tryAcquire() {
+			if (draining) {
+				return false;
+			}
+			activeRequests++;
+			return true;
+		}
+
+		private synchronized void beginDraining() {
+			draining = true;
+		}
+
+		private synchronized void resume() {
+			draining = false;
+		}
+
+		private synchronized boolean drained() {
+			return activeRequests == 0;
+		}
+
+		private synchronized void release() {
+			if (--activeRequests == 0) {
+				notifyAll();
+			}
+		}
+
+		private synchronized void awaitZero(String pluginId, Duration timeout) {
+			long deadline = System.nanoTime() + timeout.toNanos();
+			while (activeRequests > 0) {
+				long remaining = deadline - System.nanoTime();
+				if (remaining <= 0) {
+					throw new IllegalStateException("Timed out waiting for requests to drain for plugin " + pluginId);
+				}
+				try {
+					wait(Math.max(1, java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(remaining)));
+				} catch (InterruptedException exception) {
+					Thread.currentThread().interrupt();
+					throw new IllegalStateException("Interrupted while draining plugin " + pluginId, exception);
+				}
+			}
+		}
 	}
 }

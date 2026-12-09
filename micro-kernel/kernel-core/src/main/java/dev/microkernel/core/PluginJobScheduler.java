@@ -32,7 +32,15 @@ public final class PluginJobScheduler implements AutoCloseable {
 		timer.setRemoveOnCancelPolicy(true);
 	}
 
-	public synchronized Runnable schedule(String pluginId, PluginJob job) {
+	public interface JobControl {
+		void pause();
+
+		void resume();
+
+		void close();
+	}
+
+	public synchronized JobControl schedule(String pluginId, PluginJob job) {
 		long intervalMillis = job.interval().toMillis();
 		if (intervalMillis < 1) {
 			throw new IllegalArgumentException("Plugin job interval must be at least one millisecond");
@@ -41,11 +49,58 @@ public final class PluginJobScheduler implements AutoCloseable {
 		if (pluginJobs.containsKey(job.id())) {
 			throw new IllegalStateException("Duplicate job id '" + job.id() + "' for plugin " + pluginId);
 		}
-		JobRegistration registration = new JobRegistration(pluginId, job);
+		JobRegistration registration = new JobRegistration(pluginId, job, timer);
 		registration.future = timer.scheduleWithFixedDelay(registration::dispatch, 0, intervalMillis,
 				TimeUnit.MILLISECONDS);
 		pluginJobs.put(job.id(), registration);
-		return () -> unschedule(pluginId, job.id());
+		return new JobControl() {
+			@Override
+			public void pause() {
+				pauseJob(pluginId, job.id());
+			}
+
+			@Override
+			public void resume() {
+				resumeJob(pluginId, job.id());
+			}
+
+			@Override
+			public void close() {
+				closeJob(pluginId, job.id());
+			}
+		};
+	}
+
+	private void pauseJob(String pluginId, String jobId) {
+		JobRegistration registration = registration(pluginId, jobId);
+		if (registration != null) {
+			registration.pause(stopTimeout);
+		}
+	}
+
+	private void resumeJob(String pluginId, String jobId) {
+		JobRegistration registration = registration(pluginId, jobId);
+		if (registration != null) {
+			registration.resume();
+		}
+	}
+
+	private void closeJob(String pluginId, String jobId) {
+		JobRegistration registration = registration(pluginId, jobId);
+		if (registration != null) {
+			registration.finishClose();
+			remove(registration);
+		}
+	}
+
+	private synchronized JobRegistration registration(String pluginId, String jobId) {
+		Map<String, JobRegistration> pluginJobs = jobs.get(pluginId);
+		return pluginJobs == null ? null : pluginJobs.get(jobId);
+	}
+
+	private void unschedule(String pluginId, String jobId) {
+		pauseJob(pluginId, jobId);
+		closeJob(pluginId, jobId);
 	}
 
 	@Override
@@ -57,7 +112,8 @@ public final class PluginJobScheduler implements AutoCloseable {
 		RuntimeException failure = null;
 		for (JobRegistration registration : registrations) {
 			try {
-				registration.close(stopTimeout);
+				registration.pause(stopTimeout);
+				registration.finishClose();
 				remove(registration);
 			} catch (RuntimeException exception) {
 				if (failure == null) {
@@ -71,21 +127,6 @@ public final class PluginJobScheduler implements AutoCloseable {
 		timer.purge();
 		if (failure != null) {
 			throw failure;
-		}
-	}
-
-	private void unschedule(String pluginId, String jobId) {
-		JobRegistration registration;
-		synchronized (this) {
-			Map<String, JobRegistration> pluginJobs = jobs.get(pluginId);
-			if (pluginJobs == null) {
-				return;
-			}
-			registration = pluginJobs.get(jobId);
-		}
-		if (registration != null) {
-			registration.close(stopTimeout);
-			remove(registration);
 		}
 	}
 
@@ -107,22 +148,27 @@ public final class PluginJobScheduler implements AutoCloseable {
 		}
 	}
 
-	private static final class JobRegistration {
+	private static class JobRegistration {
 		private final String pluginId;
 		private final PluginJob job;
 		private ScheduledFuture<?> future;
 		private Thread runningThread;
+		private Thread interruptedThread;
 		private boolean running;
 		private boolean closed;
+		private boolean paused;
 
-		private JobRegistration(String pluginId, PluginJob job) {
+		private final ScheduledThreadPoolExecutor timer;
+
+		private JobRegistration(String pluginId, PluginJob job, ScheduledThreadPoolExecutor timer) {
 			this.pluginId = pluginId;
 			this.job = job;
+			this.timer = timer;
 		}
 
 		void dispatch() {
 			synchronized (this) {
-				if (closed || running) {
+				if (closed || running || paused) {
 					return;
 				}
 				running = true;
@@ -148,13 +194,14 @@ public final class PluginJobScheduler implements AutoCloseable {
 			notifyAll();
 		}
 
-		synchronized void close(Duration timeout) {
-			closed = true;
+		synchronized void pause(Duration timeout) {
+			paused = true;
 			if (future != null) {
 				future.cancel(false);
 			}
-			if (runningThread != null) {
+			if (runningThread != null && runningThread != interruptedThread) {
 				runningThread.interrupt();
+				interruptedThread = runningThread;
 			}
 			long deadline = System.nanoTime() + timeout.toNanos();
 			while (running) {
@@ -170,6 +217,21 @@ public final class PluginJobScheduler implements AutoCloseable {
 							exception);
 				}
 			}
+		}
+
+		synchronized void resume() {
+			if (!closed && (future == null || future.isDone())) {
+				paused = false;
+				future = timer.scheduleWithFixedDelay(this::dispatch, 0, job.interval().toMillis(),
+						TimeUnit.MILLISECONDS);
+			}
+		}
+
+		synchronized void finishClose() {
+			if (!paused || running) {
+				throw new IllegalStateException("Plugin job has not drained: " + pluginId + "/" + job.id());
+			}
+			closed = true;
 		}
 	}
 }

@@ -29,20 +29,41 @@ public final class PlatformEventBus {
 		this.stopTimeout = stopTimeout;
 	}
 
-	public Runnable subscribe(String pluginId, PlatformEventListener listener) {
+	public interface SubscriptionControl {
+		void pause();
+
+		void resume();
+
+		void close();
+	}
+
+	public SubscriptionControl subscribe(String pluginId, PlatformEventListener listener) {
 		Subscription subscription = new Subscription(pluginId, listener);
 		CopyOnWriteArrayList<Subscription> listeners = subscriptions.computeIfAbsent(
 				listener.eventType(), ignored -> new CopyOnWriteArrayList<>());
 		listeners.add(subscription);
-		return () -> {
-			subscription.close(stopTimeout);
-			subscriptions.compute(listener.eventType(), (eventType, current) -> {
-				if (current == null) {
-					return null;
-				}
-				current.remove(subscription);
-				return current.isEmpty() ? null : current;
-			});
+		return new SubscriptionControl() {
+			@Override
+			public void pause() {
+				subscription.pause(stopTimeout);
+			}
+
+			@Override
+			public void resume() {
+				subscription.resume();
+			}
+
+			@Override
+			public void close() {
+				subscription.finishClose();
+				subscriptions.compute(listener.eventType(), (eventType, current) -> {
+					if (current == null) {
+						return null;
+					}
+					current.remove(subscription);
+					return current.isEmpty() ? null : current;
+				});
+			}
 		};
 	}
 
@@ -98,8 +119,10 @@ public final class PlatformEventBus {
 		private final String pluginId;
 		private final PlatformEventListener listener;
 		private int activeCalls;
+		private boolean active = true;
 		private boolean closed;
 		private final Set<Thread> runningThreads = new HashSet<>();
+		private final Set<Thread> interruptedThreads = new HashSet<>();
 
 		private Subscription(String pluginId, PlatformEventListener listener) {
 			this.pluginId = pluginId;
@@ -115,7 +138,7 @@ public final class PlatformEventBus {
 		}
 
 		synchronized boolean enter() {
-			if (closed) {
+			if (!active) {
 				return false;
 			}
 			activeCalls++;
@@ -123,7 +146,7 @@ public final class PlatformEventBus {
 		}
 
 		synchronized boolean registerThread() {
-			if (closed) {
+			if (!active) {
 				return false;
 			}
 			runningThreads.add(Thread.currentThread());
@@ -131,15 +154,19 @@ public final class PlatformEventBus {
 		}
 
 		synchronized void exit() {
-			runningThreads.remove(Thread.currentThread());
+			Thread current = Thread.currentThread();
+			runningThreads.remove(current);
+			interruptedThreads.remove(current);
 			if (--activeCalls == 0) {
 				notifyAll();
 			}
 		}
 
-		synchronized void close(Duration timeout) {
-			closed = true;
-			runningThreads.forEach(Thread::interrupt);
+		synchronized void pause(Duration timeout) {
+			active = false;
+			runningThreads.stream()
+					.filter(thread -> interruptedThreads.add(thread))
+					.forEach(Thread::interrupt);
 			long deadline = System.nanoTime() + timeout.toNanos();
 			while (activeCalls > 0) {
 				long remaining = deadline - System.nanoTime();
@@ -154,6 +181,22 @@ public final class PlatformEventBus {
 							exception);
 				}
 			}
+		}
+
+		synchronized void resume() {
+			if (!closed) {
+				active = true;
+			}
+		}
+
+		synchronized void finishClose() {
+			if (closed) {
+				return;
+			}
+			if (active || activeCalls != 0) {
+				throw new IllegalStateException("Event listener has not drained: " + pluginId);
+			}
+			closed = true;
 		}
 	}
 }

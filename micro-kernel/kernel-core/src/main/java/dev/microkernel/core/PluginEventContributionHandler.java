@@ -22,19 +22,29 @@ public final class PluginEventContributionHandler implements PluginContributionH
 	public PluginContribution apply(String pluginId, ConfigurableApplicationContext pluginContext) {
 		List<PlatformEventListener> listeners = List.copyOf(
 				pluginContext.getBeansOfType(PlatformEventListener.class).values());
-		List<Runnable> unsubscribe = new ArrayList<>();
+		List<PlatformEventBus.SubscriptionControl> subscriptions = new ArrayList<>();
 		return new PluginContribution() {
 			@Override
 			public void activate() {
-				listeners.forEach(listener -> unsubscribe.add(eventBus.subscribe(pluginId, listener)));
+				listeners.forEach(listener -> subscriptions.add(eventBus.subscribe(pluginId, listener)));
+			}
+
+			@Override
+			public void restore() {
+				subscriptions.forEach(PlatformEventBus.SubscriptionControl::resume);
+			}
+
+			@Override
+			public void completeRevoke() {
+				subscriptions.forEach(PlatformEventBus.SubscriptionControl::close);
 			}
 
 			@Override
 			public void revoke() {
 				RuntimeException failure = null;
-				for (int index = unsubscribe.size() - 1; index >= 0; index--) {
+				for (int index = subscriptions.size() - 1; index >= 0; index--) {
 					try {
-						unsubscribe.get(index).run();
+						subscriptions.get(index).pause();
 					} catch (RuntimeException exception) {
 						if (failure == null) {
 							failure = exception;

@@ -3,8 +3,6 @@ package dev.microkernel.app;
 import dev.microkernel.core.PluginContribution;
 import dev.microkernel.core.PluginContributionHandler;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-
 import java.time.Duration;
 import java.util.List;
 
@@ -27,19 +25,42 @@ public final class PluginRestContributionHandler implements PluginContributionHa
 
 	@Override
 	public PluginContribution apply(String pluginId, ConfigurableApplicationContext pluginContext) {
-		List<RequestMappingInfo> mappings = handlerMapping.registerPluginControllers(pluginId, pluginContext,
-				requestTracker);
+		List<PluginRequestMappingHandlerMapping.PluginRoute> mappings = handlerMapping.registerPluginControllers(
+				pluginId, pluginContext, requestTracker);
 		return new PluginContribution() {
+			private List<PluginRequestMappingHandlerMapping.PluginRoute> activeMappings = mappings;
 			@Override
 			public void activate() {
 				requestTracker.activate(pluginId);
 			}
 
 			@Override
+			public void restore() {
+				if (activeMappings.isEmpty() && !mappings.isEmpty()) {
+					mappings.forEach(route -> handlerMapping.registerMapping(
+							route.mapping(), route.controller(), route.method()));
+					activeMappings = mappings;
+				}
+				requestTracker.activate(pluginId);
+			}
+
+			@Override
 			public void revoke() {
 				requestTracker.beginDrain(pluginId);
-				mappings.forEach(handlerMapping::unregisterMapping);
-				requestTracker.drain(pluginId, drainTimeout);
+				requestTracker.awaitDrained(pluginId, drainTimeout);
+			}
+
+			@Override
+			public void completeRevoke() {
+				activeMappings.forEach(route -> handlerMapping.unregisterMapping(route.mapping()));
+				try {
+					requestTracker.finishDrain(pluginId);
+					activeMappings = List.of();
+				} catch (RuntimeException exception) {
+					activeMappings.forEach(route -> handlerMapping.registerMapping(
+							route.mapping(), route.controller(), route.method()));
+					throw exception;
+				}
 			}
 		};
 	}

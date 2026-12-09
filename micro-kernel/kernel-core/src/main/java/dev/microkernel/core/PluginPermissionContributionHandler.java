@@ -31,6 +31,11 @@ public final class PluginPermissionContributionHandler implements PluginContribu
 			}
 
 			@Override
+			public void restore() {
+				activate();
+			}
+
+			@Override
 			public void revoke() {
 				permissionRegistry.unregister(pluginId);
 			}

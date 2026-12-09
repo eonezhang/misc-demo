@@ -49,14 +49,23 @@ public final class PluginMigrationContributionHandler implements PluginContribut
 			throw new IllegalStateException("Plugin '" + pluginId + "' declares migrations but no DataSource is configured");
 		}
 		String schema = schemaName(pluginId);
-		int migrationsExecuted = Flyway.configure(pluginContext.getClassLoader())
-				.dataSource(dataSource)
-				.schemas(schema)
-				.defaultSchema(schema)
-				.table("flyway_schema_history")
-				.locations(locations.toArray(String[]::new))
-				.load()
-				.migrate().migrationsExecuted;
+		int migrationsExecuted;
+		try {
+			Flyway flyway = Flyway.configure(pluginContext.getClassLoader())
+					.dataSource(dataSource)
+					.schemas(schema)
+					.defaultSchema(schema)
+					.table("flyway_schema_history")
+					.locations(locations.toArray(String[]::new))
+					.load();
+			try {
+				migrationsExecuted = flyway.migrate().migrationsExecuted;
+			} catch (RuntimeException exception) {
+				throw new PluginMigrationCommittedException(pluginId, exception);
+			}
+		} catch (PluginMigrationCommittedException exception) {
+			throw exception;
+		}
 		logger.info("Applied {} database migrations for plugin '{}' in schema '{}'", migrationsExecuted, pluginId,
 				schema);
 		return new PluginContribution() {

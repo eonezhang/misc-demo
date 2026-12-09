@@ -10,72 +10,139 @@ import java.nio.file.InvalidPathException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Comparator;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class PluginRuntime implements AutoCloseable {
 	private final PlatformPluginManager pluginManager;
+	// Published under the lifecycle lock, then read lock-free by actuator and health probes.
+	// Readers must not touch PF4J's own registries: AbstractPluginManager keeps them in plain
+	// HashMaps, so concurrent traversal during a lifecycle change is unsafe. A probe must also
+	// never wait behind a drain that can block for the whole stop timeout.
+	private volatile Snapshot snapshot = Snapshot.empty();
 
 	public PluginRuntime(Path pluginsDirectory, ApplicationContext parentContext) {
 		pluginManager = new PlatformPluginManager(pluginsDirectory, parentContext);
 	}
 
-	public void start() {
-		pluginManager.loadPlugins();
-		pluginManager.startPlugins();
+	PluginRuntime(Path pluginsDirectory, ApplicationContext parentContext, java.time.Duration drainTimeout) {
+		pluginManager = new PlatformPluginManager(pluginsDirectory, parentContext, drainTimeout);
+	}
+
+	public synchronized void start() {
+		try {
+			pluginManager.loadPlugins();
+			pluginManager.startPlugins();
+		} finally {
+			publishSnapshot();
+		}
 	}
 
 	public List<GreetingExtension> greetingExtensions() {
 		return pluginManager.getExtensions(GreetingExtension.class);
 	}
 
+	public <T, R> R invokeExtension(T extension, Function<T, R> invocation) {
+		PluginWrapper plugin = pluginManager.whichPlugin(extension.getClass());
+		if (plugin == null) {
+			throw new IllegalArgumentException("Extension is not owned by a plugin");
+		}
+		if (plugin.getPluginState() != PluginState.STARTED && !pluginManager.isServing(plugin.getPluginId())) {
+			throw new IllegalStateException("Plugin is not serving extensions: " + plugin.getPluginId());
+		}
+		try (var ignored = pluginManager.invocations().acquire(plugin.getPluginId())) {
+			Thread thread = Thread.currentThread();
+			ClassLoader previousClassLoader = thread.getContextClassLoader();
+			thread.setContextClassLoader(extension.getClass().getClassLoader());
+			try {
+				return invocation.apply(extension);
+			} finally {
+				thread.setContextClassLoader(previousClassLoader);
+			}
+		}
+	}
+
 	public synchronized PluginInfo stopPlugin(String pluginId) {
-		PluginWrapper plugin = pluginManager.getPlugin(pluginId);
-		if (plugin != null && plugin.getPluginState() == PluginState.FAILED) {
-			pluginManager.stopPlugin(plugin);
+		try {
+			PluginWrapper plugin = pluginManager.getPlugin(pluginId);
+			if (plugin != null && plugin.getPluginState() == PluginState.FAILED) {
+				try {
+					pluginManager.stopPlugin(plugin);
+				} catch (org.pf4j.PluginRuntimeException exception) {
+					throw lifecycleFailure(pluginId, exception);
+				}
+				if (pluginManager.retainsFailedPlugin(pluginId)) {
+					throw lifecycleFailure(pluginId, plugin.getFailedException());
+				}
+			}
+			if (!pluginManager.disablePlugin(pluginId)) {
+				throw lifecycleFailure(pluginId, pluginManager.getPlugin(pluginId).getFailedException());
+			}
+			return pluginInfo(pluginManager.getPlugin(pluginId));
+		} finally {
+			publishSnapshot();
 		}
-		if (!pluginManager.disablePlugin(pluginId)) {
-			throw new IllegalStateException("Unable to disable plugin " + pluginId);
-		}
-		return pluginInfo(pluginManager.getPlugin(pluginId));
 	}
 
 	public synchronized boolean unloadPlugin(String pluginId) {
-		return pluginManager.unloadPlugin(pluginId);
+		try {
+			return pluginManager.unloadPlugin(pluginId);
+		} finally {
+			publishSnapshot();
+		}
 	}
 
 	public synchronized PluginInfo startPlugin(String pluginId) {
-		pluginManager.enablePlugin(pluginId);
-		PluginState state = pluginManager.startPlugin(pluginId);
-		if (state != PluginState.STARTED) {
-			Throwable failure = pluginManager.getPlugin(pluginId).getFailedException();
-			if (failure instanceof PluginMigrationCommittedException exception) {
-				throw exception;
+		try {
+			pluginManager.enablePlugin(pluginId);
+			PluginState state = pluginManager.startPlugin(pluginId);
+			if (state != PluginState.STARTED) {
+				Throwable failure = pluginManager.getPlugin(pluginId).getFailedException();
+				for (Throwable current = failure; current != null; current = current.getCause()) {
+					if (current instanceof PluginMigrationCommittedException exception) {
+						throw exception;
+					}
+					if (current instanceof PluginRevocationException exception) {
+						throw exception;
+					}
+					if (current.getMessage() != null && current.getMessage().contains("Timed out waiting for extension")) {
+						throw new IllegalStateException(current.getMessage(), failure);
+					}
+				}
+				throw new IllegalStateException("Plugin did not start: " + pluginId + " (" + state + ")", failure);
 			}
-			throw new IllegalStateException("Plugin did not start: " + pluginId + " (" + state + ")");
+			return pluginInfo(pluginManager.getPlugin(pluginId));
+		} finally {
+			publishSnapshot();
 		}
-		return pluginInfo(pluginManager.getPlugin(pluginId));
 	}
 
 	public synchronized PluginInfo installPlugin(Path pluginArchive) {
-		String pluginId = pluginManager.loadPlugin(pluginArchive);
-		return startPlugin(pluginId);
+		try {
+			String pluginId = pluginManager.loadPlugin(pluginArchive);
+			return startPlugin(pluginId);
+		} finally {
+			publishSnapshot();
+		}
 	}
 
 	public synchronized boolean uninstallPlugin(String pluginId) {
-		return pluginManager.deletePlugin(pluginId);
+		try {
+			return pluginManager.deletePlugin(pluginId);
+		} finally {
+			publishSnapshot();
+		}
 	}
 
-	public synchronized List<PluginInfo> plugins() {
-		return pluginManager.getPlugins().stream()
-				.map(PluginRuntime::pluginInfo)
-				.sorted(Comparator.comparing(PluginInfo::id))
-				.toList();
+	public List<PluginInfo> plugins() {
+		return snapshot.ordered();
 	}
 
-	public synchronized Optional<PluginInfo> plugin(String pluginId) {
-		PluginWrapper plugin = pluginManager.getPlugin(pluginId);
-		return Optional.ofNullable(plugin).map(PluginRuntime::pluginInfo);
+	public Optional<PluginInfo> plugin(String pluginId) {
+		return Optional.ofNullable(snapshot.byId().get(pluginId));
 	}
 
 	public synchronized Optional<Path> pluginArchive(String pluginId) {
@@ -101,7 +168,8 @@ public final class PluginRuntime implements AutoCloseable {
 			}
 		}
 		var plugin = pluginManager.getPlugin(pluginId);
-		if (plugin == null || plugin.getPluginState() != PluginState.STARTED
+		if (plugin == null
+				|| (plugin.getPluginState() != PluginState.STARTED && !pluginManager.isServing(pluginId))
 				|| !plugin.getDescriptor().getVersion().equals(version)) {
 			return Optional.empty();
 		}
@@ -113,6 +181,33 @@ public final class PluginRuntime implements AutoCloseable {
 		}
 	}
 
+	private void publishSnapshot() {
+		List<PluginInfo> ordered = pluginManager.getPlugins().stream()
+				.map(PluginRuntime::pluginInfo)
+				.sorted(Comparator.comparing(PluginInfo::id))
+				.toList();
+		snapshot = new Snapshot(ordered,
+				ordered.stream().collect(Collectors.toUnmodifiableMap(PluginInfo::id, Function.identity())));
+	}
+
+	private record Snapshot(List<PluginInfo> ordered, Map<String, PluginInfo> byId) {
+		private static Snapshot empty() {
+			return new Snapshot(List.of(), Map.of());
+		}
+	}
+
+	private static IllegalStateException lifecycleFailure(String pluginId, Throwable failure) {
+		for (Throwable current = failure; current != null; current = current.getCause()) {
+			if (current instanceof PluginRevocationException exception) {
+				return exception;
+			}
+			if (current instanceof PluginMigrationCommittedException exception) {
+				return exception;
+			}
+		}
+		return new IllegalStateException("Unable to stop plugin " + pluginId, failure);
+	}
+
 	private static PluginInfo pluginInfo(PluginWrapper plugin) {
 		return new PluginInfo(plugin.getPluginId(), plugin.getDescriptor().getVersion(),
 				plugin.getPluginState().toString(), plugin.getDescriptor().getPluginDescription(),
@@ -120,8 +215,12 @@ public final class PluginRuntime implements AutoCloseable {
 	}
 
 	@Override
-	public void close() {
-		pluginManager.stopPlugins();
-		pluginManager.unloadPlugins();
+	public synchronized void close() {
+		try {
+			pluginManager.stopPlugins();
+			pluginManager.unloadPlugins();
+		} finally {
+			publishSnapshot();
+		}
 	}
 }

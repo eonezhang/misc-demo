@@ -10,6 +10,7 @@ import javax.sql.DataSource;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PluginMigrationContributionHandlerTest {
 	@Test
@@ -23,6 +24,22 @@ class PluginMigrationContributionHandlerTest {
 						+ "WHERE LOWER(table_name) = 'flyway_schema_history'",
 				String.class);
 		assertEquals(2, schemas.size());
+	}
+
+	@Test
+	void treatsFlywayFailureAsCommitStateUnknown() {
+		DataSource dataSource = new org.springframework.jdbc.datasource.SimpleDriverDataSource(new org.h2.Driver(),
+				"jdbc:h2:mem:migration-failure", "sa", "");
+		try (var context = new org.springframework.context.annotation.AnnotationConfigApplicationContext()) {
+			context.registerBean(DataSource.class, () -> dataSource);
+			context.registerBean(PluginMigrationProvider.class,
+					() -> () -> java.util.List.of("classpath:db/migration-failure"));
+			context.refresh();
+			PluginMigrationContributionHandler handler = new PluginMigrationContributionHandler(
+					context.getBeanProvider(DataSource.class));
+
+			assertThrows(PluginMigrationCommittedException.class, () -> handler.apply("migration-test", context));
+		}
 	}
 
 	private void migrate(DataSource dataSource, String pluginId, String location) {
