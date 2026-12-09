@@ -40,7 +40,7 @@ public class StaffSessionLogin {
 	public void login(String username, String password, HttpServletRequest request, HttpServletResponse response) {
 		String normalized = normalize(username);
 		String clientIp = request.getRemoteAddr();
-		if (trackable(normalized) && throttle.isLocked(normalized, clientIp)) {
+		if (trackable(normalized) && throttle.isLocked(normalized)) {
 			record(StaffAuditEventType.LOGIN_LOCKED, normalized, clientIp);
 			throw new BusinessException(CommonErrorCode.LOGIN_LOCKED);
 		}
@@ -48,7 +48,7 @@ public class StaffSessionLogin {
 			Authentication authenticated = authenticate(normalized, password);
 			sessionWriter.establish(authenticated, request, response);
 			StaffAccount account = currentStaffAccount.requireAccountBehind(authenticated);
-			throttle.clear(normalized, clientIp);
+			throttle.clear(normalized);
 			audit.record(StaffAuditEventType.LOGIN_SUCCEEDED, account, account.id(), account.username(), clientIp);
 		} catch (BadCredentialsException rejected) {
 			recordFailure(normalized, clientIp);
@@ -81,7 +81,7 @@ public class StaffSessionLogin {
 	}
 
 	private void recordFailure(String username, String clientIp) {
-		boolean justLocked = trackable(username) && throttle.recordFailure(username, clientIp);
+		boolean justLocked = trackable(username) && throttle.recordFailure(username);
 		record(StaffAuditEventType.LOGIN_FAILED, username, clientIp);
 		if (justLocked) {
 			record(StaffAuditEventType.LOGIN_LOCKED, username, clientIp);

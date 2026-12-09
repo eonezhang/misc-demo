@@ -20,13 +20,13 @@ public class RedisLoginAttemptAdapter implements LoginAttemptPort {
 	}
 
 	@Override
-	public boolean isLocked(String username, String clientIp) {
-		return Boolean.TRUE.equals(redis.hasKey(lockKey(username, clientIp)));
+	public boolean isLocked(String username) {
+		return Boolean.TRUE.equals(redis.hasKey(lockKey(username)));
 	}
 
 	@Override
-	public int recordFailure(String username, String clientIp, Duration window) {
-		String key = failureKey(username, clientIp);
+	public int recordFailure(String username, Duration window) {
+		String key = failureKey(username);
 		Long count = redis.opsForValue().increment(key);
 		if (count != null && count == 1L) {
 			redis.expire(key, window);
@@ -35,21 +35,21 @@ public class RedisLoginAttemptAdapter implements LoginAttemptPort {
 	}
 
 	@Override
-	public void lock(String username, String clientIp, Duration duration) {
-		redis.opsForValue().set(lockKey(username, clientIp), "locked", duration);
+	public void lock(String username, Duration duration) {
+		redis.opsForValue().set(lockKey(username), "locked", duration);
 	}
 
 	@Override
-	public void clear(String username, String clientIp) {
-		redis.delete(failureKey(username, clientIp));
-		redis.delete(lockKey(username, clientIp));
+	public void clear(String username) {
+		redis.delete(failureKey(username));
+		redis.delete(lockKey(username));
 	}
 
-	private static String failureKey(String username, String clientIp) {
-		return FAILURE_PREFIX + username + ":" + clientIp;
+	private static String failureKey(String username) {
+		return FAILURE_PREFIX + username;
 	}
 
-	private static String lockKey(String username, String clientIp) {
-		return LOCK_PREFIX + username + ":" + clientIp;
+	private static String lockKey(String username) {
+		return LOCK_PREFIX + username;
 	}
 }

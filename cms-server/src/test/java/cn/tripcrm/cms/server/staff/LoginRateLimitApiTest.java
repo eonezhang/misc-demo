@@ -11,7 +11,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 工单 04：同一"用户名 + 客户端 IP"5 分钟内失败 5 次后锁定 15 分钟，
+ * 工单 04：同一用户名 5 分钟内失败 5 次后锁定 15 分钟（不区分客户端 IP——代理后 IP 会共享，ADR-0020），
  * 计数存 Redis，锁定期间的提示与密码错误可区分。
  */
 class LoginRateLimitApiTest extends HttpApiSeamTest {
@@ -25,7 +25,7 @@ class LoginRateLimitApiTest extends HttpApiSeamTest {
 	private static final String WRONG_PASSWORD = "WrongPassword999";
 
 	@Test
-	void fiveFailuresLockTheUsernameAndClientIpForFifteenMinutes() throws IOException, InterruptedException {
+	void fiveFailuresLockTheUsernameForFifteenMinutes() throws IOException, InterruptedException {
 		createAccount(LOCKED_USER);
 
 		for (int attempt = 0; attempt < 5; attempt++) {
@@ -70,7 +70,7 @@ class LoginRateLimitApiTest extends HttpApiSeamTest {
 	}
 
 	@Test
-	void theLockIsScopedToTheUsernameAndClientIp() throws IOException, InterruptedException {
+	void theLockIsScopedToTheUsername() throws IOException, InterruptedException {
 		createAccount(SCOPED_USER);
 		createAccount(OTHER_USER);
 
