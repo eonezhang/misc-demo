@@ -8,8 +8,8 @@
 # 通过映射端口连 postgres/redis，并与 nginx 共享同一个上传目录：
 #   - 应用写 ./var/uploads（cms.media.storage-root）
 #   - nginx 把同一目录以只读挂到 /uploads，按 mediaAccessPrefix + 相对地址直出
-# application-dev.yml 的连接默认值是 5432/6379，连这里需设
-# POSTGRES_URL=jdbc:postgresql://localhost:5433/cms_dev REDIS_PORT=6380。
+# application-dev.yml 的连接默认值已对齐这里的 5433/6380，无需额外环境变量；
+# 连其他实例时用 POSTGRES_URL / REDIS_PORT 覆盖。
 #
 # mediaAccessPrefix 必须是 https URL（见 SiteConfigKey），真实部署指向前置在 nginx 之前的
 # TLS 终止代理 / CDN；本地冒烟测试可直接访问 http://localhost:8081/<相对地址> 验证图片与视频拖动。

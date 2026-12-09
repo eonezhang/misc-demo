@@ -2,17 +2,17 @@
 # 打开 SQL 与参数绑定日志，并把日志同时写进文件，方便对着库核对行为。
 # 默认档不带这些：SQL 参数里含密码散列等内容，生产不允许落盘。
 #
-# 连接默认值仍是 localhost:5432/6379；仓库自有的 docker-compose.dev.yml 映射到
-# 5433/6380（避开相邻项目），使用它时需以 POSTGRES_URL / REDIS_PORT 覆盖（沿用默认档同一组变量名）。
+# 连接默认值 5433/6380 对齐仓库自有的 docker-compose.dev.yml（避开相邻项目的 5432/6379）；
+# 连其他实例时用 POSTGRES_URL / REDIS_PORT 覆盖（沿用默认档同一组变量名）。
 # 集成测试不走这里，由 Testcontainers 随机端口注入。
 server:
   port: ${SERVER_PORT:38080}
 spring:
   datasource:
-    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/cms_dev}
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5433/cms_dev}
   data:
     redis:
-      port: ${REDIS_PORT:6379}
+      port: ${REDIS_PORT:6380}
 
 cms:
   security:
