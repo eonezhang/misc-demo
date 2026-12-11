@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.pnpm-store/
+*.log
+.env
+.env.local
+.env.*.local
+# cloakbrowser 持久化 profile：里面有登录 cookie，等同密码
+.profile/
+# 抓取产物：markdown 和图片
+snapshots/
