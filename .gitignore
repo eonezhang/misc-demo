@@ -53,6 +53,9 @@ dist/
 *.tsbuildinfo
 .pnpm-store/
 *.log
+.env
+.env.local
+.env.*.local
 .gradle/
 build/
 .workbuddy/memory

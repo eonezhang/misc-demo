@@ -1,10 +1,12 @@
 import { launch } from 'cloakbrowser';
 
-// const browser = await launch(license_key="cb_df9c6391785343b2b548f995479a724f", humanize=True);
+const licenseKey = process.env.CLOAKBROWSER_LICENSE_KEY;
+if (!licenseKey) throw new Error('CLOAKBROWSER_LICENSE_KEY is not set (see .env.example)');
+
 const browser = await launch({
   humanize: true,
   headless: false,
-  licenseKey: "cb_df9c6391785343b2b548f995479a724f"
+  licenseKey
 });
 const page = await browser.newPage();
 await page.goto('https://www.baidu.com');
