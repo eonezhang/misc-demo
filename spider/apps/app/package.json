@@ -9,6 +9,8 @@
     "example:wechat": "tsx --env-file-if-exists=.env src/wechat-example.ts",
     "snapshot:http": "tsx src/snapshot-http.ts",
     "snapshot:browser": "tsx --env-file-if-exists=.env src/snapshot-browser.ts",
+    "publish:md": "tsx --env-file-if-exists=.env src/publish-markdown.ts",
+    "md:html": "tsx src/md-to-html.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

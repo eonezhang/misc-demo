@@ -7,6 +7,7 @@ export {
   type TokenStore,
 } from "@/token-store";
 export { ErrorKind, WechatError, kindOfErrcode } from "@/errors";
+export { markdownTitle, markdownToWechatHtml, type WechatArticleOptions } from "@/article/render";
 export {
   PublishStatus,
   RemoteSource,
