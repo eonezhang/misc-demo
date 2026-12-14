@@ -6,7 +6,7 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 
-import type { Element, ElementContent, Root, Text } from "hast";
+import type { Element, ElementContent, Root } from "hast";
 import type { Root as MdastRoot } from "mdast";
 import type { ShikiTransformer } from "shiki";
 import { ErrorKind, WechatError } from "@/errors";
@@ -46,7 +46,8 @@ export const markdownToWechatHtml = async (
     .use(rehypeWechatTheme, options)
     .use(rehypeStringify);
 
-  return String(await pipeline.process(markdown));
+  // 代码行里的不换行空格最终写成实体，避免编辑器折叠连续空格。
+  return String(await pipeline.process(markdown)).replaceAll("\u00a0", "&nbsp;");
 };
 
 /** mdast 的 raw/html 节点提前转为文本；到 rehype 再丢就来不及保留内容了。 */
@@ -265,19 +266,23 @@ const wrapListItemContent = (node: Element): void => {
   });
 };
 
-/** 每个 Shiki 行节点包一层 leaf；空行放零宽字符，源码换行仍只出现在行之间。 */
+/** 每行用 code 包裹 leaf；空格用不换行空格，空行保留占位，源码换行仍在行之间。 */
 const preserveCodeLines = (pre: Element): void => {
   const code = pre.children.find((child): child is Element => child.type === "element" && child.tagName === "code");
   if (!code) return;
-  code.children = code.children.map((child) => {
-    if (child.type !== "element" || child.tagName !== "span") return child;
-    return {
-      type: "element" as const,
-      tagName: "span",
-      properties: { leaf: "" },
-      children: child.children.length ? [child] : [{ type: "text", value: "​" } satisfies Text],
-    };
+  pre.children = code.children.flatMap((child) => {
+    if (child.type !== "element" || child.tagName !== "span") return [];
+    child.properties = { leaf: "" };
+    visit(child, "text", (text) => {
+      text.value = text.value.replaceAll(" ", "\u00a0");
+    });
+    if (!textOf(child)) child.children = [{ type: "text", value: "\u00a0" }];
+    return [
+      { type: "element" as const, tagName: "code", properties: {}, children: [child] },
+      { type: "text" as const, value: "\n" },
+    ];
   });
+  pre.children.pop();
 };
 
 /** 标签间换行只是序列化噪音，pre 内的源码换行则必须原样保留。 */

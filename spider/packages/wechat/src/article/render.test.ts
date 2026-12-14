@@ -159,12 +159,12 @@ describe("markdownToWechatHtml", () => {
     expect(html).not.toMatch(/<li[^>]*>(?!\s*<span>)/);
     expect(html).toContain("PORT=3022");
 
-    const code = /<code>([\s\S]*?)<\/code>/.exec(html)?.[1] ?? "";
-    const lines = code.split("\n");
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toContain("const");
-    expect(lines[1]).toBe('<span leaf="">​</span>');
-    expect(lines[2]).toContain("const");
+    const block = /<pre[\s\S]*?<\/pre>/.exec(html)?.[0] ?? "";
+    const codeLines = block.match(/<code>[\s\S]*?<\/code>/g) ?? [];
+    expect(codeLines).toHaveLength(3);
+    expect(codeLines[0]).toContain("const");
+    expect(codeLines[1]).toBe('<code><span leaf="">&nbsp;</span></code>');
+    expect(codeLines[2]).toContain("const");
     expect(html.match(/border-radius:50%/g)).toHaveLength(3);
     expect(html).toContain("white-space:pre");
   });
@@ -173,7 +173,17 @@ describe("markdownToWechatHtml", () => {
     const html = await render("第一段\n\n\n\n第二段\n\n```txt\na\n\nb\n```");
     expect(html.match(/<p[ >]/g)).toHaveLength(2);
     expect(html).not.toMatch(/<p[^>]*>\s*(?:<span[^>]*>\s*<br|<br)/);
-    expect(/<code>([\s\S]*?)<\/code>/.exec(html)?.[1]?.split("\n")).toHaveLength(3);
+    expect(html.match(/<code><span leaf="">/g)).toHaveLength(3);
+    expect(html).toContain('<code><span leaf="">&nbsp;</span></code>');
+  });
+
+  it("replaces ordinary spaces inside each code line with nbsp", async () => {
+    const html = await render("```ts\n  const message = 'hello world';\n```");
+    const block = /<pre[\s\S]*?<\/pre>/.exec(html)?.[0] ?? "";
+    expect(block).toContain("<code><span leaf=\"\">");
+    expect(block).toContain("&nbsp;&nbsp;");
+    expect(block).toContain("&nbsp;message");
+    expect(block).not.toMatch(/<span style="color:[^"]+">[^<]* [^<]*<\/span>/);
   });
 
   it("renders the remaining inline and block elements as a clean fragment", async () => {
