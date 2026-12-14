@@ -69,7 +69,7 @@ const macWindow: ShikiTransformer = {
       type: "element" as const,
       tagName: "span",
       properties: { style: frame.dot(color) },
-      children: [{ type: "text" as const, value: "​" }],
+      children: [{ type: "text" as const, value: "●" }],
     }));
     const bar = {
       type: "element" as const,
@@ -266,10 +266,12 @@ const wrapListItemContent = (node: Element): void => {
   });
 };
 
-/** 每行用 code 包裹 leaf；空格用不换行空格，空行保留占位，源码换行仍在行之间。 */
+/** 每行用 code 包裹 leaf；空格用不换行空格，空行保留占位。 */
 const preserveCodeLines = (pre: Element): void => {
   const code = pre.children.find((child): child is Element => child.type === "element" && child.tagName === "code");
   if (!code) return;
+  // 行间不再输出换行文本：微信会删掉 pre 的 white-space:pre，
+  // 那时换行会变成匿名行盒子，让每个 code 之间多出一整行高度。
   pre.children = code.children.flatMap((child) => {
     if (child.type !== "element" || child.tagName !== "span") return [];
     child.properties = { leaf: "" };
@@ -277,12 +279,8 @@ const preserveCodeLines = (pre: Element): void => {
       text.value = text.value.replaceAll(" ", "\u00a0");
     });
     if (!textOf(child)) child.children = [{ type: "text", value: "\u00a0" }];
-    return [
-      { type: "element" as const, tagName: "code", properties: {}, children: [child] },
-      { type: "text" as const, value: "\n" },
-    ];
+    return [{ type: "element" as const, tagName: "code", properties: { style: "display:block;" }, children: [child] }];
   });
-  pre.children.pop();
 };
 
 /** 标签间换行只是序列化噪音，pre 内的源码换行则必须原样保留。 */

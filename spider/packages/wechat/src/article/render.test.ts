@@ -21,8 +21,8 @@ describe("markdownToWechatHtml", () => {
 
   it("wraps each code block in a mac window with three dots", async () => {
     const html = await render("```ts\nconst a = 1;\n```");
-    // 三个圆点：红 / 黄 / 绿，各自一个 border-radius:50% 的 span
-    expect(html.match(/border-radius:50%/g)).toHaveLength(3);
+    // 圆点用真实字符画：微信会删掉带零宽字符的空装饰 span
+    expect(html.match(/●/g)).toHaveLength(3);
     expect(html).toContain("#ff5f57");
     expect(html).toContain("#febc2e");
     expect(html).toContain("#28c840");
@@ -37,19 +37,19 @@ describe("markdownToWechatHtml", () => {
     expect(html).toContain("color:#abb2bf");
   });
 
-  // 微信不继承等宽字体，不给就会变正文字体，代码对不齐
-  it("uses a monospace font for code", async () => {
-    const html = await render("```ts\nconst a = 1;\n```");
-    // 单引号会被转义成 &#x27;，里面带分号，按 font-family 的边界匹配
-    expect(html).toContain("Menlo,Consolas,");
-    expect(html).toContain(",monospace;");
+  // 代码块之间不能有换行文本节点：裸换行会变成匿名行盒子，把行距翻倍
+  it("puts no newline text between code lines", async () => {
+    const html = await render("```ts\nconst a = 1;\n\nconst b = 2;\n```");
+    const pre = /<pre[\s\S]*?<\/pre>/.exec(html)?.[0] ?? "";
+    expect(pre).not.toMatch(/<\/code>\s+<code/);
+    expect(pre).toContain("</code><code");
   });
 
-  // 用户选了横向滚动：不折行，交给 overflow-x
-  it("keeps code on one line and scrolls horizontally", async () => {
+  // 代码行靠行级 code 的 display:block 排版，不依赖 pre 的 white-space
+  it("lays each code line out as a block and scrolls horizontally", async () => {
     const html = await render("```ts\nconst a = 1;\n```");
-    expect(html).toContain("overflow-x:auto");
-    expect(html).toContain("white-space:pre");
+    expect(html).toMatch(/<pre style="[^"]*overflow-x:auto[^"]*">/);
+    expect(html).toContain('<code style="display:block;"><span leaf="">');
     expect(html).not.toContain("pre-wrap");
   });
 
@@ -77,9 +77,9 @@ describe("markdownToWechatHtml", () => {
     const html = await render("正文 `inline` 代码\n\n```ts\nconst a = 1;\n```");
     // 行内代码有底色
     expect(html).toContain('<code style="padding:2px 6px;background:#f6f8fa');
-    // 代码块里的 code 是裸的，套上行内样式会盖掉代码块的底色
+    // 代码块里的 code 只负责逐行布局，套行内样式会盖掉代码块的底色
     const block = /<pre[\s\S]*?<\/pre>/.exec(html)?.[0] ?? "";
-    expect(block).toContain("<code>");
+    expect(block).toContain('<code style="display:block;">');
   });
 
   it("asks resolveImage to swap every image source", async () => {
@@ -160,27 +160,27 @@ describe("markdownToWechatHtml", () => {
     expect(html).toContain("PORT=3022");
 
     const block = /<pre[\s\S]*?<\/pre>/.exec(html)?.[0] ?? "";
-    const codeLines = block.match(/<code>[\s\S]*?<\/code>/g) ?? [];
+    const codeLines = block.match(/<code style="display:block;">[\s\S]*?<\/code>/g) ?? [];
     expect(codeLines).toHaveLength(3);
     expect(codeLines[0]).toContain("const");
-    expect(codeLines[1]).toBe('<code><span leaf="">&nbsp;</span></code>');
+    expect(codeLines[1]).toBe('<code style="display:block;"><span leaf="">&nbsp;</span></code>');
     expect(codeLines[2]).toContain("const");
-    expect(html.match(/border-radius:50%/g)).toHaveLength(3);
-    expect(html).toContain("white-space:pre");
+    expect(html.match(/●/g)).toHaveLength(3);
+    expect(html).toContain('</code><code style="display:block;">');
   });
 
   it("uses paragraph margins for body spacing but preserves code blank lines", async () => {
     const html = await render("第一段\n\n\n\n第二段\n\n```txt\na\n\nb\n```");
     expect(html.match(/<p[ >]/g)).toHaveLength(2);
     expect(html).not.toMatch(/<p[^>]*>\s*(?:<span[^>]*>\s*<br|<br)/);
-    expect(html.match(/<code><span leaf="">/g)).toHaveLength(3);
-    expect(html).toContain('<code><span leaf="">&nbsp;</span></code>');
+    expect(html.match(/<code style="display:block;"><span leaf="">/g)).toHaveLength(3);
+    expect(html).toContain('<code style="display:block;"><span leaf="">&nbsp;</span></code>');
   });
 
   it("replaces ordinary spaces inside each code line with nbsp", async () => {
     const html = await render("```ts\n  const message = 'hello world';\n```");
     const block = /<pre[\s\S]*?<\/pre>/.exec(html)?.[0] ?? "";
-    expect(block).toContain("<code><span leaf=\"\">");
+    expect(block).toContain('<code style="display:block;"><span leaf="">');
     expect(block).toContain("&nbsp;&nbsp;");
     expect(block).toContain("&nbsp;message");
     expect(block).not.toMatch(/<span style="color:[^"]+">[^<]* [^<]*<\/span>/);

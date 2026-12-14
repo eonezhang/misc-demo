@@ -43,14 +43,13 @@ export const theme = {
  */
 export const frame = {
   wrap: "margin:1.5em 0;border-radius:12px;overflow:hidden;background:#282c34;",
-  // 标题栏不留底色，只靠内边距把圆点托起来
-  bar: "padding:16px 20px 0;font-size:0;line-height:0;",
-  dot: (color: string) =>
-    `display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:middle;background:${color};`,
+  // 圆点靠真实字符画出来：微信会清掉零宽字符，空的装饰 span 随之被整个删掉，
+  // 而带文字和颜色的小节点能存活（和代码高亮同一个道理）。
+  bar: "padding:16px 20px 0;line-height:1;",
+  dot: (color: string) => `font-size:12px;line-height:1;color:${color};margin-right:7px;`,
   // 取自图片：红黄绿三色的实测值
   dots: ["#ff5f57", "#febc2e", "#28c840"],
-  // 横向滚动：white-space:pre 不折行，overflow-x:auto 出滚动条。
-  // font-family 必须显式给：微信不继承等宽字体，不写就会变正文字体，代码对不齐。
-  // shortcut: 用户得知道能横向滑；短屏上长行会被截在视口外，需要时再加折行开关
-  pre: "margin:0;padding:8px 20px 20px;font-family:Menlo,Consolas,'Courier New',monospace;font-size:14px;line-height:1.7;overflow-x:auto;white-space:pre;",
+  // 长行横向滚动，不撑开正文宽度。不给 white-space:pre 和 font-family：
+  // 微信会重写这两个属性，代码由行级 code 的 display:block 排版。
+  pre: "margin:0;padding:8px 20px 20px;font-size:14px;line-height:1.7;overflow-x:auto;",
 } as const;
