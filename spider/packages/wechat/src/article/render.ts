@@ -180,49 +180,23 @@ const rehypeWechatTheme = (options: WechatArticleOptions) => async (tree: Root) 
   if (options.title) dropDuplicateTitle(tree, options.title);
 };
 
-/** 块级样式留在容器，文字叶子只继承字体排版，避免 margin/padding 被重复计算。 */
-const inlineStyle = (style: string): string => {
-  const inline = style
-    .split(";")
-    .filter((rule) =>
-      /^(font-|line-height|color(?:\s*:|$)|letter-spacing|text-align|text-decoration|white-space)/.test(rule),
-    )
-    .join(";");
-  return inline ? `${inline};` : "";
-};
-
-/** 子元素已写相同声明时不重复拼接，嵌套列表尤其不能累积一串 font-size。 */
-const mergeStyle = (parent: string, own: string): string => {
-  if (!own) return parent;
-  const inherited = parent.split(";").filter((rule) => {
-    const property = rule.split(":", 1)[0];
-    return property && !own.includes(`${property}:`);
-  });
-  return [...inherited, own].filter(Boolean).join(";");
-};
-
-/** 文字叶子显式携带父块的排版，避免后台补 span 时只继承到默认字号。 */
-const adaptTextLeaves = (node: Element | Root, inherited = ""): void => {
+/** 文字叶子只加 `leaf` 标记：排版由父块的内联 style 继承，复制到每个 span 上白占正文字数。 */
+const adaptTextLeaves = (node: Element | Root): void => {
   if (node.type === "element" && node.tagName === "pre") return;
-  const ownStyle = node.type === "element" ? node.properties.style : undefined;
-  const style = typeof ownStyle === "string" ? inlineStyle(ownStyle) : "";
-  const textStyle = mergeStyle(inherited, style);
   node.children = node.children.map((child) => {
     if (child.type === "text") {
       if (!child.value.trim()) return child;
-      return leaf(child.value, textStyle);
+      return {
+        type: "element" as const,
+        tagName: "span",
+        properties: { leaf: "" },
+        children: [child],
+      };
     }
-    if (child.type === "element") adaptTextLeaves(child, textStyle);
+    if (child.type === "element") adaptTextLeaves(child);
     return child;
   });
 };
-
-const leaf = (value: string, style: string): Element => ({
-  type: "element",
-  tagName: "span",
-  properties: { leaf: "", style },
-  children: [{ type: "text", value }],
-});
 
 /** 只保留渲染所需属性和编辑器叶子标记，避免原始输入带来脚本入口。 */
 const stripUnsafeProperties = (node: Element): void => {
@@ -259,7 +233,7 @@ const wrapListItemContent = (node: Element): void => {
     if (first?.type === "element" && ["p", "ul", "ol"].includes(first.tagName)) return group;
     return [{
       type: "element" as const,
-      tagName: "span",
+      tagName: "section",
       properties: {},
       children: group,
     }];

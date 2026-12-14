@@ -8,11 +8,14 @@
 
 /** 普通正文元素。 */
 export const theme = {
-  h1: "margin:36px 0 18px;font-size:24px;font-weight:600;line-height:1.4;color:#1a1a1a;",
-  h2: "margin:32px 0 16px;font-size:20px;font-weight:600;line-height:1.4;color:#1a1a1a;",
-  h3: "margin:24px 0 12px;font-size:17px;font-weight:600;line-height:1.4;color:#1a1a1a;",
-  h4: "margin:20px 0 10px;font-size:16px;font-weight:600;line-height:1.4;color:#1a1a1a;",
-  h5: "margin:18px 0 8px;font-size:15px;font-weight:600;line-height:1.4;color:#1a1a1a;",
+  // 五级标题靠「块 → 色块 → 竖线 → 彩色字 → 灰字」递降，不用伪元素：微信会把
+  // ::before 和 <style> 一起删掉，装饰只能落在元素自身的边框和底色上。
+  // 不用 margin：间距全由 padding 撑开，字号不超平台上限 20px。
+  h1: "padding:8px;background:#0969da;border-radius:8px 8px 0 0;text-align:center;font-size:18px;font-weight:600;line-height:1.3;letter-spacing:1px;",
+  h2: "padding:14px;background:#f0f6ff;border-left:4px solid #0969da;border-radius:0 8px 8px 0;font-size:16px;font-weight:600;line-height:1.45;color:#0d1b2a;",
+  h3: "padding:14px;border-left:3px solid #0969da;font-size:16px;font-weight:600;line-height:1.45;color:#1a1a1a;",
+  h4: "padding:12px;font-size:16px;font-weight:600;line-height:1.45;color:#0969da;",
+  h5: "padding:10px;font-size:15px;font-weight:600;line-height:1.45;color:#57606a;",
   h6: "margin:16px 0 8px;font-size:14px;font-weight:600;line-height:1.4;color:#57606a;",
   p: "margin:0 0 16px;font-size:16px;line-height:1.75;color:#3f3f3f;letter-spacing:0.5px;",
   blockquote:
@@ -42,7 +45,9 @@ export const theme = {
  * 不单独画一条标题栏 —— 外面那层灰底会把深色窗口切开，看着不像一个整体。
  */
 export const frame = {
-  wrap: "margin:1.5em 0;border-radius:12px;overflow:hidden;background:#282c34;",
+  // 发光用两层 box-shadow：近处青色、远处紫色，都取自 one-dark-pro 的 token 色，
+  // 和代码高亮同一套光。overflow:hidden 只裁子节点，不会裁掉自己的阴影。
+  wrap: "margin:1.5em 0;border-radius:12px;overflow:hidden;background:#282c34;box-shadow:0 0 20px rgba(86,182,194,0.35),0 0 44px rgba(198,120,221,0.22);",
   // 圆点靠真实字符画出来：微信会清掉零宽字符，空的装饰 span 随之被整个删掉，
   // 而带文字和颜色的小节点能存活（和代码高亮同一个道理）。
   bar: "padding:16px 20px 0;line-height:1;",

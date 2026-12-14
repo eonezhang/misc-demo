@@ -30,6 +30,15 @@ describe("markdownToWechatHtml", () => {
     expect(html).toMatch(/<section style="[^"]*border-radius:12px[^"]*"><section/);
   });
 
+  // 发光加在窗口外层：内层 pre 已有 overflow-x，阴影放那里会被裁掉
+  it("puts a glow on the outer code window", async () => {
+    const html = await render("```ts\nconst a = 1;\n```");
+    const wrap = /<section style="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect(wrap).toContain("box-shadow:");
+    expect(wrap).toContain("rgba(86,182,194,0.35)");
+    expect(wrap.match(/box-shadow/g)).toHaveLength(1);
+  });
+
   // 深色主题：底色和默认文字色都由 shiki 写在 pre 上，拼接时不能丢掉
   it("keeps the dark one-dark-pro background", async () => {
     const html = await render("```ts\nconst a = 1;\n```");
@@ -61,9 +70,32 @@ describe("markdownToWechatHtml", () => {
 
   it("gives body elements inline styles", async () => {
     const html = await render("## 小标题\n\n段落。\n\n> 引用");
-    expect(html).toContain('style="margin:32px 0 16px;'); // h2
+    expect(html).toContain('style="padding:14px 16px;'); // h2
     expect(html).toContain("line-height:1.75"); // p
     expect(html).toContain("border-left:3px solid"); // blockquote
+  });
+
+  // 五级标题逐级降调：h1 深块居中，h2/h3 靠左边线，h4 品牌色字，h5 灰字
+  it("gives each heading level its own look", async () => {
+    const html = await render("# 一\n\n## 二\n\n### 三\n\n#### 四\n\n##### 五");
+    const styleOf = (level: string): string =>
+      new RegExp(`<${level} style="([^"]*)"`).exec(html)?.[1] ?? "";
+
+    expect(styleOf("h1")).toContain("text-align:center");
+    expect(styleOf("h1")).toContain("background:#1f2937");
+    expect(styleOf("h2")).toContain("border-left:4px solid #0969da");
+    expect(styleOf("h2")).toContain("background:#f0f6ff");
+    expect(styleOf("h3")).toContain("border-left:3px solid #0969da");
+    expect(styleOf("h4")).toContain("color:#0969da");
+    expect(styleOf("h5")).toContain("color:#57606a");
+    // 装饰只能落在自身属性上，伪元素会被微信删掉
+    expect(html).not.toContain("::before");
+    // 平台限字号 20px；标题间距全由 padding 撑，不靠 margin
+    for (const level of ["h1", "h2", "h3", "h4", "h5"]) {
+      const style = styleOf(level);
+      expect(style, level).not.toContain("margin");
+      expect(Number(/font-size:(\d+)px/.exec(style)?.[1]), level).toBeLessThanOrEqual(20);
+    }
   });
 
   // 手机屏幕上只有 max-width:100% 有意义，srcset / picture 都会被微信删掉
@@ -126,7 +158,7 @@ describe("markdownToWechatHtml", () => {
 
   it("keeps loose-list paragraphs as blocks", async () => {
     const html = await render("1. 第一项\n\n   第一项第二段\n\n2. 第二项");
-    expect(html).not.toContain("<span><p");
+    expect(html).not.toContain("<section><p");
     expect(html.match(/<li[ >]/g)).toHaveLength(2);
     expect(html.match(/<p[ >]/g)).toHaveLength(3);
   });
@@ -151,12 +183,12 @@ describe("markdownToWechatHtml", () => {
     ].join("\n");
     const html = await render(markdown);
 
-    expect(html).toContain('<span leaf="" style="font-size:24px;');
+    expect(html).toContain('<h1 style="padding:20px 24px;background:#1f2937;');
     expect(html).toContain("<strong style=\"font-weight:600;color:#1a1a1a;\"><span leaf=\"\"");
     expect(html).toContain('<code style="padding:2px 6px;background:#f6f8fa');
     expect(html).toContain("<ol");
     expect(html).toContain("<ul");
-    expect(html).not.toMatch(/<li[^>]*>(?!\s*<span>)/);
+    expect(html).not.toMatch(/<li[^>]*>(?!\s*<section)/);
     expect(html).toContain("PORT=3022");
 
     const block = /<pre[\s\S]*?<\/pre>/.exec(html)?.[0] ?? "";
