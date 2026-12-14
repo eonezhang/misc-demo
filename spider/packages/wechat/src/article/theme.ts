@@ -8,8 +8,12 @@
 
 /** 普通正文元素。 */
 export const theme = {
+  h1: "margin:36px 0 18px;font-size:24px;font-weight:600;line-height:1.4;color:#1a1a1a;",
   h2: "margin:32px 0 16px;font-size:20px;font-weight:600;line-height:1.4;color:#1a1a1a;",
   h3: "margin:24px 0 12px;font-size:17px;font-weight:600;line-height:1.4;color:#1a1a1a;",
+  h4: "margin:20px 0 10px;font-size:16px;font-weight:600;line-height:1.4;color:#1a1a1a;",
+  h5: "margin:18px 0 8px;font-size:15px;font-weight:600;line-height:1.4;color:#1a1a1a;",
+  h6: "margin:16px 0 8px;font-size:14px;font-weight:600;line-height:1.4;color:#57606a;",
   p: "margin:0 0 16px;font-size:16px;line-height:1.75;color:#3f3f3f;letter-spacing:0.5px;",
   blockquote:
     "margin:1.5em 0;padding:12px 16px;border-left:3px solid #d0d7de;background:#f6f8fa;color:#57606a;font-size:15px;line-height:1.7;",
@@ -22,6 +26,8 @@ export const theme = {
   td: "padding:8px 12px;border:1px solid #d0d7de;",
   a: "color:#0969da;text-decoration:none;",
   strong: "font-weight:600;color:#1a1a1a;",
+  em: "font-style:italic;",
+  del: "text-decoration:line-through;",
   // max-width:100% 是微信里「响应式」的全部含义：srcset 和 picture 都会被删掉
   img: "max-width:100%;height:auto;display:block;margin:1.5em auto;border-radius:6px;",
   codeInline:

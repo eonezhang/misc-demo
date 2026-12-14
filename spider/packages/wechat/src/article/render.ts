@@ -6,7 +6,8 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 
-import type { Element, Root } from "hast";
+import type { Element, ElementContent, Root, Text } from "hast";
+import type { Root as MdastRoot } from "mdast";
 import type { ShikiTransformer } from "shiki";
 import { ErrorKind, WechatError } from "@/errors";
 import { frame, theme } from "@/article/theme";
@@ -35,7 +36,8 @@ export const markdownToWechatHtml = async (
   const pipeline = unified()
     .use(remarkParse)
     .use(remarkGfm)
-    // allowDangerousHtml 让行内 html 活下来，微信正文里本来就允许少数标签
+    .use(escapeRawHtml)
+    // 没有 rehype-raw：原始 HTML 已在 mdast 中转成文本，不会直接注入微信正文。
     .use(remarkRehype)
     .use(rehypeShiki, {
       theme: "one-dark-pro",
@@ -45,6 +47,13 @@ export const markdownToWechatHtml = async (
     .use(rehypeStringify);
 
   return String(await pipeline.process(markdown));
+};
+
+/** mdast 的 raw/html 节点提前转为文本；到 rehype 再丢就来不及保留内容了。 */
+const escapeRawHtml = () => (tree: MdastRoot): void => {
+  visit(tree, "html", (node, index, parent) => {
+    if (index !== undefined && parent) parent.children[index] = { type: "text", value: node.value };
+  });
 };
 
 /**
@@ -59,11 +68,11 @@ const macWindow: ShikiTransformer = {
       type: "element" as const,
       tagName: "span",
       properties: { style: frame.dot(color) },
-      children: [],
+      children: [{ type: "text" as const, value: "​" }],
     }));
     const bar = {
       type: "element" as const,
-      tagName: "div",
+      tagName: "section",
       properties: { style: frame.bar },
       children: dots,
     };
@@ -73,7 +82,7 @@ const macWindow: ShikiTransformer = {
     node.properties = { style: `${node.properties?.style ?? ""};${frame.pre}` };
     return {
       type: "element",
-      tagName: "div",
+      tagName: "section",
       properties: { style: frame.wrap },
       children: [bar, { ...node }],
     };
@@ -88,6 +97,10 @@ export const markdownTitle = (markdown: string): string => {
 
 /** 支持的标签 → 主题键。没列出的标签不动。 */
 const STYLED: Record<string, keyof typeof theme> = {
+  h1: "h1",
+  h4: "h4",
+  h5: "h5",
+  h6: "h6",
   h2: "h2",
   h3: "h3",
   p: "p",
@@ -100,6 +113,8 @@ const STYLED: Record<string, keyof typeof theme> = {
   td: "td",
   a: "a",
   strong: "strong",
+  em: "em",
+  del: "del",
   img: "img",
 };
 
@@ -134,7 +149,18 @@ const rehypeWechatTheme = (options: WechatArticleOptions) => async (tree: Root) 
     }
     const key = STYLED[node.tagName];
     if (key) node.properties.style = theme[key];
+    if ((node.tagName === "th" || node.tagName === "td") && typeof node.properties.align === "string") {
+      node.properties.style = `${node.properties.style ?? ""}text-align:${node.properties.align};`;
+    }
   });
+
+  adaptTextLeaves(tree);
+  visit(tree, "element", (node: Element) => {
+    stripUnsafeProperties(node);
+    if (node.tagName === "li") wrapListItemContent(node);
+    if (node.tagName === "pre") preserveCodeLines(node);
+  });
+  stripInterTagWhitespace(tree);
 
   // 图片要换成微信能访问的地址。上传是异步的，所以这一步必须放在 transformer 里，
   // 不能等字符串化之后再拿正则去改。
@@ -151,6 +177,116 @@ const rehypeWechatTheme = (options: WechatArticleOptions) => async (tree: Root) 
   }
 
   if (options.title) dropDuplicateTitle(tree, options.title);
+};
+
+/** 块级样式留在容器，文字叶子只继承字体排版，避免 margin/padding 被重复计算。 */
+const inlineStyle = (style: string): string => {
+  const inline = style
+    .split(";")
+    .filter((rule) =>
+      /^(font-|line-height|color(?:\s*:|$)|letter-spacing|text-align|text-decoration|white-space)/.test(rule),
+    )
+    .join(";");
+  return inline ? `${inline};` : "";
+};
+
+/** 子元素已写相同声明时不重复拼接，嵌套列表尤其不能累积一串 font-size。 */
+const mergeStyle = (parent: string, own: string): string => {
+  if (!own) return parent;
+  const inherited = parent.split(";").filter((rule) => {
+    const property = rule.split(":", 1)[0];
+    return property && !own.includes(`${property}:`);
+  });
+  return [...inherited, own].filter(Boolean).join(";");
+};
+
+/** 文字叶子显式携带父块的排版，避免后台补 span 时只继承到默认字号。 */
+const adaptTextLeaves = (node: Element | Root, inherited = ""): void => {
+  if (node.type === "element" && node.tagName === "pre") return;
+  const ownStyle = node.type === "element" ? node.properties.style : undefined;
+  const style = typeof ownStyle === "string" ? inlineStyle(ownStyle) : "";
+  const textStyle = mergeStyle(inherited, style);
+  node.children = node.children.map((child) => {
+    if (child.type === "text") {
+      if (!child.value.trim()) return child;
+      return leaf(child.value, textStyle);
+    }
+    if (child.type === "element") adaptTextLeaves(child, textStyle);
+    return child;
+  });
+};
+
+const leaf = (value: string, style: string): Element => ({
+  type: "element",
+  tagName: "span",
+  properties: { leaf: "", style },
+  children: [{ type: "text", value }],
+});
+
+/** 只保留渲染所需属性和编辑器叶子标记，避免原始输入带来脚本入口。 */
+const stripUnsafeProperties = (node: Element): void => {
+  const allowed = node.tagName === "span"
+    ? ["style", "leaf"]
+    : ["style", ...(node.tagName === "img" ? ["src", "alt"] : node.tagName === "a" ? ["href", "title"] : [])];
+  for (const name of Object.keys(node.properties)) {
+    if (!allowed.includes(name)) delete node.properties[name];
+  }
+  if (node.tagName === "a" && typeof node.properties.href === "string" &&
+      !/^(https?:|mailto:|#)/i.test(node.properties.href)) {
+    delete node.properties.href;
+  }
+  if (node.tagName === "img" && typeof node.properties.src === "string" &&
+      !/^(https?:|data:image\/|[^\s:]+(?:\/|$))/i.test(node.properties.src)) {
+    delete node.properties.src;
+  }
+};
+
+/** 列表项的直接内容先分组，再包叶子；嵌套列表不能被并进文字段落。 */
+const wrapListItemContent = (node: Element): void => {
+  const groups: ElementContent[][] = [];
+  for (const child of node.children) {
+    if (child.type === "element" && ["ul", "ol"].includes(child.tagName)) {
+      groups.push([child]);
+    } else if (child.type !== "text" || child.value.trim()) {
+      const last = groups.at(-1);
+      if (last?.[0]?.type === "element" && ["ul", "ol"].includes(last[0].tagName)) groups.push([child]);
+      else (last ?? groups[groups.push([]) - 1]!).push(child);
+    }
+  }
+  node.children = groups.flatMap((group) => {
+    const first = group[0];
+    if (first?.type === "element" && ["p", "ul", "ol"].includes(first.tagName)) return group;
+    return [{
+      type: "element" as const,
+      tagName: "span",
+      properties: {},
+      children: group,
+    }];
+  });
+};
+
+/** 每个 Shiki 行节点包一层 leaf；空行放零宽字符，源码换行仍只出现在行之间。 */
+const preserveCodeLines = (pre: Element): void => {
+  const code = pre.children.find((child): child is Element => child.type === "element" && child.tagName === "code");
+  if (!code) return;
+  code.children = code.children.map((child) => {
+    if (child.type !== "element" || child.tagName !== "span") return child;
+    return {
+      type: "element" as const,
+      tagName: "span",
+      properties: { leaf: "" },
+      children: child.children.length ? [child] : [{ type: "text", value: "​" } satisfies Text],
+    };
+  });
+};
+
+/** 标签间换行只是序列化噪音，pre 内的源码换行则必须原样保留。 */
+const stripInterTagWhitespace = (node: Element | Root): void => {
+  if (node.type === "element" && node.tagName === "pre") return;
+  node.children = node.children.filter((child) => child.type !== "text" || child.value.trim());
+  for (const child of node.children) {
+    if (child.type === "element") stripInterTagWhitespace(child);
+  }
 };
 
 /** 上传失败就整篇不发布：带半截图片链接的文章比不发更糟。 */

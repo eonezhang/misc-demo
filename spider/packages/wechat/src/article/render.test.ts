@@ -26,8 +26,8 @@ describe("markdownToWechatHtml", () => {
     expect(html).toContain("#ff5f57");
     expect(html).toContain("#febc2e");
     expect(html).toContain("#28c840");
-    // 窗口结构：div 包住标题栏和 pre
-    expect(html).toMatch(/<div style="[^\"]*border-radius:12px[^\"]*">\s*<div/);
+    // 窗口结构：section 包住标题栏和 pre，避免后台重写 div
+    expect(html).toMatch(/<section style="[^"]*border-radius:12px[^"]*"><section/);
   });
 
   // 深色主题：底色和默认文字色都由 shiki 写在 pre 上，拼接时不能丢掉
@@ -118,8 +118,82 @@ describe("markdownToWechatHtml", () => {
   });
 
   it("supports gfm tables", async () => {
-    const html = await render("| 列 | 值 |\n|---|---|\n| a | 1 |");
+    const html = await render("| 列 | 值 |\n|---|---:|\n| a | 1 |");
     expect(html).toContain("<table");
     expect(html).toContain("border-collapse:collapse");
+    expect(html).toContain("text-align:right");
+  });
+
+  it("keeps loose-list paragraphs as blocks", async () => {
+    const html = await render("1. 第一项\n\n   第一项第二段\n\n2. 第二项");
+    expect(html).not.toContain("<span><p");
+    expect(html.match(/<li[ >]/g)).toHaveLength(2);
+    expect(html.match(/<p[ >]/g)).toHaveLength(3);
+  });
+
+  it("adapts text, lists and code for the editor without losing content", async () => {
+    const markdown = [
+      "# 一级标题",
+      "",
+      "## 二级标题",
+      "",
+      "正文 **粗体** 与 `inline`。",
+      "",
+      "1. 第一项 `PORT=3022`",
+      "2. 第二项",
+      "   - 子项",
+      "",
+      "```ts",
+      "const a = 1;",
+      "",
+      "const b = 2;",
+      "```",
+    ].join("\n");
+    const html = await render(markdown);
+
+    expect(html).toContain('<span leaf="" style="font-size:24px;');
+    expect(html).toContain("<strong style=\"font-weight:600;color:#1a1a1a;\"><span leaf=\"\"");
+    expect(html).toContain('<code style="padding:2px 6px;background:#f6f8fa');
+    expect(html).toContain("<ol");
+    expect(html).toContain("<ul");
+    expect(html).not.toMatch(/<li[^>]*>(?!\s*<span>)/);
+    expect(html).toContain("PORT=3022");
+
+    const code = /<code>([\s\S]*?)<\/code>/.exec(html)?.[1] ?? "";
+    const lines = code.split("\n");
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain("const");
+    expect(lines[1]).toBe('<span leaf="">​</span>');
+    expect(lines[2]).toContain("const");
+    expect(html.match(/border-radius:50%/g)).toHaveLength(3);
+    expect(html).toContain("white-space:pre");
+  });
+
+  it("uses paragraph margins for body spacing but preserves code blank lines", async () => {
+    const html = await render("第一段\n\n\n\n第二段\n\n```txt\na\n\nb\n```");
+    expect(html.match(/<p[ >]/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<p[^>]*>\s*(?:<span[^>]*>\s*<br|<br)/);
+    expect(/<code>([\s\S]*?)<\/code>/.exec(html)?.[1]?.split("\n")).toHaveLength(3);
+  });
+
+  it("renders the remaining inline and block elements as a clean fragment", async () => {
+    const html = await render(
+      "#### 四级\n\n##### 五级\n\n###### 六级\n\n> 引用\n\n[链接](https://example.com)\n\n| 列 | 值 |\n|---|---|\n| a | 1 |\n\n![图](assets/a.png)",
+    );
+    expect(html).toContain("<h4");
+    expect(html).toContain("<h5");
+    expect(html).toContain("<h6");
+    expect(html).toContain("<blockquote");
+    expect(html).toContain('<a href="https://example.com" style="color:#0969da;text-decoration:none;"');
+    expect(html).toContain("<table");
+    expect(html).toContain("<img");
+    expect(html).not.toMatch(/<(?:style|script|html|head|body)\b|\s(?:class|id|tabindex|on\w+)=/i);
+    expect(html).not.toContain("<div");
+  });
+
+  it("keeps raw html as text rather than injecting it into the article", async () => {
+    const html = await render('<img src=x onerror="alert(1)">');
+    expect(html).toContain("&#x3C;img src=x onerror=\"alert(1)\">");
+    expect(html).not.toContain("<img src=x");
   });
 });
